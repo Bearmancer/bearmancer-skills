@@ -54,7 +54,7 @@ for (let i = 0; i < 80; i++) {
 
 ## Payload transport
 
-1. `Start-Process -WindowStyle Hidden uv run scripts/serve_payload.py <payload.json> [port]`
+1. `Start-Process -WindowStyle Hidden uv 'run "<skill dir>/scripts/serve_payload.py" "<payload.json>" [port]'`
    (default 8765, loopback, CORS `*`). A `background` shell wrapper dies on a
    connection abort and takes the listener with it — detach instead, verify with a
    local GET, kill the port when done.
@@ -135,9 +135,10 @@ cue, checksum stay unticked.
 
 ## Completion criterion
 
-The readback reports `ok:true`: zero `errs`, artist rows and role counts equal the
-payload, `#amount` equals `bounty.bytes`, button enabled, formats/bitrates/media
-exactly the payload's. A returned click or silent eval is not evidence.
+The readback reports `ok:true` (no `errs`, artist row count and `#amount` equal to the
+payload's, button enabled), and its `roles`, `formats`, `bitrates` and `media`, which
+`ok` does not compare, match the payload's. A returned click or silent eval is not
+evidence.
 
 ## Verify after submit
 

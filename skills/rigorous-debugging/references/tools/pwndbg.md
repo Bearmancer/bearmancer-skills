@@ -1,6 +1,6 @@
 # pwndbg: gdb with the useful views on
 
-pwndbg (github.com/pwndbg/pwndbg) is a gdb plugin and a strict superset of gdb: every gdb command still works. If you would reach for plain gdb on a native binary, reach for pwndbg. Linux and WSL; on macOS use lldb, on Windows WinDbg (see [../runtimes/native-binary.md](../runtimes/native-binary.md)).
+pwndbg (github.com/pwndbg/pwndbg) is a plugin for gdb and lldb (the lldb port is experimental). These notes use it with gdb, where every gdb command still works. If you would reach for plain gdb on a native binary, reach for pwndbg. Linux and WSL; on macOS use lldb, on Windows WinDbg (see [../runtimes/native-binary.md](../runtimes/native-binary.md)).
 
 ## Install
 
@@ -27,7 +27,7 @@ gdb -batch -ex 'source script.gdb' -ex run ./target    # scripted, non-interacti
 | -------------------------------------------------------- | ---------------------------------------------------------------------------------------- |
 | `tel $rsp 20`, `tel $rdi 10`                             | Telescope: follow pointers recursively; answers most "what is at this address" questions |
 | `stack 20`, `vmmap`                                      | Stack slots; memory map                                                                  |
-| `heap`, `bins`, `malloc_chunk <addr>`, `vis_heap_chunks` | Heap state for use-after-free, double free, overflow                                     |
+| `heap`, `bins`, `malloc-chunk <addr>`, `vis-heap-chunks` | Heap state for use-after-free, double free, overflow                                     |
 | `checksec`                                               | NX, PIE, RELRO, canary                                                                   |
 | `search -t string "admin"`, `search -p <addr>`           | Find bytes, strings, or pointers to an address                                           |
 | `ni`, `si`                                               | Step one instruction over or into                                                        |
@@ -40,7 +40,7 @@ Plain gdb still applies: `b *0x401234`, `b file.c:42`, `c`, `n`, `s`, `finish`, 
 - **Crash**: `run`, then `context`, `bt 10`, `tel $rsp 20`.
 - **Wrong return value**: break on the function, `finish`, read RAX in the context.
 - **Unexpected value at a point**: break there, `p var`, then `watch var` and `c` to stop at the write that changed it.
-- **Heap corruption**: run to the crash in `free`, then `heap`, `bins`, `vis_heap_chunks`.
+- **Heap corruption**: run to the crash in `free`, then `heap`, `bins`, `vis-heap-chunks`.
 
 The Python API (`python ... end`, `gdb.selected_frame()`) automates observations across many stops.
 

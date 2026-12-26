@@ -32,8 +32,8 @@ It writes handler stubs under `__handlers__/`, one per function, each with `onEn
 ## The agent API
 
 ```js
-const openPtr = Module.getExportByName(null, "open");
-const funcPtr = Module.getBaseAddress("target").add(0x1a3c); // stripped: offset from Ghidra
+const openPtr = Module.getGlobalExportByName("open");
+const funcPtr = Process.getModuleByName("target").base.add(0x1a3c); // stripped: offset from Ghidra
 
 Interceptor.attach(openPtr, {
 	onEnter(args) {
@@ -55,7 +55,7 @@ Hooking a hot function (`malloc`, `read`) floods the context. Aggregate in the a
 
 ## Gotchas
 
-- `-p <pid>` attaches to a running process; `-f ./target` spawns it paused so early initialisation is caught (resume with `%resume` or `device.resume(pid)`).
+- `-p <pid>` attaches to a running process; `-f ./target` spawns it and hooks it before it runs, so early initialisation is caught. `frida --pause` holds it until `%resume`; from Python, `device.spawn` leaves it paused until `device.resume(pid)`.
 - Stripped binaries have no export names for internal functions; compute the address from the module base plus the Ghidra offset.
 - A crashing target kills the agent; script a respawn loop if crashes are expected.
 - `onEnter` and `onLeave` run on many threads; keep shared state to simple counters.

@@ -109,7 +109,7 @@ Choose by the owner's words, then confirm the choice in the plan.
 - You never retype or edit a brief, a reply or a page. The script writes briefs and pages, and it reads replies.
 - Use lawful sources only, never shadow libraries. Paraphrase and cite. A quote is 25 words or fewer.
 - BoardGameGeek: public pages and its public XML API only. Never log in.
-- A music plan carries its rule set's bans. A composer is unbanned only when the owner's question names him.
+- A music plan carries its rule set's bans. A composer is unbanned only by the wording that [`exclusions.md`](references/domains/music/classical/exclusions.md#composer-ban-list) gives.
 - The second-looker's brief carries the reader profile: a global picture with India included.
 - Fact-check pages are unlisted, and the owner's own input appears only as a hash.
 - This skill reads no secrets file. Keys belong to the Hub, or to `mcp-key-rotation` where it is used.
@@ -138,9 +138,9 @@ Start an Exa agent run with the Exa server's agent tool, which `web-mcp-routing`
 
 ## URL audit: single home for all skills
 
-Audit every URL you emit to the user or write to a file: citations, links, issue and PR bodies. The script skips placeholders, local addresses and MCP endpoints.
+Audit every URL you emit to the user or write to a file: citations, links, issue and PR bodies.
 
-1. Run `rr urlaudit <url>...` or `rr urlaudit -f <file>`. It exits 0 only when every URL is `OK`.
+1. Run `rr urlaudit <url>...` or `rr urlaudit -f <file>`. It exits 0 only when every URL is `OK`. With `-f`, it skips placeholders, local addresses and MCP endpoints.
 2. `BLOCKED` or `JS?`: re-check with the web tools that the `web-mcp-routing` skill routes. The page must load and hold the cited claim.
 3. `BROKEN`: find the correct URL and audit it again. If none exists, drop the link and mark the claim `[link unverified]`. A network error counts as `BROKEN` only after its retries. Write a date inside a URL with slashes (`YYYY/MM/DD`): providers answer the dash form with an error.
 4. Keep the audit output out of the answer. On failure, flag or drop the claim the URL carried.
