@@ -28,7 +28,7 @@ try {
 // time, can tell nothing, so it is told here: once, when two checks in a row have failed so, as one may fall in the middle
 // of an install. The first leaves an empty file, and the notification fills it.
 var APART_MS = 30 * 1000;
-var ROW_MS = 3 * 60 * 1000;
+var ROW_MS = 5 * 60 * 1000; // one that does not end costs up to four starts of the task
 var last = files.FileExists(failed) ? files.GetFile(failed) : null;
 if (code === 0 || code === 2) {
 	if (last) last.Delete();

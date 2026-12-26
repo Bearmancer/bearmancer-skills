@@ -22,6 +22,14 @@ function task(...args: string[]): number {
 	return exitCode ?? 1; // no code of its own: it was ended from outside
 }
 
+/** The process on the port, unless it is another program's. One that cannot be looked into may be a Hub that runs
+ *  elevated. */
+function hubOnPort(): number | undefined {
+	const holder = holderOf(config.port);
+	const program = holder ? processOf(holder) : undefined;
+	return program && (program.sameProgram || !program.started) ? holder : undefined;
+}
+
 /** Stops the Hub on record as the keeper does, once no keeper runs that would start another. False when one goes on. */
 async function stopHub(): Promise<boolean> {
 	console.log("Waiting until no check of the Hub runs");
@@ -31,12 +39,9 @@ async function stopHub(): Promise<boolean> {
 	const { state } = await import("./keeper-state");
 	const { hub } = state;
 	// Without a start time on record the process with its number may be any program: it is not touched.
-	if (hub?.started && stillThere(hub)) await stop(hub.pid);
-	const holder = holderOf(config.port);
-	const program = holder ? processOf(holder) : undefined;
-	// Another program on the port is no Hub. One that cannot be looked into may be a Hub that runs elevated.
-	if (program && (program.sameProgram || !program.started)) {
-		console.error(`The Hub goes on: process ${holder} cannot be proven to be the keeper's, or may not be stopped.`);
+	const left = hub?.started && stillThere(hub) && !(await stop(hub.pid)) ? hub.pid : hubOnPort();
+	if (left) {
+		console.error(`The Hub goes on: process ${left} cannot be proven to be the keeper's, or may not be stopped.`);
 		return false;
 	}
 	forget(); // so that the next check takes its end for no crash

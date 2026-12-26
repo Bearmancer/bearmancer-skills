@@ -79,6 +79,18 @@ test("a keeper that cannot run at two checks in a row is told of once, until it 
 	expect(shown()).toHaveLength(1);
 }, 30_000);
 
+test("two checks that did not end, four minutes apart, are two in a row", async () => {
+	const { breakIt, start, launch, failedAgo, shown } = launcherRig();
+	await start();
+	breakIt();
+
+	await launch(1);
+	failedAgo(4 * MINUTE);
+	await launch(5);
+
+	expect(shown()).toHaveLength(1);
+}, 30_000);
+
 for (const [when, ago] of [["seconds ago", 5_000], ["long ago", 10 * MINUTE]] as const) {
 	test(`a failure ${when} and one now are not two checks in a row`, async () => {
 		const { breakIt, start, launch, failedAgo, shown } = launcherRig();
