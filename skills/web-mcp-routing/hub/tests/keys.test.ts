@@ -16,7 +16,7 @@ for (
 		give([{ name: "first" }]);
 		give([{ name: "elsewhere" }], "other");
 		spoil(keysFile());
-		const stopped = `[Hub] tavily is stopped: cannot read ${keysFile()}.`;
+		const stopped = `[Hub keys-file] tavily is stopped: cannot read ${keysFile()}.`;
 
 		expect(await search()).toEqual([stopped]);
 		expect((await rpc("tools/list")).error.message).toBe(stopped);

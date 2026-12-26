@@ -4,7 +4,7 @@ import { copyIn, DONE, hubOf, inCharge, isWhole, keeperOf, putInCharge, UNTOLD, 
 import { type Answer, ask, forget, start, stillThere, stop } from "./keeper-hub";
 import { APART_MS, reload, save, state } from "./keeper-state";
 import { folder, log, logFile } from "./log";
-import { says } from "./says";
+import { notices } from "./says";
 import { config } from "./settings";
 import { COMMAND_MS, holderOf } from "./windows";
 
@@ -105,7 +105,7 @@ export async function update(now: number) {
 			}
 			log(`keeper: version ${version} did not answer on the spare port, and is not used`);
 			(state.rejected ??= []).push(version);
-			state.news = says.updateSilent(version, logFile);
+			state.news = notices.updateSilent(version, logFile);
 			return;
 		}
 		state.ready = version;
@@ -139,7 +139,7 @@ function copiedForUpdate(version: string, now: number): boolean {
 	if (tryCopyIn(version)) return true;
 	if (state.uncopied === version && state.uncopiedAt !== undefined && now - state.uncopiedAt >= APART_MS) {
 		delete state.uncopiedAt; // told
-		state.news = says.updateUncopied(version, logFile);
+		state.news = notices.updateUncopied(version, logFile);
 	}
 	return false;
 }
@@ -208,5 +208,5 @@ export function handOver(answer: Answer | undefined, now: number) {
 		return;
 	}
 	state.failedKeeper = runs;
-	state.news = says.keeperFailed(runs, logFile);
+	state.news = notices.keeperFailed(runs, logFile);
 }

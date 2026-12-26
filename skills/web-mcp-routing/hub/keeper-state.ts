@@ -13,7 +13,7 @@ import {
 import { join } from "node:path";
 import { folder, log, logFile } from "./log";
 import { notify } from "./notify";
-import { says } from "./says";
+import { notices } from "./says";
 import { config } from "./settings";
 
 /** The Hub on record, which the keeper started or has taken on record: `at` when, by the keeper's clock, and `started`
@@ -223,7 +223,7 @@ export async function tellOfUnsaved() {
 		return; // told already, or no mark can be made: without one it would show at every check
 	}
 	try {
-		await notify(says.unsaved(logFile));
+		await notify(notices.unsaved(logFile));
 	} catch (error) {
 		untold = error as Error;
 		rmdirSync(told);

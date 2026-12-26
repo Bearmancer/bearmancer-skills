@@ -12,7 +12,7 @@ test("an invalid key is repeated on the next one, and named although the call wo
 	const { stand, give, search, written } = await rig();
 	give([madeUp("tavily", "first"), { name: "second" }]);
 
-	expect(await search()).toEqual(["answer from second", "[Hub] tavily key L1 is invalid. Replace it."]);
+	expect(await search()).toEqual(["answer from second", "[Hub key-invalid] tavily key L1 is invalid. Replace it."]);
 	expect(await search()).toEqual(["answer from second"]);
 	expect(stand.calls()).toEqual(["first", "second", "second"]);
 	expect(written()).toContain("tavily key L1 marked invalid");
@@ -24,7 +24,7 @@ test("an invalid key while connecting: tools are listed with the next key and th
 
 	expect((await rpc("initialize")).result.serverInfo).toBeDefined();
 	expect((await rpc("tools/list")).result.tools).toHaveLength(5);
-	expect(await search()).toEqual(["answer from second", "[Hub] tavily key L1 is invalid. Replace it."]);
+	expect(await search()).toEqual(["answer from second", "[Hub key-invalid] tavily key L1 is invalid. Replace it."]);
 	expect(await search()).toEqual(["answer from second"]);
 });
 
@@ -41,7 +41,8 @@ test("an invalid key with no other: the service's text, then the Hub's lines, in
 			{ type: "text", text: recorded.madeUpKey.body },
 			{
 				type: "text",
-				text: "[Hub] tavily key L1 is invalid. Replace it.\n[Hub] no usable tavily key: L1 invalid.",
+				text:
+					"[Hub key-invalid] tavily key L1 is invalid. Replace it.\n[Hub no-usable-key] no usable tavily key: L1 invalid.",
 			},
 		],
 	});
@@ -51,7 +52,7 @@ test("invalid wins over the refusal wording when the balance read rejects the ke
 	const { give, search } = await rig();
 	give([{ name: "first", usage: 401, call: recorded.tavilySpent }, { name: "second" }]);
 
-	expect(await search()).toEqual(["answer from second", "[Hub] tavily key L1 is invalid. Replace it."]);
+	expect(await search()).toEqual(["answer from second", "[Hub key-invalid] tavily key L1 is invalid. Replace it."]);
 });
 
 test("exhausted: a call that spends the last credit and times out runs once, and the next call moves on", async () => {
@@ -63,7 +64,7 @@ test("exhausted: a call that spends the last credit and times out runs once, and
 	expect(result.isError).toBe(true);
 	expect(result.content.map((c: { text: string }) => c.text)).toEqual([
 		"Search timed out",
-		"[Hub] tavily key L1 is exhausted; now on L2. This call may already have run: repeat it only if that is safe.",
+		"[Hub may-have-run] tavily key L1 is exhausted; now on L2. This call may already have run: repeat it only if that is safe.",
 	]);
 	expect(stand.calls()).toEqual(["first"]);
 	expect(await search()).toEqual(["answer from second"]);
@@ -75,7 +76,7 @@ test("exhausted with no other key says so", async () => {
 
 	expect(await search()).toEqual([
 		"Search timed out",
-		"[Hub] tavily key L1 is exhausted; no other key has more. This call may already have run: repeat it only if that is safe.",
+		"[Hub may-have-run] tavily key L1 is exhausted; no other key has more. This call may already have run: repeat it only if that is safe.",
 	]);
 });
 
@@ -90,7 +91,7 @@ test("every key exhausted: each is tried once, then the Hub says when each is tr
 	const { stand, give, call, search } = await rig();
 	give([spent("first"), spent("second"), spent("third")]);
 	const none =
-		"[Hub] no usable tavily key: L1 exhausted, tried again T; L2 exhausted, tried again T; L3 exhausted, tried again T.";
+		"[Hub no-usable-key] no usable tavily key: L1 exhausted, tried again T; L2 exhausted, tried again T; L3 exhausted, tried again T.";
 
 	const { result } = await call();
 
@@ -108,7 +109,7 @@ test("nearly empty: below two credits a key is nearly empty, not exhausted", asy
 
 	expect(await search()).toEqual([
 		"Search timed out",
-		"[Hub] tavily key L1 is nearly empty; now on L2. This call may already have run: repeat it only if that is safe.",
+		"[Hub may-have-run] tavily key L1 is nearly empty; now on L2. This call may already have run: repeat it only if that is safe.",
 	]);
 });
 
@@ -213,7 +214,7 @@ test("a refused call is never told it may have run", async () => {
 
 	expect(lines).not.toContain("may already have run");
 	expect(lines.replace(time, "T")).toBe(
-		"[Hub] no usable tavily key: L1 nearly empty, tried again T; L2 exhausted, tried again T.",
+		"[Hub no-usable-key] no usable tavily key: L1 nearly empty, tried again T; L2 exhausted, tried again T.",
 	);
 });
 
@@ -298,7 +299,7 @@ for (
 		const { give, search } = await rig();
 		give([...accounts]);
 
-		expect((await search())[1]!.replace(time, "T")).toBe(`[Hub] no usable tavily key: ${each}.`);
+		expect((await search())[1]!.replace(time, "T")).toBe(`[Hub no-usable-key] no usable tavily key: ${each}.`);
 	});
 }
 

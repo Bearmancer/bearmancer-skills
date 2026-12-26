@@ -84,7 +84,7 @@ test("an error explained over several blocks, with no result, is judged", async 
 	expect(await search()).toEqual([
 		"Failed to call the Actor.",
 		"Check its input.",
-		"[Hub] apify key L1 is exhausted; now on L2. This call may already have run: repeat it only if that is safe.",
+		"[Hub may-have-run] apify key L1 is exhausted; now on L2. This call may already have run: repeat it only if that is safe.",
 	]);
 });
 

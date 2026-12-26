@@ -3,11 +3,11 @@
 import { hubOf } from "./copies";
 import { type HubRecord, save, state, tell } from "./keeper-state";
 import { folder, log } from "./log";
-import { says } from "./says";
+import { notices } from "./says";
 import { config } from "./settings";
 import { isRunning, processOf, reach } from "./windows";
 
-/** What the check address says. */
+/** What the check address notices. */
 export type Answer = { name: string; version: string; calls?: number; faults: { service: string; file: string }[] };
 
 /** What the check address answers, or nothing when the answer is no Hub's or none comes in time. */
@@ -83,7 +83,7 @@ export async function stop(pid: number): Promise<boolean> {
 		if ((error as { code?: string }).code !== "EPERM") throw error;
 		if (state.unstoppable !== pid) {
 			log(`keeper: the Hub, process ${pid}, may not be stopped, and is left as it is`);
-			await tell(says.unstoppable(pid), () => (state.unstoppable = pid));
+			await tell(notices.unstoppable(pid), () => (state.unstoppable = pid));
 		}
 		return false;
 	}

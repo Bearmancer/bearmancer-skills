@@ -48,7 +48,7 @@ test("a keys file fault seen at two checks in a row shows one notification, whic
 	await run(T + 2 * MINUTE);
 	await run(T + 3 * MINUTE);
 
-	expect(notices()).toEqual([`[Hub] tavily is stopped: cannot read ${keysFile}.`]);
+	expect(notices()).toEqual([`tavily is stopped: cannot read ${keysFile}.`]);
 	expect(log()).not.toContain("made-up");
 
 	writeFileSync(keysFile, "L1=tvly-made-up-sound\n");

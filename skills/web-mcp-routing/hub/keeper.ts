@@ -23,7 +23,7 @@ import {
 	within,
 } from "./keeper-state";
 import { log, logFile } from "./log";
-import { says } from "./says";
+import { notices } from "./says";
 import { config } from "./settings";
 import { handOver, installed, nameInCharge, tryCopyIn, update } from "./update";
 import { holderOf, loggedOnAt, processOf } from "./windows";
@@ -67,7 +67,7 @@ function died(now: number) {
 	state.crashes = state.crashes.filter((at) => at < fresh.since);
 	delete state.fresh;
 	const back = findCopy(); // the last good copy may be damaged too
-	state.news = says.updateCrashed(runs!, logFile, back === fresh.good ? undefined : back);
+	state.news = notices.updateCrashed(runs!, logFile, back === fresh.good ? undefined : back);
 }
 
 /** The Hub on record is gone, and the keeper did not stop it. */
@@ -96,7 +96,7 @@ async function replace(pid: number, now: number) {
 async function tellOfCrashes(now: number) {
 	const { length } = recentCrashes(now);
 	if (length < CRASHES || within(state.crashNoticeAt, NOTICE_GAP_MS, now)) return;
-	await tell(says.keepsCrashing(length, logFile), () => (state.crashNoticeAt = now));
+	await tell(notices.keepsCrashing(length, logFile), () => (state.crashNoticeAt = now));
 }
 
 function logOnce(line: string) {
@@ -116,7 +116,7 @@ async function tellOfProcess(pid: number, line: string, notice: string) {
 /** Another program has the port: it is named once, and left alone. */
 async function tellOfForeign(pid: number) {
 	const program = processOf(pid)?.name;
-	const notice = says.portHeld(config.port, program, pid);
+	const notice = notices.portHeld(config.port, program, pid);
 	if (!program) {
 		const line = `keeper: port ${config.port} is held by process ${pid}, which cannot be named`;
 		// One that has ended since the port was read cannot be named either, so the first check only logs it.
@@ -133,7 +133,7 @@ const tellOfStuck = (pid: number) =>
 	tellOfProcess(
 		pid,
 		`keeper: process ${pid} cannot be proven to be the Hub, and is left as it is`,
-		says.frozenUnproven(pid),
+		notices.frozenUnproven(pid),
 	);
 
 /** A fault is told once, when two checks in a row have seen it: one check alone may catch a file half saved. */
@@ -143,7 +143,7 @@ async function tellOfFaults(faults: Answer["faults"]) {
 	save();
 	for (const { service, file } of faults) {
 		if (known[file] !== "seen") continue;
-		await tell(says.keysFault(service, file), () => (state.faults![file] = "told"));
+		await tell(notices.keysUnread(service, file), () => (state.faults![file] = "told"));
 	}
 }
 
@@ -297,7 +297,7 @@ function findCopy(): string {
 		if (runs) {
 			log(`keeper: the copy of version ${runs} is damaged: version ${found} runs instead`);
 			// An undone update words this anew, and names what runs.
-			state.news = says.otherVersion(runs, found, logFile);
+			state.news = notices.otherVersion(runs, found, logFile);
 		}
 		// What was noted of a trial was noted of the version that no longer runs.
 		delete state.fresh;
@@ -331,7 +331,7 @@ async function tellOfFailedCheck() {
 	const { failed, failedAt, toldFailedAt } = state;
 	if (state.toldFailed === failed || within(failedAt, APART_MS, config.now)) return;
 	if (within(toldFailedAt, NOTICE_GAP_MS, config.now)) return;
-	await tell(says.checkFails(failed!.split(/\r?\n/)[0]!, logFile), () => {
+	await tell(notices.checkFails(failed!.split(/\r?\n/)[0]!, logFile), () => {
 		state.toldFailed = failed;
 		state.toldFailedAt = config.now;
 	});
@@ -348,7 +348,7 @@ async function tellOfFallback() {
 		return;
 	}
 	if (state.toldFellBack === failing) return;
-	await tell(says.keeperFellBack(failing, logFile), () => (state.toldFellBack = failing));
+	await tell(notices.keeperFellBack(failing, logFile), () => (state.toldFellBack = failing));
 }
 
 /** The launcher says when it runs this keeper, the installed one, because every copy it ran has failed. Told as a
@@ -360,7 +360,7 @@ async function tellOfAllFailed() {
 		state.allFailed = "seen";
 		return;
 	}
-	await tell(says.keeperAllFailed(logFile), () => (state.allFailed = "told"));
+	await tell(notices.keeperAllFailed(logFile), () => (state.allFailed = "told"));
 }
 
 /** A keeper that hangs would never make way for another: after this long it ends itself with 1. The timer has a thread of
