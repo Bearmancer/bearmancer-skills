@@ -35,7 +35,7 @@ const server = Bun.serve({
 		}
 		if (pathname === "/check") {
 			const faults = keysFaults(Object.keys(services));
-			return Response.json({ name: "web-data-hub", version, calls: calls(), faults });
+			return Response.json({ name: "key-rotator", version, calls: calls(), faults });
 		}
 		const service = serviceOf(name);
 		if (service && route === undefined) {

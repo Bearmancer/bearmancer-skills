@@ -243,7 +243,7 @@ test("a long word names a label by its line, unless it is an e-mail address, and
 		"owner.of.this@example.com",
 		"main account",
 		"export L1",
-		"Lance (second account, free)",
+		"Max (second account, free)",
 		"TAVILY_API_KEY_2",
 	];
 	const keys = give(labels.map((_, i) => ({ name: i ? `other ${i}` : "first" })));

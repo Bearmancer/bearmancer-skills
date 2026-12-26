@@ -81,8 +81,11 @@ export function outcome(answer: any): { error: boolean; blocks: (string | undefi
 	return { error: answer.result.isError === true, blocks: texts, structured: answer.result.structuredContent };
 }
 
-/** The answer with the Hub's lines after the service's own text. `failed`: the request did not work. */
-export function withLines(answer: any, lines: string, failed: boolean) {
+/** The answer with the Hub's lines after the service's own text. `failed`: the request did not work. `tool`: it was a
+ *  tool call, whose error becomes a tool error, so that the lines have a block of their own: a service's text may end with
+ *  the same words, as when it quotes a page. */
+export function withLines(answer: any, lines: string, failed: boolean, tool: boolean) {
+	if (answer.error && tool && lines) return failureOf(answer.id, tool, answer.error.message, [lines]);
 	if (answer.error) answer.error.message = [answer.error.message, lines].filter(Boolean).join("\n");
 	else {
 		// Something else in a result's place: the lines still need one to stand in.

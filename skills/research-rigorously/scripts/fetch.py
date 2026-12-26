@@ -398,7 +398,7 @@ class Reader:
 			try:
 				self.clients[vendor] = mcp.Client(f"{hub.ADDRESS}/{vendor}")
 			except mcp.McpError as exc:
-				_own, lines = hub.split(True, [str(exc)])
+				lines = hub.ending(str(exc))
 				if hub.says(hub.STOPPED, lines):
 					self.exhausted[vendor] = f"{vendor}: {' '.join(lines)}"
 					raise Unreadable(self.exhausted[vendor]) from exc
@@ -412,7 +412,7 @@ class Reader:
 	def _ask(self, client, tool, arguments):
 		"""(the call failed, the vendor's own text, the Hub's lines); a line not yet told is printed."""
 		failed, blocks = client.call(tool, arguments)
-		text, lines = hub.split(failed, blocks)
+		text, lines = hub.split(blocks)
 		for line in lines:
 			if line not in self.told:
 				self.told.add(line)

@@ -226,8 +226,8 @@ export function updateRig(url?: string) {
 		return Bun.spawn(command, { env, stdout: "ignore", stderr: "ignore" }).exited;
 	};
 	const wscript = `${rig.env.SystemRoot}\\System32\\wscript.exe`;
-	/** What the scheduled task runs. */
-	const launcher = [wscript, "//B", "//Nologo", "//E:JScript", join(installed, "launch.js"), process.execPath];
+	/** What the scheduled task runs, with its time limit of five minutes. */
+	const launcher = [wscript, "//B", "//Nologo", "//E:JScript", join(installed, "launch.js"), process.execPath, "5"];
 	/** The exit code of the check that the scheduled task makes at this minute of the keeper's clock. */
 	const launch = (minute: number) => exit(launcher, minute);
 	const tick = async (minute: number) => expect(await launch(minute)).toBe(0);

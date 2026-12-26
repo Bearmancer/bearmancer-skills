@@ -21,7 +21,7 @@ export async function ask(): Promise<Answer | undefined> {
 			proxy: false,
 		} as object);
 		const answer = (await r.json()) as Answer;
-		return answer.name === "web-data-hub" && Array.isArray(answer.faults) ? answer : undefined;
+		return answer.name === "key-rotator" && Array.isArray(answer.faults) ? answer : undefined;
 	} catch {
 		return undefined;
 	}

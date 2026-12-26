@@ -85,7 +85,7 @@ export const config = {
 	/** And its whole check: 195 s, so that one that hangs after its look ends well before the task's fourth start, which
 	 *  then counts a second miss. After the part above come at most one such notification (30 s) and a restart for an
 	 *  update (netstat 30 s, the check address 10 s, the stop 5 s), so 150 s at most. A keeper that hangs before its timers
-	 *  start is ended only by the task, after five minutes. */
+	 *  start is ended only by the task's own time limit. */
 	limitMs: Number(env.HUB_LIMIT_MS ?? 195_000),
 	/** Set by the keeper on the Hub it starts: the version of the files it starts it from. */
 	version: env.HUB_VERSION,

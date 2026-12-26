@@ -1,6 +1,6 @@
 // The keeper: one short check, which the scheduled task (task.ps1) runs at log on and every minute, by launch.js. It
-// ends with 0 when it has done its check to the end and shown every notification, and else with 2. Bun ends with 1 when
-// it cannot run the keeper, and the keeper when it takes too long: launch.js then tells the owner.
+// ends with one of its own exit codes. Bun ends with 1 when it cannot run the keeper, and so does the keeper when it
+// takes too long: launch.js then tells the owner.
 //
 // It and the Hub run from the installed files, the folder it is in, which an update replaces while they run. The Hub is
 // restarted on files that differ from its own once they are the same at two checks in a row and no call runs.
@@ -20,7 +20,12 @@ import {
 import { log, logFile } from "./log";
 import { notices } from "./says";
 import { config } from "./settings";
-import { holderOf, loggedOnAt, processOf } from "./windows";
+import { holderOf, listenerOn, loggedOnAt, processOf } from "./windows";
+
+/** The keeper's own exit codes, which launch.js knows too: it has done its check to the end and shown every notification,
+ *  or it has not, and has told of that itself as far as it could. */
+const DONE = 0;
+const FAILED = 2;
 
 /** Two checks without an answer count as two in a row only when less than this apart. */
 const MISS_MS = 3 * 60_000;
@@ -135,11 +140,11 @@ function forgetSeenFaults() {
  *  replaced when it freezes. The name in its answer is only a claim, and what is on record may be stopped: the process
  *  on the port must also run this bun, as every Hub that a keeper starts does. */
 function takeOnRecord(version: string, now: number) {
-	const pid = holderOf(config.port);
-	const found = pid ? processOf(pid) : undefined;
-	if (!pid || !found?.started || !found.sameProgram) return;
+	const found = listenerOn(config.port);
+	if (!found?.started || !found.sameProgram) return;
+	const { pid, started } = found;
 	log(`keeper: the Hub that answers, process ${pid}, is now on record`);
-	state.hub = { pid, at: now, version, started: found.started };
+	state.hub = { pid, at: now, version, started };
 	save();
 }
 
@@ -226,10 +231,12 @@ async function update({ version: running }: Answer, now: number) {
 	const version = installedVersion();
 	if (!version) {
 		// Said once: the Hub goes on, and nothing else would tell why no update comes.
-		if (state.seen?.version !== "") log("keeper: the installed files cannot be read, so no update comes from them");
-		state.seen = { version: "", at: now };
+		if (!state.unreadable) log("keeper: the installed files cannot be read, so no update comes from them");
+		state.unreadable = true;
+		delete state.seen;
 		return;
 	}
+	delete state.unreadable;
 	if (version === running) {
 		delete state.seen;
 		return;
@@ -299,12 +306,12 @@ try {
 	if (untold) noteFailure(untold);
 	else delete state.failed;
 	save();
-	process.exit(untold ? 2 : 0);
+	process.exit(untold ? FAILED : DONE);
 } catch (error) {
 	// The task's window is hidden: without this line a keeper that always fails would say nothing.
 	noteFailure(error as Error);
 	await tellOfFailedCheck();
 	await tellOfUnsaved();
 	save();
-	process.exit(2);
+	process.exit(FAILED);
 }

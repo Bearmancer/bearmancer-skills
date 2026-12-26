@@ -1,8 +1,8 @@
 {
-	"name": "web-data-hub",
+	"name": "key-rotator",
 	"private": true,
 	"type": "module",
 	"bin": {
-		"web-data-hub": "cli.ts"
+		"key-rotator": "cli.ts"
 	}
 }

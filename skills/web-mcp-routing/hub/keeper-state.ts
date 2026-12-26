@@ -45,6 +45,8 @@ export type State = {
 	failed?: string;
 	/** The installed files that differ from those of the Hub that answers, and when a check first saw them so. */
 	seen?: { version: string; at: number };
+	/** The installed files could not be read at the last check that looked at them, and the log says so. */
+	unreadable?: boolean;
 	/** When the failure in `failed` was first seen, and the one that the owner has been told of. */
 	failedAt?: number;
 	toldFailed?: string;
@@ -78,6 +80,7 @@ const shapes: Record<keyof State, (value: unknown) => boolean> = {
 	logged: text,
 	failed: text,
 	seen: (value) => record(value) && text(value.version) && number(value.at),
+	unreadable: (value) => typeof value === "boolean",
 	failedAt: number,
 	toldFailed: text,
 	toldFailedAt: number,

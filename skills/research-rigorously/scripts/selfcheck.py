@@ -607,13 +607,14 @@ def html(body):
 
 class Web:
 	"""Fake direct fetches and fake vendors. A page is HTML text, bytes, a status or a response; `seen` holds the path and
-	headers of each request to the stand-in Hub, `calls` each vendor call, and `plain` is what the plain route answers."""
+	headers of each request to the stand-in Hub, `calls` each vendor call, `plain` what the plain route answers, and `ends`
+	whether the Hub ends during such an answer."""
 
 	def __init__(self, root, pages=None, answers=None):
 		self.root = Path(root)
 		self.pages = pages or {}
 		self.fetched = []
-		self.seen, self.calls, self.plain = [], [], (200, {"answer": "yes"})
+		self.seen, self.calls, self.plain, self.ends = [], [], (200, {"answer": "yes"}), None
 		self.answer(answers or {})
 
 	def answer(self, answers):
@@ -662,7 +663,8 @@ NO_HUB = "http://127.0.0.1:9"
 @contextlib.contextmanager
 def stand_in_hub(web, stream=False, down=None):
 	"""A stand-in for the Hub at its own address while the block runs, with the vendors of `web` behind it. `down` maps a
-	vendor to the line that refuses its connection."""
+	vendor to the line that refuses its connection. With `web.ends` set the Hub cuts an answer of the plain route off
+	midway: "back" when it answers its next check, "gone" when it does not."""
 	down = down or {}
 
 	class Handler(BaseHTTPRequestHandler):
@@ -680,13 +682,20 @@ def stand_in_hub(web, stream=False, down=None):
 			self.wfile.write(data)
 
 		def do_GET(self):
-			self.send(200, json.dumps({"name": "web-data-hub", "version": "1", "calls": 0, "faults": []}))
+			if web.ends == "gone":
+				return self.send(500)
+			self.send(200, json.dumps({"name": "key-rotator", "version": "1", "calls": 0, "faults": []}))
 
 		def do_POST(self):
 			message = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
 			web.seen.append((self.path, {k.lower(): v for k, v in self.headers.items()}))
 			vendor, _, rest = self.path[1:].partition("/")
 			if rest.startswith("api/"):
+				if web.ends:
+					self.send_response(web.plain[0])
+					self.send_header("Content-Length", "100")
+					self.end_headers()
+					return self.wfile.write(b'{"answer": ')
 				return self.send(web.plain[0], json.dumps(web.plain[1]))
 			if "id" not in message:
 				return self.send(202)
@@ -844,9 +853,10 @@ def _():
 		with web.reader() as reader:
 			assert STOPPED_LINES[1] in reader.read(url, [QUOTE]).texts["exa"], "a page may say what the Hub says"
 	other = "https://b.test/q"
-	for quoted in (STOPPED_LINES[1], RETRY_LINES[0]):
+	quotes = [(quoted, end) for quoted in (STOPPED_LINES[1], RETRY_LINES[0]) for end in ("\nand goes on", "")]
+	for quoted, end in quotes:
 		with temp() as tmp:
-			refusal = [True, f"Request failed on a page that reads\n{quoted}\nand goes on"]
+			refusal = [True, f"Request failed on a page that reads\n{quoted}{end}"]
 			web = Web(tmp, {}, {"exa": {url: [refusal], other: [exa(other, f"So {QUOTE}.")]}, "tavily": {url: [tavily(url, f"So {QUOTE}.")]}})
 			out = io.StringIO()
 			with contextlib.redirect_stderr(out), web.reader() as reader:
@@ -906,9 +916,12 @@ def _():
 			assert [v for v, *_ in web.calls] == ["exa", "tavily", "tavily"], web.calls
 	with temp() as tmp:
 		web = Web(tmp, {}, {"tavily": {a: [tavily(a, f"So {QUOTE}.")]}})
-		with web.reader(down={"exa": STOPPED_LINES[1]}) as reader:
-			page = reader.read(a, [QUOTE])
-			assert page.locate(QUOTE)[0] == "tavily" and STOPPED_LINES[1] in page.record["routes"]["exa"]["error"], page.record
+		# No connection could be opened: the Hub's line ends the error's one text, with or without the service's before it.
+		for number, before in enumerate(("", "no session\n")):
+			with web.reader(f"down-{number}", down={"exa": before + STOPPED_LINES[1]}) as reader:
+				page = reader.read(a, [QUOTE])
+				assert page.locate(QUOTE)[0] == "tavily" and page.record["routes"]["exa"]["error"] == f"exa: {STOPPED_LINES[1]}", page.record
+				assert "exa" in reader.exhausted, "it is left alone for the rest of the run"
 		with web.reader("down", down={"exa": "the service is down"}) as reader:
 			page = reader.read(a, [QUOTE])
 			assert page.locate(QUOTE)[0] == "tavily" and "the service is down" in page.record["routes"]["exa"]["error"], page.record
@@ -2933,6 +2946,10 @@ def _():
 				((402, {"error": "no credit", "hub": RETRY_LINES[0]}), f"exa answer error (402): no credit {RETRY_LINES[0]}"),
 			):
 				assert run() == (1, wanted), run()
+			for web.ends in ("back", "gone"):
+				for web.plain in ((200, {}), (502, {})):
+					code, out = run()
+					assert code == 1 and "may already have run" in out and ("no Hub answers" in out) == (web.ends == "gone"), out
 
 
 @check("live-test.reports-each-reader-by-name")

@@ -25,7 +25,7 @@ test("a missing Hub is started, and stays after the keeper has ended", async () 
 	await run();
 
 	const { name, pid } = await hub();
-	expect(name).toBe("web-data-hub");
+	expect(name).toBe("key-rotator");
 	expect(log()).toContain(`started the Hub, process ${pid}`);
 	expect(notices()).toEqual([]);
 });
@@ -140,7 +140,7 @@ for (
 		await run(T);
 		await run(T + MINUTE);
 
-		expect((await hub()).name).toBe("web-data-hub");
+		expect((await hub()).name).toBe("key-rotator");
 		expect(log()).toContain(said);
 		expect(log()).not.toContain("failed");
 	});
@@ -154,7 +154,7 @@ test("a listener that 127.0.0.1 does not reach leaves the port free for the Hub"
 
 	await run(T);
 
-	expect((await hub()).name).toBe("web-data-hub");
+	expect((await hub()).name).toBe("key-rotator");
 	expect(notices()).toEqual([]);
 });
 
@@ -300,7 +300,7 @@ test("when the port cannot be read and no Hub is on record, one is started all t
 
 	await expect(run(T, noNetstat)).rejects.toThrow("exit code 2:");
 
-	expect((await hub()).name).toBe("web-data-hub");
+	expect((await hub()).name).toBe("key-rotator");
 	expect(log()).toContain("netstat is out");
 });
 
@@ -364,7 +364,7 @@ test("a keeper that cannot set a time limit still does its check", async () => {
 
 	await run(T, noThreads);
 
-	expect((await hub()).name).toBe("web-data-hub");
+	expect((await hub()).name).toBe("key-rotator");
 	expect(log()).toContain("no time limit can be set: no threads");
 });
 
@@ -444,7 +444,7 @@ test("notifications that are slow to show are not cut off by the limit for the l
 		import fs from "node:fs";
 		import { syncBuiltinESMExports } from "node:module";
 		const faults = [{ service: "a", file: "one" }, { service: "b", file: "two" }];
-		globalThis.fetch = async () => Response.json({ name: "web-data-hub", version: "stand-in", faults });
+		globalThis.fetch = async () => Response.json({ name: "key-rotator", version: "stand-in", faults });
 		const append = fs.appendFileSync;
 		fs.appendFileSync = (path, ...rest) => {
 			if (String(path).endsWith("notices")) for (const end = Date.now() + 1000; Date.now() < end;);

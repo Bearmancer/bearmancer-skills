@@ -15,6 +15,7 @@ Batches (beta) send `Exa-Beta: batches-2026-06-06`; `--requests` is a JSON array
 """
 
 import argparse
+import http.client
 import json
 import re
 import sys
@@ -60,18 +61,18 @@ def call(op, method, path, body=None, headers=None):
 		req_headers["Content-Type"] = "application/json"
 	req = urllib.request.Request(f"{hub.ADDRESS}/exa/api{path}", data=data, method=method, headers=req_headers)
 	try:
-		with hub.OPENER.open(req, timeout=60) as resp:
-			return _body(resp.read())
-	except urllib.error.HTTPError as exc:
-		raise ExaError(op, exc.code, _error_message(_body(exc.read()))) from None
-	except (urllib.error.URLError, TimeoutError, OSError) as exc:
+		try:
+			with hub.OPENER.open(req, timeout=60) as resp:
+				return _body(resp.read())
+		except urllib.error.HTTPError as exc:
+			raise ExaError(op, exc.code, _error_message(_body(exc.read()))) from None
+	except (OSError, http.client.HTTPException) as exc:  # a reply cut off midway is only the second
 		reason = getattr(exc, "reason", exc)
-		why = _one_line(str(reason))
-		if not hub.answers(hub.ADDRESS):
-			why = hub.unanswered()
-			# A refused connection sent nothing. A Hub that ended during the call leaves no word of whether Exa ran it.
-			if not isinstance(reason, ConnectionRefusedError):
-				why += ". The call may already have run: repeat it only if that is safe"
+		why = _one_line(str(reason)) if hub.answers(hub.ADDRESS) else hub.unanswered()
+		# A refused connection sent nothing. A Hub that ended during the call leaves no word of whether Exa ran it, and may
+		# be back by now.
+		if not isinstance(reason, ConnectionRefusedError):
+			why += ". The call may already have run: repeat it only if that is safe"
 		raise ExaError(op, "-", why) from None
 
 

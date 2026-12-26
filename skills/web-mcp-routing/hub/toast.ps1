@@ -3,7 +3,7 @@
 # https://learn.microsoft.com/windows/apps/develop/notifications/app-notifications/send-local-toast-other-apps
 param([string]$Text = $env:HUB_TOAST)
 $ErrorActionPreference = 'Stop'
-$app = 'WebDataHub'
+$app = 'KeyRotator'
 $key = Join-Path 'HKCU:\Software\Classes\AppUserModelId' $app
 if (-not (Test-Path $key)) {
 	New-Item $key -Force | Out-Null
@@ -13,7 +13,7 @@ if (-not (Test-Path $key)) {
 $null = [Type]::GetType('Windows.UI.Notifications.ToastNotificationManager, Windows.UI.Notifications, ContentType = WindowsRuntime', $true)
 $null = [Type]::GetType('Windows.Data.Xml.Dom.XmlDocument, Windows.Data.Xml.Dom.XmlDocument, ContentType = WindowsRuntime', $true)
 $document = [Windows.Data.Xml.Dom.XmlDocument]::new()
-$document.LoadXml('<toast><visual><binding template="ToastGeneric"><text>Web-data Hub</text><text/></binding></visual></toast>')
+$document.LoadXml('<toast><visual><binding template="ToastGeneric"><text>Key-Rotator</text><text/></binding></visual></toast>')
 # A text node, so that nothing in the text is read as XML.
 $null = $document.GetElementsByTagName('text').Item(1).AppendChild($document.CreateTextNode($Text))
 $toast = [Windows.UI.Notifications.ToastNotification]::new($document)

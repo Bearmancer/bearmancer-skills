@@ -80,7 +80,7 @@ test("the Hub is not restarted while another process than the one on record list
 	await start();
 	await crash();
 	// It says what the Hub would, with no call running.
-	const answer = { name: "web-data-hub", version: "000000000000", calls: 0, faults: [] };
+	const answer = { name: "key-rotator", version: "000000000000", calls: 0, faults: [] };
 	const other = Bun.serve({ hostname: "127.0.0.1", port, fetch: () => Response.json(answer) });
 	onTestFinished(() => other.stop(true));
 	// The process on record, which does not listen.

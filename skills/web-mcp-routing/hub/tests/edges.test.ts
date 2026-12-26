@@ -203,14 +203,16 @@ test("a key written in quotes is used without them, and is scrubbed however it i
 	expect(stand.requests.at(-1)!.headers.get("authorization")).toBe(`Bearer ${first}`);
 });
 
-test("a JSON-RPC error that is a plain string is read like any other", async () => {
+test("a protocol error to a tool call that gets a line of the Hub's becomes a tool error, the line apart", async () => {
 	const { give, rpc } = await rig();
 	const call = { error: "boom" } as unknown as Reply;
 	give([{ name: "first", credits: 0, call }, { name: "second" }]);
 
 	const reply = await rpc("tools/call", { name: "tavily_search" });
 
-	expect(reply.error).toEqual({ code: -32000, message: `boom\n${mayHaveRun("tavily", "exhausted")}` });
+	const texts = ["boom", mayHaveRun("tavily", "exhausted")];
+	expect(reply.error).toBeUndefined();
+	expect(reply.result).toEqual({ isError: true, content: texts.map((text) => ({ type: "text", text })) });
 });
 
 for (
