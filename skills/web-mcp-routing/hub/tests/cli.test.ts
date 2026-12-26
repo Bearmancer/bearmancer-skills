@@ -2,23 +2,11 @@
 // stand-in for the script, and the script gets stand-ins for the commands of the scheduler.
 import { dlopen } from "bun:ffi";
 import { expect, onTestFinished, test } from "bun:test";
-import {
-	copyFileSync,
-	existsSync,
-	mkdirSync,
-	readFileSync,
-	rmSync,
-	statSync,
-	utimesSync,
-	writeFileSync,
-} from "node:fs";
+import { existsSync, readFileSync, rmSync, statSync, utimesSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
-import { filesOf } from "../version";
 import { isRunning, runScript } from "../windows";
-import { sandbox, throwawayHome } from "./harness";
+import { copyProgram, sandbox, SOURCE, throwawayHome } from "./harness";
 import { forgetStartTime, listening, read, refusing, setState, stateOf, updateRig } from "./keeper-harness";
-
-const SOURCE = join(import.meta.dir, "..");
 
 async function run(command: string[], env: Record<string, string>) {
 	const proc = Bun.spawn(command, { env, stdin: "ignore", stdout: "pipe", stderr: "pipe" });
@@ -30,8 +18,7 @@ async function run(command: string[], env: Record<string, string>) {
 function command(...args: string[]) {
 	const home = throwawayHome();
 	const installed = join(home, "installed");
-	mkdirSync(installed);
-	for (const name of filesOf(SOURCE)) copyFileSync(join(SOURCE, name), join(installed, name));
+	copyProgram(installed);
 	writeFileSync(join(installed, "task.ps1"), "param([switch]$Remove)\n\"removes: $Remove\"\nexit 3\n");
 	return run([process.execPath, join(installed, "cli.ts"), ...args], sandbox(home));
 }
@@ -222,6 +209,9 @@ const standIns = `
 	}
 `;
 
+/** PowerShell looks for each command of its own in every module of the PC, which can take it half a minute. */
+const SLOW = 90_000;
+
 /** Runs task.ps1 with the stand-ins, `more` to change them, and a Hub that answers. */
 async function task(args = "", more = "") {
 	const home = throwawayHome();
@@ -248,7 +238,7 @@ test("the task runs the installed launcher, and no file is copied", async () => 
 	expect(stdout).toContain("-MultipleInstances IgnoreNew -ExecutionTimeLimit 00:05:00 -Priority 4");
 	expect(stdout).toContain("Start-ScheduledTask -TaskName KeyRotator");
 	expect(existsSync(join(home, ".rigor"))).toBe(false);
-}, 30_000);
+}, SLOW);
 
 test("a task that cannot be registered is a failure, and nothing is started", async () => {
 	const denied = "function global:Register-ScheduledTask { throw 'Access is denied' }";
@@ -258,7 +248,7 @@ test("a task that cannot be registered is a failure, and nothing is started", as
 	expect(code).toBe(1);
 	expect(stderr).toContain("Access is denied");
 	expect(stdout).not.toContain("Start-ScheduledTask");
-}, 30_000);
+}, SLOW);
 
 test("with -Remove the task is taken away, and none is registered", async () => {
 	const { code, stdout } = await task("-Remove");
@@ -266,7 +256,7 @@ test("with -Remove the task is taken away, and none is registered", async () => 
 	expect(code).toBe(0);
 	expect(stdout).toContain("Unregister-ScheduledTask -TaskName KeyRotator");
 	expect(stdout).not.toContain("Register-ScheduledTask ");
-}, 30_000);
+}, SLOW);
 
 test("with -Wait the script returns once no check runs, and registers nothing", async () => {
 	const { code, stdout } = await task(
@@ -282,4 +272,4 @@ test("with -Wait the script returns once no check runs, and registers nothing", 
 	expect(code).toBe(0);
 	expect(stdout.match(/looked/g)).toHaveLength(3);
 	expect(stdout).not.toContain("Register-ScheduledTask");
-}, 30_000);
+}, SLOW);

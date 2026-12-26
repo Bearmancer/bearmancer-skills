@@ -1,13 +1,13 @@
 // Runs the real keeper command in a throwaway home folder, on an unused port, with its notifications written to a
 // file. Nothing here can reach the real home folder, port 8787, a notification or the Task Scheduler.
 import { expect, onTestFinished } from "bun:test";
-import { copyFileSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { filesOf, versionOf } from "../version";
+import { versionOf } from "../version";
 import { fromFileTime, holderOf, isRunning, processOf } from "../windows";
-import { HUB, sandbox, SHIPPED, throwawayHome } from "./harness";
+import { copyProgram, HUB, sandbox, SHIPPED, SOURCE, throwawayHome } from "./harness";
 
-export const KEEPER = join(import.meta.dir, "..", "keeper.ts");
+export const KEEPER = join(SOURCE, "keeper.ts");
 const STAND_HUB = join(import.meta.dir, "stand-hub.ts");
 
 /** A port that nothing listens on, from below those that Windows gives out: one of its own would go to any program that
@@ -204,8 +204,6 @@ export const refusing = (pid: number, closed = false) => `
 	};
 `;
 
-const SOURCE = join(import.meta.dir, "..");
-
 /** A keeper in an installed folder of its own, a copy of the real Hub's files that a test can change as an update would,
  *  run as the scheduled task runs it: by the launcher. Its one service stands at `url`, never at the real one. */
 export function updateRig(url?: string) {
@@ -213,10 +211,7 @@ export function updateRig(url?: string) {
 	const rig = withRealHub(url, { HUB_CHECK_MS: "3000" });
 	delete rig.env.HUB_SCRIPT;
 	const installed = join(rig.home, "installed");
-	const install = () => {
-		mkdirSync(installed, { recursive: true });
-		for (const name of filesOf(SOURCE)) copyFileSync(join(SOURCE, name), join(installed, name));
-	};
+	const install = () => copyProgram(installed);
 	install();
 	// Without a keys file every test would also be told of the fault.
 	writeFileSync(rig.keysFile, "L1=tvly-made-up-update\n");
