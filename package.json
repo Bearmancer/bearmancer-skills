@@ -1,0 +1,5 @@
+{
+	"name": "bearmancer",
+	"private": true,
+	"exports": { "./server": "./opencode.mjs" }
+}
