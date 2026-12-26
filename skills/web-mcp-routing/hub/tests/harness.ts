@@ -2,6 +2,7 @@
 // pointed at a stand-in service. Nothing here can reach a real service, a real key or port 8787.
 import { onTestFinished } from "bun:test";
 import {
+	copyFileSync,
 	existsSync,
 	mkdirSync,
 	mkdtempSync,
@@ -13,10 +14,19 @@ import {
 } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, sep } from "node:path";
+import { filesOf } from "../version";
 import { type Account, standIn } from "./stand-in";
 
-export const HUB = join(import.meta.dir, "..", "hub.ts");
-export const SHIPPED = join(import.meta.dir, "..", "services.json");
+/** The folder of the program. */
+export const SOURCE = join(import.meta.dir, "..");
+export const HUB = join(SOURCE, "hub.ts");
+export const SHIPPED = join(SOURCE, "services.json");
+
+/** Copies the program's files into this folder, as an install does. */
+export function copyProgram(to: string) {
+	mkdirSync(to, { recursive: true });
+	for (const name of filesOf(SOURCE)) copyFileSync(join(SOURCE, name), join(to, name));
+}
 
 const request = (method: string, params: object) => JSON.stringify({ jsonrpc: "2.0", id: 7, method, params });
 /** The last message of a streamed reply. */

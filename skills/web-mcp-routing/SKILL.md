@@ -74,7 +74,7 @@ The Hub (`hub/`) is one background program that passes the calls to the six serv
 - **Hold it off, as while bun is updated:** `bun "<skill dir>/hub/cli.ts" stop` stops it at once, cutting off the calls that run, until the next `start`, or for as long as `HOLD_MS` in [`hub/launch.js`](hub/launch.js) says. It fails, and holds nothing off, when it cannot stop the Hub.
 - **Take the task away:** `bun "<skill dir>/hub/cli.ts" remove` leaves a running Hub alone.
 
-These leave the PC as it is:
+To see how it stands:
 
 - **See that it runs:** `curl.exe http://127.0.0.1:8787/check`. The answer names each keys file it cannot read.
 - **Check the keys now:** `curl.exe -X POST http://127.0.0.1:8787/check`, or `/check/<service>` for one. It shows how each key stands and which is in use, by label. It corrects the marks of the keys, and for Exa it pays for one small search per key.

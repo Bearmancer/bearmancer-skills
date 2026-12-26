@@ -1,20 +1,18 @@
 // An installed copy, as `bun add -g` makes it and `bun update -g` changes it: from a git repository on this disk, into a
 // throwaway install.
 import { expect, test } from "bun:test";
-import { copyFileSync, mkdirSync, writeFileSync } from "node:fs";
+import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
-import { filesOf, versionOf } from "../version";
-import { sandbox, throwawayHome } from "./harness";
-
-const SOURCE = join(import.meta.dir, "..");
+import { versionOf } from "../version";
+import { copyProgram, sandbox, SOURCE, throwawayHome } from "./harness";
 
 /** A repository with the program and a test of it, and what installs from it. */
 function installRig() {
 	const home = throwawayHome();
 	const repo = join(home, "repo");
-	mkdirSync(join(repo, "tests"), { recursive: true });
-	for (const name of filesOf(SOURCE)) copyFileSync(join(SOURCE, name), join(repo, name));
+	copyProgram(repo);
+	mkdirSync(join(repo, "tests"));
 	const bunHome = join(home, "bun");
 	const env = sandbox(home, { PATH: process.env.PATH!, BUN_INSTALL: bunHome, TEMP: home, TMP: home });
 
