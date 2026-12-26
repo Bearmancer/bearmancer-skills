@@ -1,6 +1,6 @@
 ---
 name: catalog-search
-description: "Search adult-film catalogs, JAV and Western (AVBASE, JAVBus, FANZA, IAFD, StashDB): find works, series or studios by style, trope or tag mix, and save the search as a style card; place a code in its maker, label and series; card one performer or split a filmography; cross-check a roster's cup and natural-or-fake (implants) on FreeOnes and Babepedia; drop works by who is in them; rank 1970s titles."
+description: "Search adult-film catalogs, JAV and Western: find works, series or studios by style, trope or tag mix; trace a code to maker, label and series; card a performer or split a filmography; filter a roster by cup or implants; rank 1970s titles."
 ---
 
 # Catalog search

@@ -1,6 +1,6 @@
 ---
 name: dvd-concert-curation
-description: "Turn rips of concert and opera discs (DVD, Blu-ray) into a library with one checked, chapter-named MKV per work, planned from the folder's tags.json: rip the disc, cut whole-disc or whole-title files, merge per-movement rips, name and file the works and the bonuses, audit the library, and prove that nothing is lost before a source or a disc is deleted. Needs the PC."
+description: "Turn concert and opera disc rips (DVD, Blu-ray) into one checked, chapter-named MKV per work: rip, cut, merge, name and file works and bonuses, audit the library, and prove nothing is lost before a source or disc is deleted. Needs the PC."
 ---
 
 # Concert discs to full works

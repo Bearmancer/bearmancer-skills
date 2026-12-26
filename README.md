@@ -18,7 +18,23 @@ claude plugin marketplace add Bearmancer/skills
 claude plugin install bearmancer@bearmancer
 ```
 
+To get new versions, open `/plugin`, select **Marketplaces**, then **bearmancer**, and turn on auto-update.
+
 Type `/bearmancer:` and a skill's name to run it yourself.
+
+## Run from OpenCode
+
+OpenCode reads the skills from a clone that stays in one place. Clone it once, then add the folder to the `skills` list in `opencode.jsonc`.
+
+```powershell
+git clone https://github.com/Bearmancer/skills "$HOME\.bearmancer-skills"
+```
+
+```jsonc
+"skills": ["~/.bearmancer-skills/skills"]
+```
+
+Run `git -C "$HOME\.bearmancer-skills" pull` to get new versions.
 
 ## Licence
 
