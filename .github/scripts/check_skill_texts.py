@@ -23,7 +23,8 @@ PATH_TO_SCRIPT = rf"""["']?(?:[^\s"'/\\]*[/\\])*{SCRIPT}"""
 # What a rule must not look into: a path under <skill dir>, and a web address.
 SETTLED = re.compile(r"""(?:<skill dir>[/\\]|https?://)[^\s"'`]*""")
 COMMAND = re.compile(rf"(?:^|[\s;|&(])(?:{RUNNERS})(?:\.exe)?\s.*?{SCRIPT}|(?:[;|&(]\s*|(?:^|\s)\.\s+){PATH_TO_SCRIPT}", re.IGNORECASE)
-UNQUOTED = re.compile(rf"""(?:^|[\s;|&(])(?:{RUNNERS})(?:\.exe)?\s(?:[^"'`]*\s)?(?=<skill dir>)""", re.IGNORECASE)
+UNQUOTED = re.compile(rf"(?:^|[\s;|&(])(?:(?:{RUNNERS})(?:\.exe)?\s(?:.*?\s)?|&\s*)(?=<skill dir>[/\\])", re.IGNORECASE)
+UNQUOTED_START = re.compile(r"\s*(?=<skill dir>[/\\]\S*\s+\S)")
 STARTS_WITH_SCRIPT = re.compile(rf"\s*{PATH_TO_SCRIPT}\S+")
 INSTALL_FOLDER = re.compile(r"\.agents[/\\]+skills|\.claude[/\\]+(?:skills|plugins)|\.bearmancer-skills|\.(?:config|cache)[/\\]+opencode[/\\]+(?:skills?|packages)|\.codex[/\\]+skills", re.IGNORECASE)
 
@@ -74,7 +75,7 @@ def bare_script(command: str, fenced: bool) -> int | None:
 
 def findings(text: str) -> Iterator[tuple[int, str]]:
 	for start, command, fenced in code(text):
-		if match := UNQUOTED.search(command):
+		if match := UNQUOTED.search(command) or UNQUOTED_START.match(command):
 			yield start + command.count("\n", 0, match.end()), f"a command names <skill dir> without quotes: {' '.join(command.split())}"
 		end = bare_script(command, fenced)
 		if end is not None:

@@ -61,6 +61,9 @@ class SkillTexts(unittest.TestCase):
 			"`npx tsx scripts/x.ts`": [1],
 			"`uv run <skill dir>/scripts/x.py`": [1],
 			"`uv run --no-project <skill dir>/x.py`": [1],
+			'`uv run --with "x" <skill dir>/scripts/x.py`': [1],
+			"`& <skill dir>\\scripts\\x.ps1 up`": [1],
+			"```\n<skill dir>/scripts/x.py a\n```": [2],
 			"```\nbun <skill dir>/scripts/x.mjs a\n```": [2],
 		}.items():
 			with self.subTest(text):
@@ -70,6 +73,7 @@ class SkillTexts(unittest.TestCase):
 		for text in (
 			'`uv run "<skill dir>/scripts/x.py" <file>`',
 			"The script is `<skill dir>/scripts/x.py`.",
+			"`pwsh -Command \"Import-Module '<skill dir>/x.psm1'; Get-Command\"`",
 			'```\nuv run "<skill dir>/scripts/x.py" "<file>"\n```',
 			'`& "<skill dir>\\scripts\\x.ps1" up`',
 			"`scripts/x.py` reads both, and `TIERS` in `scripts/y.py` holds the tiers.",
