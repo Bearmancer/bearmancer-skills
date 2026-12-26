@@ -18,7 +18,7 @@ The default, and what "get me a new subtitle" means.
 
 1. **Search:** `GET /api/providers/episodes?episodeid=<id>`. It asks every provider while you wait, so allow it minutes. Each candidate has `provider`, `score`, `release_info`, `url` and `subtitle`.
 2. **Fetch the likely ones to the temporary folder.** Prefer the same kind of release as the video: a WEB subtitle for a WEB rip. `url` is the file itself at some providers (Subvault, once called Gestdown, needs no login) and a web page at others.
-3. **Measure them** together: `fit.py VIDEO A B C` prints the best first. When none is GOOD, take the best cosine at any offset, which is what a sync can still reach. A lower score often has the better times.
+3. **Measure them** together: `uv run "<skill dir>/scripts/fit.py" VIDEO A B C` prints the best first. When none is GOOD, take the best cosine at any offset, which is what a sync can still reach. A lower score often has the better times.
 4. **Install:** `POST /api/providers/episodes` with `seriesid`, `episodeid`, `hi=False`, `forced=False`, `original_format=False`, `provider`, and `subtitle` from **your** search. That value lives in Bazarr's memory for a limited time: "Subtitle not found in cache" means search again.
 5. **Sync it** if it was not GOOD as fetched.
 

@@ -78,10 +78,10 @@ State the verdict and its reasons in chat, and record them in `case.md` with the
 
 1. Write `letters/<nn>-<addressee>.md` in the case folder to the spine and writing rules in [letter-template.md](references/letter-template.md), using its [variant](references/letter-template.md#variants) for an appeal, a lender, a regulator, a legal notice or the police.
 2. Check the letter against the case. Every fact has an exhibit; facts, dates and amounts match `case.md` and every other filing; each section and each case was read in full; the relief is one amount with its calculation and one date; in a company letter, no sentence threatens, alleges a crime or concedes a point; the addressee is the officer phase 2 found; the enclosures match the exhibit numbers.
-3. Render it. The base directory is the one the loader names when this skill loads:
+3. Render it. `<skill dir>` is the folder that holds this file:
 
    ```powershell
-   uv run <base directory>/scripts/build_letter.py <letter.md>
+   uv run "<skill dir>/scripts/build_letter.py" <letter.md>
    ```
 
    Add `police` as a second argument for a police or Magistrate complaint. Fix every line it reports and rerun until it prints `ok <pdf path>`. A failed run falls into one of these:

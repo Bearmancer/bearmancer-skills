@@ -1,6 +1,6 @@
 ---
 name: dvd-concert-curation
-description: "Turn rips of concert and opera discs (DVD, Blu-ray) into a library with one checked, chapter-named MKV per work, planned from the folder's tags.json: rip the disc, cut whole-disc or whole-title files, merge per-movement rips, name and file the works and the bonuses, audit the library, and prove that nothing is lost before a source or a disc is deleted. Needs the PC."
+description: "Turn concert and opera disc rips (DVD, Blu-ray) into one checked, chapter-named MKV per work: rip, cut, merge per-movement files, name and file works and bonuses, audit the library, and prove nothing is lost before a source or disc is deleted. Needs the PC."
 ---
 
 # Concert discs to full works
@@ -29,7 +29,7 @@ When a variable isn't set, ask for the folder and give the user the line that se
 
 ## Steps
 
-Scripts run as `uv run scripts/<name>`; each one's header says what it takes and what its exit codes mean. Put paths in single quotes, with `'` doubled: names hold apostrophes and curly quotes, and PowerShell takes a curly one for a straight one.
+Scripts run as `uv run "<skill dir>/scripts/<name>"`, where `<skill dir>` is the folder that holds this file; each one's header says what it takes and what its exit codes mean. Put the paths you pass in single quotes, with `'` doubled: names hold apostrophes and curly quotes, and PowerShell takes a curly one for a straight one.
 
 1. **Ready.** `preflight.py <disc folder>` before each heavy step, on every run. _Done when_ it exits 0.
 2. **List the disc.** Every title of it that `disc.py` prints, the short ones too: see [The disc's titles](references/cut.md#the-discs-titles). Count discs and files in all subfolders, never from a top-level listing. _Done when_ each title is in a rip, or on the list of losses that the user accepted by name. Movement files whose disc is gone have no list: go on.

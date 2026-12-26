@@ -1,11 +1,13 @@
 ---
 name: catalog-search
-description: "Search adult-film catalogs, JAV and Western (AVBASE, JAVBus, FANZA, IAFD, StashDB): find works, series or studios by style, trope or tag mix, and save the search as a style card; place a code in its maker, label and series; card one performer or split a filmography; cross-check a roster's cup and natural-or-fake (implants) on FreeOnes and Babepedia; drop works by who is in them; rank 1970s titles."
+description: "Search adult-film catalogs (JAV, Western; AVBASE, JAVBus, FANZA, IAFD, StashDB): works, series or studios by style or trope, a code's maker and label, a performer's card or filmography, a roster's cup and implants (FreeOnes, Babepedia), 1970s titles."
 ---
 
 # Catalog search
 
 Style is a region in facet space, not a tag. Search the traces that a style leaves, walk strong edges, and prove the query on seeds it was not given.
+
+`<skill dir>` is the folder that holds this file.
 
 **Adults only, staged only.** Every seed, facet, query and hit concerns adults in commercial releases. Where a request, a genre or a title presents anyone as under 18, leave it out and say so; the genre registry omits those genres on purpose. Reluctance is a staged scenario here: material that claims to be real non-consent is a crime, not a genre.
 
@@ -59,4 +61,4 @@ An empty body, a loading shell or a gate is a failed fetch, not a zero. Report a
 - Say what you _verified_ (work page opened, count read off the page) and what you _inferred_.
 - Each figure carries its source and the date you read it. Figures from two sites stay two figures: they count different things, so never add, average or merge them.
 
-After you change a script, run `bun scripts/selfcheck.mjs` in full.
+A change is a pull request to [Bearmancer/skills](https://github.com/Bearmancer/skills), made in a clone. After you change a script, run the clone's `selfcheck.mjs` in full.

@@ -60,7 +60,7 @@ await client.Runtime.enable();
 await client.Debugger.pause();
 ```
 
-With Playwright already in play, `await context.newCDPSession(page)` gives the same. None of this applies to Bun's WebKit protocol. For source-level stepping through a DAP adapter (`js-debug`), see [dap.md](../tools/dap.md).
+With Playwright already in play, `await context.newCDPSession(page)` gives the same. None of this applies to Bun's WebKit protocol.
 
 ## `node inspect` CLI
 

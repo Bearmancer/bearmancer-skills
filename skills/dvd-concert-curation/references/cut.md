@@ -4,7 +4,7 @@
 
 ## The disc's titles
 
-`uv run scripts/disc.py '<disc>'` prints a row for each title that a DVD, its `.iso` or a Blu-ray folder has in its own table, and names what needs no row. Two titles of one length: look at both, because a rip is told from another only by its length and tracks. The run compares your list with the same table. It can't read the `.iso` of a Blu-ray: point `disc.py` at the drive that `Mount-DiskImage` gives, show the user the list, and accept the image by its name in `acceptedFaults`.
+`uv run "<skill dir>/scripts/disc.py" '<disc>'` prints a row for each title that a DVD, its `.iso` or a Blu-ray folder has in its own table, and names what needs no row. Two titles of one length: look at both, because a rip is told from another only by its length and tracks. The run compares your list with the same table. It can't read the `.iso` of a Blu-ray: point `disc.py` at the drive that `Mount-DiskImage` gives, show the user the list, and accept the image by its name in `acceptedFaults`.
 
 Rip with MakeMKV. Without an error it leaves out titles below its minimum length, and sound tracks that its selection rule passes over, such as the stereo track beside a surround one. So keep the minimum at 0 in both commands, because the numbering depends on it, and have the rule set once to `+sel:all` (Preferences: expert mode on the General tab opens the Advanced tab, with the default selection rule). `makemkvcon64` is in MakeMKV's own folder.
 

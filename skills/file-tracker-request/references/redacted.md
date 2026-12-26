@@ -118,12 +118,12 @@ await page.fill("input[name=\"year\"]", "1997");
 await page.fill("input[name=\"recordlabel\"]", "Label"); // optional
 await page.fill("input[name=\"cataloguenumber\"]", "CAT-001"); // optional
 await page.fill("input[name=\"image\"]", "https://…"); // optional, https only
-await page.selectOption("#releasetype", "1");
-await page.fill("#tags", "rock, alternative"); // official tags, comma-separated
+await page.selectOption("#releasetype", "6");
+await page.fill("#tags", "classical"); // official tags, comma-separated
 await page.fill("#description", "Reason for the request…");
 for (const v of ["1"]) await page.check(`input[name="formats[]"][value="${v}"]`);
 for (const v of ["8"]) await page.check(`input[name="bitrates[]"][value="${v}"]`);
-for (const v of ["0", "7"]) await page.check(`input[name="media[]"][value="${v}"]`);
+for (const v of ["0"]) await page.check(`input[name="media[]"][value="${v}"]`);
 await page.fill("#amount_box", "100");
 await page.selectOption("#unit", "mb");
 await page.evaluate(() => Calculate());
@@ -134,8 +134,8 @@ await page.click("#button");
 
 ## Verify and gotchas
 
-- Success redirects to `requests.php?id=<newid>`. **Unverified**: the flash wording was
-  never captured; verify by URL id plus the request appearing on the account.
+- Success redirects to `requests.php?action=view&id=<newid>`; verify by URL id plus the
+  request appearing on the account.
 - Stale bounty is the classic silent failure: fill `#amount_box` without `Calculate()` and
   100 MB posts regardless of the typed number.
 - Hidden rows keep values; a value typed for one category survives the switch and can still

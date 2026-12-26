@@ -10,6 +10,8 @@ Two Gazelle trackers, one form skeleton, different details:
 - **RED** = `redacted.sh` → `references/redacted.md`
 - **OPS** = `orpheus.network` → `references/orpheus.md`
 
+`<skill dir>` is the folder that holds this file.
+
 Read the matching reference before touching the page; it beats memory for value maps
 and JS quirks. Browser fill mechanics (both sites): `references/browser-fill.md`.
 Any other tracker: say these notes do not cover it.
@@ -34,7 +36,7 @@ Any other tracker: say these notes do not cover it.
   call); hidden `request_tax` reduces the credited bounty.
 - **Classical CD shape:** Music; release type **Anthology (`6` on both sites) for every
   box set or collection — never Compilation**; **Live album** for a single non-box live
-  release (value code differs per site — read the reference); Album for a single
+  release; Album for a single
   original studio album. **FLAC exclusively**, Lossless, CD. **Log, cue and checksum
   stay unticked** on both sites — demanding them is more specific than the upload
   rules; tick only on explicit user request.
@@ -117,7 +119,7 @@ opus typos and add any composer the correction introduces to the artist rows.
    cross-check; build description (overview + full work list + source links +
    barcode). The catalogue number is part of the payload, not an optional extra —
    settle it before filling anything.
-4. Build the payloads with `scripts/build_payload.py <spec.json> <out_dir>` — one spec
+4. Build the payloads with `uv run "<skill dir>/scripts/build_payload.py" <spec.json> <out_dir>`: one spec
    (or a list, for a batch) in, lint-clean RED and OPS payloads out. It holds every
    site code, role, bounty tier, tag rule and the closing block, and exits 2 listing
    every problem (numeric or non-Latin artist names, conductor-as-composer, missing
@@ -128,7 +130,7 @@ opus typos and add any composer the correction introduces to the artist rows.
    and `build_payload.py`: change all three together.
    Then fill immediately — no skill edits, retros or questions first — per
    `references/browser-fill.md` (main-world injection, DOM-stashed payload,
-   `make_bundle.py` + `serve_payload.py`). Done when the readback says `ok:true`.
+   `make_bundle.py` + `serve_payload.py`). Done when the readback meets that file's completion criterion.
 5. Read the payload back in one compact block — the only confirmation.
 6. On yes: assert `#amount` + button, submit; accept a dialog only if the numbers
    match (RED fires one ≥ 25 GB; OPS none).

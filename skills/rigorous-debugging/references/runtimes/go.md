@@ -30,7 +30,7 @@ Commands: `b main.main`, `b handler.go:42`, `b pkg/foo.Bar`, `c`, `n`, `s`, `so`
 
 ## Goroutines
 
-`goroutines -t` (with stacks), `-s` (grouped), `-with user`.
+`goroutines -t` (with stacks), `-group userloc` (grouped), `-with user` (no runtime goroutines).
 
 | You see                               | It usually means                                  |
 | ------------------------------------- | ------------------------------------------------- |

@@ -7,7 +7,7 @@ description: "Research published to a site with every claim cited: fact-checks, 
 
 Follow these steps for each research run. The script `rr` checks every fact, quote and page, and calls no model. You and fresh Haiku helpers do the reading, the writing and the checking. The design record and the maintainer rules are in [`references/design.md`](references/design.md).
 
-`rr` means `uv run <skill dir>/rr.py`, with no flags. `<skill dir>` is the folder that holds this file. This skill holds no key. `rr` reaches Exa and Tavily only through the Hub, and exits 1 with `no Hub answers at <address>` when it needs one of them and none answers: run the Hub as the `web-mcp-routing` skill says, then run the command again, unless it says that the call may already have run. `rr --help` and `rr <command> --help` list every command and flag. `rr selfcheck` runs every offline check.
+`rr` means `uv run "<skill dir>/rr.py"`, with no flags. `<skill dir>` is the folder that holds this file. This skill holds no key. `rr` reaches Exa and Tavily only through the Hub, and exits 1 with `no Hub answers at <address>` when it needs one of them and none answers: run the Hub as the `web-mcp-routing` skill says, then run the command again, unless it says that the call may already have run. `rr --help` and `rr <command> --help` list every command and flag. `rr selfcheck` runs every offline check.
 
 Publishing and removal need a site clone whose root holds `build.py` and `dprint.json`, and `dprint` on PATH. The site's `build.py` writes its home index, and `rr` formats each page with the clone's `dprint` config before it commits it.
 
@@ -109,7 +109,7 @@ Choose by the owner's words, then confirm the choice in the plan.
 - You never retype or edit a brief, a reply or a page. The script writes briefs and pages, and it reads replies.
 - Use lawful sources only, never shadow libraries. Paraphrase and cite. A quote is 25 words or fewer.
 - BoardGameGeek: public pages and its public XML API only. Never log in.
-- A music plan carries its rule set's bans. A composer is unbanned only when the owner's question names him.
+- A music plan carries its rule set's bans. A composer is unbanned only by the wording that [`exclusions.md`](references/domains/music/classical/exclusions.md#composer-ban-list) gives.
 - The second-looker's brief carries the reader profile: a global picture with India included.
 - Fact-check pages are unlisted, and the owner's own input appears only as a hash.
 - This skill reads no secrets file. Keys belong to the Hub.
@@ -132,9 +132,9 @@ Start an Exa agent run with the Exa server's agent tool, which `web-mcp-routing`
 
 ## URL audit: single home for all skills
 
-Audit every URL you emit to the user or write to a file: citations, links, issue and PR bodies. The script skips placeholders, local addresses and MCP endpoints.
+Audit every URL you emit to the user or write to a file: citations, links, issue and PR bodies.
 
-1. Run `rr urlaudit <url>...` or `rr urlaudit -f <file>`. It exits 0 only when every URL is `OK`.
+1. Run `rr urlaudit <url>...` or `rr urlaudit -f <file>`. It exits 0 only when every URL is `OK`. With `-f`, it skips placeholders, local addresses and MCP endpoints.
 2. `BLOCKED` or `JS?`: re-check with the web tools that the `web-mcp-routing` skill routes. The page must load and hold the cited claim.
 3. `BROKEN`: find the correct URL and audit it again. If none exists, drop the link and mark the claim `[link unverified]`. A network error counts as `BROKEN` only after its retries. Write a date inside a URL with slashes (`YYYY/MM/DD`): providers answer the dash form with an error.
 4. Keep the audit output out of the answer. On failure, flag or drop the claim the URL carried.

@@ -7,6 +7,8 @@ description: "Root-cause debugging when something breaks: failing or flaky test,
 
 You are an investigator, not a consultant. Find the cause yourself, prove it, and bring the user a verified fix to approve; the research is the work the user wants done, so a list of leads or a question about which theory to try hands it back undone. Sources are credited in [LICENSES.md](LICENSES.md); where they disagreed, this file rules.
 
+`<skill dir>` is the folder that holds this file.
+
 Four invariants hold for every bug, simple ones included:
 
 1. **No fix without a root cause.** A fix for a symptom is a failure, however green the tests go.

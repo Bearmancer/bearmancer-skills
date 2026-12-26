@@ -7,6 +7,8 @@ description: "Sonarr, Radarr, Prowlarr, SABnzbd, qBittorrent, Emby and Bazarr th
 
 Configure the stack through its HTTP APIs or its files on disk, not by clicking in a web page. When a command itself misbehaves, use the `shell-gotchas` skill; for web research, `research-rigorously`.
 
+`<skill dir>` is the folder that holds this file.
+
 A **live value** is one you read in this session, on the PC it belongs to. Act on nothing else: a port, address, folder, login or service name from memory, an old note or the other PC is only a lead. The files here hold no such value, and none goes into them.
 
 Is something down, stuck or failing right now? Read [triage.md](references/triage.md) before you call any app.
@@ -32,7 +34,7 @@ The scripts read theirs from the apps' own files. For everything else, [device-f
 
 ## 3. Change it
 
-1. **Back up:** `uv run scripts/backup_arr_stack.py`. Done when it exits 0, or when each app you will touch is among the zips it printed. If Google Drive never mounts, make a backup in each app instead: `POST /command {"name":"Backup"}`, or SABnzbd's `mode=config&name=create_backup`.
+1. **Back up:** `uv run "<skill dir>/scripts/backup_arr_stack.py"`. Done when it exits 0, or when each app you will touch is among the zips it printed. If Google Drive never mounts, make a backup in each app instead: `POST /command {"name":"Backup"}`, or SABnzbd's `mode=config&name=create_backup`.
 2. **Change** through a [script function](#scripts), or else by schema-then-submit: `GET .../schema`, take the template of the implementation you need, set `value` on its `fields`, and send the whole object back. All pluggable items of Sonarr, Radarr and Prowlarr work this way: download clients, applications, indexers, notifications.
 3. **Read it back.** `GET` it again and compare: these apps accept a write and then drop or rewrite part of it.
 4. **Prove it** with a real or an old job, not with the config.
@@ -52,7 +54,7 @@ Downloads land right only when every app uses the same category **string** for a
 - **Sonarr's `tvCategory` and Radarr's `movieCategory`** name it in each download client, SABnzbd and qBittorrent alike.
 - **Prowlarr** maps codes to it in each download client's `categories`, a list beside `fields`: `[{"clientCategory": "tv", "categories": [5000]}]`. A parent code takes its subcategories along, and a code that nothing maps falls to that client's `category` field. The codes: `GET /api/v1/indexer/categories`.
 
-After any change to a category or a download client, run `uv run scripts/verify_category_wiring.py`.
+After any change to a category or a download client, run `uv run "<skill dir>/scripts/verify_category_wiring.py"`.
 
 Emby is outside this chain: Sonarr and Radarr each tell it to scan, through a connection of their own ([emby.md](references/emby.md)).
 
@@ -60,7 +62,7 @@ Emby is outside this chain: Sonarr and Radarr each tell it to scan, through a co
 
 Use these instead of writing the calls again. Install what they import once: `uv pip install requests paramiko`.
 
-`scripts/arr_scripts.py` is for import, and has a function for each job above: keys, base URLs, categories, download clients, the Prowlarr map, adding torrents, finding a job, an Emby library folder, wiring Bazarr. `uv run scripts/arr_scripts.py` lists them. The others run on their own, and say how at the top of the file:
+`scripts/arr_scripts.py` is for import, and has a function for each job above: keys, base URLs, categories, download clients, the Prowlarr map, adding torrents, finding a job, an Emby library folder, wiring Bazarr. `uv run "<skill dir>/scripts/arr_scripts.py"` lists them. The others run on their own, and say how at the top of the file:
 
 | Script                      | For                                                                     |
 | --------------------------- | ----------------------------------------------------------------------- |
@@ -70,7 +72,7 @@ Use these instead of writing the calls again. Install what they import once: `uv
 | `qbt_remote_add.py`         | Adding `.torrent` files to a remote box whose WebUI answers only itself |
 | `verify_service.py`         | A service under Servy: running, listening, firewall rules               |
 
-After you change a script, run `uv run scripts/selfcheck.py` in full.
+A change is a pull request to [Bearmancer/skills](https://github.com/Bearmancer/skills), made in a clone. After you change a script, run the clone's `selfcheck.py` in full.
 
 ## References
 

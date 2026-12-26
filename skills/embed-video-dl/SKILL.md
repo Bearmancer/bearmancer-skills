@@ -20,8 +20,8 @@ A tube page hides its video behind a chain of **hops**: page → embed → manif
 
 | Site                                      | Route                                                                                                                                    |
 | ----------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
-| `javcc.me`, or a videplay embed elsewhere | `bun <skill dir>/scripts/videplay-dl.mjs <javcc.me page URL, or the embed URL> <new folder> [max segments]`                              |
-| `missav.ws`                               | `uv run <skill dir>/scripts/missav-dl.py <page URL> <new folder> [max segments] [height]`, after `uv pip install curl_cffi` once         |
+| `javcc.me`, or a videplay embed elsewhere | `bun "<skill dir>/scripts/videplay-dl.mjs" <javcc.me page URL, or the embed URL> <new folder> [max segments]`                              |
+| `missav.ws`                               | `uv run "<skill dir>/scripts/missav-dl.py" <page URL> <new folder> [max segments] [height]`, after `uv pip install curl_cffi` once         |
 | `bestjavporn.com`                         | [Server-encrypted player](references/browser-capture.md#server-encrypted-players). The same film on `javcc.me` is the shorter way to it. |
 
 For a proof, set max segments to 3; `0`, or leaving it out, means all. Each script writes `stream.ts`, and `stream.mp4` when ffmpeg is present.
@@ -30,7 +30,7 @@ For a proof, set max segments to 3; `0`, or leaving it out, means all. Each scri
 - **Quality:** both take the best variant. For another, give `missav-dl.py` a height such as `720p`.
 - **Result:** exit 0 means that every segment asked for is in the video. Otherwise the last line names the hop that failed.
 - **`guess:`** means that `missav-dl.py` found no address of the site's own: check that it is the right film.
-- **Manifest URL**, for a videplay link or the report: `bun <skill dir>/scripts/videplay-decrypt.mjs "<javcc.me page URL, or the embed URL>"`.
+- **Manifest URL**, for a videplay link or the report: `bun "<skill dir>/scripts/videplay-decrypt.mjs" "<javcc.me page URL, or the embed URL>"`.
 
 After a download, go to step 5. After a failure, act on the first row that matches:
 
@@ -47,7 +47,7 @@ After a download, go to step 5. After a failure, act on the first row that match
 ## 2. Hunt for the manifest
 
 ```
-bun <skill dir>/scripts/m3u8-hunt.mjs "<url>"
+bun "<skill dir>/scripts/m3u8-hunt.mjs" "<url>"
 ```
 
 Act on the first row that matches its output:

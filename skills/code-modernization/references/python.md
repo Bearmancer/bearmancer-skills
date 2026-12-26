@@ -103,10 +103,10 @@ Old tips that no longer gain anything: an alias for `xs.append`, a global copied
 2. **Scan** what you wrote. It needs a current ruff (`uv tool install --upgrade ruff`):
 
    ```
-   uv run <skill dir>/scripts/check_python.py <path> --target <version>
+   uv run "<skill dir>/scripts/check_python.py" <path> --target <version>
    ```
 
-   `<skill dir>` is the folder that holds `SKILL.md`. Fix every finding, except where it is wrong here or this page rules it out.
+   Fix every finding, except where it is wrong here or this page rules it out.
 3. **Run** the script or the tests with the commands above, with `PYTHONWARNINGS=error` and `PYTHONDEVMODE=1` set. A deprecated call then raises; a missing `await` or an unclosed file only prints, so read the output. When the script sends, deletes or pays, run it on a scratch folder with that call replaced, and say so.
 
 Done when the scan is clean, or each finding left has its reason in the report, and the run exits 0 with the output that was asked for.

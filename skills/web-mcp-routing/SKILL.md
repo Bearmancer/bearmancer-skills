@@ -88,4 +88,4 @@ Every delegation carries the goal, the failed routes so far, the next routes to 
 
 ## Maintaining the cards
 
-A server card holds decisions only: what the server is for, when to skip it, the limits and costs that decide a pick, and its gotchas. Per-tool parameters belong to the live tool descriptions and tool order to the ladder. Limits and prices are the providers' published figures and drift: re-read a tool's live description before relying on one, and rebuild a card from the provider's pages rather than patching one figure.
+A server card holds decisions only: what the server is for, when to skip it, the limits and costs that decide a pick, and its gotchas. Per-tool parameters belong to the live tool descriptions and tool order to the ladder. Limits and prices are the providers' published figures and drift: re-read a tool's live description before relying on one, and correct a card by a pull request to `Bearmancer/skills` that rebuilds it from the provider's pages rather than patching one figure.

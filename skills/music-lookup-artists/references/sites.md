@@ -1,6 +1,6 @@
 # Sites: routes and traps
 
-A route listed here as failing was measured on that site: it already counts as a failed route. A site refuses by its own choice and can change it, so a route that works again is news for this file.
+A route listed here as failing was measured on that site: it already counts as a failed route. A site refuses by its own choice and can change it, so when a route works again, send the corrected entry to `Bearmancer/skills` as a pull request, or, where you cannot open one, give the owner its exact text.
 
 ## MusicBrainz
 
@@ -11,8 +11,8 @@ A route listed here as failing was measured on that site: it already counts as a
 | `toolbox audio lookup --mbid <id or link>`                                   | One release as Toolbox tags it: by track, the composer, conductor, orchestra, soloists, venue, date and work |
 | `toolbox audio lookup --work <mbid or title> [--artist <text>]`              | The recordings of a work, its movements included, whose artist credit holds that text                        |
 | `toolbox audio lookup --batch <file>`                                        | One release query a line; hits go to `<file>.jsonl`, and a rerun skips the lines already there               |
-| `uv run scripts/mb_release.py <id, link or lucene>...`                       | The sessions of each recording: begin, end, place, and the relation that dates them                          |
-| `uv run scripts/mb_release.py --json <file> <id or link>`                    | The whole release, with artist types, ids and every credit                                                   |
+| `uv run "<skill dir>/scripts/mb_release.py" <id, link or lucene>...`         | The sessions of each recording: begin, end, place, and the relation that dates them                          |
+| `uv run "<skill dir>/scripts/mb_release.py" --json <file> <id or link>`      | The whole release, with artist types, ids and every credit                                                   |
 
 In Windows PowerShell 5.1 write each quote inside a query as `\"`, or the query falls apart: `--search 'artist:\"Georg Solti\" AND release:\"Symphony no. 5\"'`. PowerShell 7 takes the plain quotes, and so does a `--batch` file.
 
