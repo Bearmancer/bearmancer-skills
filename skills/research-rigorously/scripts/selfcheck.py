@@ -849,10 +849,10 @@ def _():
 			refusal = [True, f"Request failed on a page that reads\n{quoted}\nand goes on"]
 			web = Web(tmp, {}, {"exa": {url: [refusal], other: [exa(other, f"So {QUOTE}.")]}, "tavily": {url: [tavily(url, f"So {QUOTE}.")]}})
 			out = io.StringIO()
-			with contextlib.redirect_stderr(out), stand_in_hub(web), web.reader() as reader:
+			with contextlib.redirect_stderr(out), web.reader() as reader:
 				reader.read(url, [QUOTE])
 				assert reader.read(other, [QUOTE]).locate(QUOTE)[0] == "exa", "a service's words that quote the Hub stop nothing"
-			assert [v for v, *_ in web.calls()] == ["exa", "tavily", "exa"] and quoted not in out.getvalue(), web.calls()
+			assert [v for v, *_ in web.calls] == ["exa", "tavily", "exa"] and quoted not in out.getvalue(), web.calls
 
 
 @check("hub.a-call-that-may-have-run-or-is-in-doubt-is-made-once-more")
