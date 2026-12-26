@@ -54,7 +54,7 @@ for (let i = 0; i < 80; i++) {
 
 ## Payload transport
 
-1. `Start-Process -WindowStyle Hidden uv 'run scripts/serve_payload.py <payload.json> [port]'`
+1. `Start-Process -WindowStyle Hidden uv 'run "<skill dir>/scripts/serve_payload.py" "<payload.json>" [port]'`
    (default 8765, loopback, CORS `*`). A `background` shell wrapper dies on a
    connection abort and takes the listener with it — detach instead, verify with a
    local GET, kill the port when done.
