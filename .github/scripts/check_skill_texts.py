@@ -4,7 +4,8 @@ Usage: uv run .github/scripts/check_skill_texts.py [repository root]
 
 Reads each skill's SKILL.md and the Markdown files under its references folder. Two rules:
 
-- A command that runs or loads a file under scripts/ names it from <skill dir>. Code is a command when an interpreter
+- A command that runs or loads a file under scripts/ names it from <skill dir>, in quotes, as the folder's path may
+  hold a space and Git Bash drops the backslashes of an unquoted one. Code is a command when an interpreter
   or a loader comes before the script, when it starts with the script and an argument follows, or when the script starts
   a line of a fenced block. A script's path alone, in inline code or in a link, is a mention and passes.
 - No text names a folder that an app installs skills or plugins into.
@@ -15,15 +16,16 @@ import sys
 from collections.abc import Iterator
 from pathlib import Path
 
-RUNNERS = r"uvx?|python3?|py|bunx?|node|deno|bash|sh|pwsh|powershell|Import-Module|source"
+RUNNERS = r"cmd|npx|tsx|uvx?|python3?|py|bunx?|node|deno|bash|sh|pwsh|powershell|Import-Module|source"
 SCRIPT = r"(?<![\w-])scripts[/\\]"
 PATH_TO_SCRIPT = rf"""["']?(?:[^\s"'/\\]*[/\\])*{SCRIPT}"""
 
 # What a rule must not look into: a path under <skill dir>, and a web address.
 SETTLED = re.compile(r"""(?:<skill dir>[/\\]|https?://)[^\s"'`]*""")
 COMMAND = re.compile(rf"(?:^|[\s;|&(])(?:{RUNNERS})(?:\.exe)?\s.*?{SCRIPT}|(?:[;|&(]\s*|(?:^|\s)\.\s+){PATH_TO_SCRIPT}", re.IGNORECASE)
+UNQUOTED = re.compile(rf"""(?:^|[\s;|&(])(?:{RUNNERS})(?:\.exe)?\s(?:[^"'`]*\s)?(?=<skill dir>)""", re.IGNORECASE)
 STARTS_WITH_SCRIPT = re.compile(rf"\s*{PATH_TO_SCRIPT}\S+")
-INSTALL_FOLDER = re.compile(r"\.agents[/\\]+skills|\.claude[/\\]+(?:skills|plugins)|\.bearmancer-skills|\.config[/\\]+opencode[/\\]+skills", re.IGNORECASE)
+INSTALL_FOLDER = re.compile(r"\.agents[/\\]+skills|\.claude[/\\]+(?:skills|plugins)|\.bearmancer-skills|\.(?:config|cache)[/\\]+opencode[/\\]+(?:skills?|packages)|\.codex[/\\]+skills", re.IGNORECASE)
 
 FENCE = re.compile(r"(?:[\s>]|[-*+]\s|\d+[.)]\s)*(`{3,}(?!.*`)|~{3,})")
 NEW_BLOCK = re.compile(r"\s*(?:$|[|#>]|[-*+]\s|\d+[.)]\s)")
@@ -44,6 +46,7 @@ def code(text: str) -> Iterator[tuple[int, str, bool]]:
 		if fence:
 			if mark and mark[1].startswith(fence) and not line[mark.end() :].strip():
 				fence = ""
+				start = number + 1
 			else:
 				yield number, line, True
 			continue
@@ -71,6 +74,8 @@ def bare_script(command: str, fenced: bool) -> int | None:
 
 def findings(text: str) -> Iterator[tuple[int, str]]:
 	for start, command, fenced in code(text):
+		if match := UNQUOTED.search(command):
+			yield start + command.count("\n", 0, match.end()), f"a command names <skill dir> without quotes: {' '.join(command.split())}"
 		end = bare_script(command, fenced)
 		if end is not None:
 			yield start + command.count("\n", 0, end), f"a command names scripts/ without <skill dir>: {' '.join(command.split())}"

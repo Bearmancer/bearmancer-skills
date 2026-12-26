@@ -148,6 +148,7 @@ try {
 			, @('module-import', $import, 'Import-Module PsWizard -Force')
 			, @('module-import', $import, 'Import-Module "$HOME\ps-wizard\PsWizard.psm1" -Force')
 			, @('module-import', $import, 'Import-Module ''$PSScriptRoot\PsWizard.psm1'' -Force')
+			, @('module-import', $import, "$import`nImport-Module `"`$HOME\ps-wizard\*.psm1`"")
 			, @('module-import', $import, "$import`n`$other = `"`$HOME\PsWizard.psm1`"`nImport-Module `$other")
 		)) {
 		Assert-Case "the verifier fails $($case[0])" { $case[0] -in (Test-Verifier $skeleton.Replace($case[1], $case[2])) }

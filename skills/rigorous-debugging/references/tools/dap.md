@@ -76,4 +76,4 @@ quit
 
 ## Tests
 
-[dap.test.ts](../../scripts/dap.test.ts) drives the client against [fixture-adapter.mjs](../../scripts/fixture-adapter.mjs), a deterministic fake adapter: `bun test "<skill dir>/scripts/dap.test.ts"`.
+[dap.test.ts](../../scripts/dap.test.ts) drives the client against [fixture-adapter.mjs](../../scripts/fixture-adapter.mjs), a deterministic fake adapter. After a change to the client, made in a clone of the repository, run the clone's `dap.test.ts` with `bun test`.

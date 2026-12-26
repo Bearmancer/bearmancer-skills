@@ -119,7 +119,7 @@ opus typos and add any composer the correction introduces to the artist rows.
    cross-check; build description (overview + full work list + source links +
    barcode). The catalogue number is part of the payload, not an optional extra —
    settle it before filling anything.
-4. Build the payloads with `uv run "<skill dir>/scripts/build_payload.py" <spec.json> <out_dir>` — one spec
+4. Build the payloads with `uv run "<skill dir>/scripts/build_payload.py" <spec.json> <out_dir>`: one spec
    (or a list, for a batch) in, lint-clean RED and OPS payloads out. It holds every
    site code, role, bounty tier, tag rule and the closing block, and exits 2 listing
    every problem (numeric or non-Latin artist names, conductor-as-composer, missing

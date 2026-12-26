@@ -48,7 +48,7 @@ class SkillTexts(unittest.TestCase):
 			"`scripts/x.py <file> <folder>`": [1],
 			"`<skill>/scripts/x.py <file>`": [1],
 			"`uv run <base directory>/scripts/x.py`": [1],
-			"`uv run <skill dir>/scripts/x.py && uv run scripts/y.py`": [1],
+			'`uv run "<skill dir>/scripts/x.py" && uv run scripts/y.py`': [1],
 			"Use `scripts/x.py --in a\n[--out b]` for it.": [1],
 			"Use `uv run\nscripts/x.py` for it.": [2],
 			"| `uv run scripts/x.py` | reads |\n| `uv run scripts/y.py` | writes |": [1, 2],
@@ -57,13 +57,19 @@ class SkillTexts(unittest.TestCase):
 			"```js\nconst a = `b`;\n```\n\n`uv run scripts/x.py`": [5],
 			"```x``` and `uv run scripts/x.py`": [1],
 			"~~~\n```\nbun scripts/x.mjs\n~~~": [3],
+			"```\nx\n```\ntext\n`uv run scripts/x.py`": [5],
+			"`npx tsx scripts/x.ts`": [1],
+			"`uv run <skill dir>/scripts/x.py`": [1],
+			"`uv run --no-project <skill dir>/x.py`": [1],
+			"```\nbun <skill dir>/scripts/x.mjs a\n```": [2],
 		}.items():
 			with self.subTest(text):
 				self.assertEqual(lines_named(text), lines)
 
 	def test_what_is_no_bare_script_command_passes(self) -> None:
 		for text in (
-			"`uv run <skill dir>/scripts/x.py <file>`",
+			'`uv run "<skill dir>/scripts/x.py" <file>`',
+			"The script is `<skill dir>/scripts/x.py`.",
 			'```\nuv run "<skill dir>/scripts/x.py" "<file>"\n```',
 			'`& "<skill dir>\\scripts\\x.ps1" up`',
 			"`scripts/x.py` reads both, and `TIERS` in `scripts/y.py` holds the tiers.",
@@ -71,7 +77,7 @@ class SkillTexts(unittest.TestCase):
 			"Run uv first. The scripts/ folder holds the rest.",
 			"`uv run x.py`, as `scripts/x.py` says",
 			"`https://example.com/scripts/x.aspx?Id=3 a`",
-			"`uv run <skill dir>/x.py https://example.com/scripts/a`",
+			'`uv run "<skill dir>/x.py" https://example.com/scripts/a`',
 			"`uv run my-scripts/x.py`",
 			"A lone ` here.\n\nThen uv run, and `scripts/x.py`.",
 		):
@@ -79,7 +85,7 @@ class SkillTexts(unittest.TestCase):
 				self.assertEqual(lines_named(text), [])
 
 	def test_a_path_to_an_install_folder_fails_anywhere_in_a_text(self) -> None:
-		for folder in (".agents/skills", ".claude/skills", ".claude/plugins", ".bearmancer-skills", ".config/opencode/skills"):
+		for folder in (".agents/skills", ".claude/skills", ".claude/plugins", ".bearmancer-skills", ".config/opencode/skill", ".config/opencode/skills", ".cache/opencode/packages", ".codex/skills"):
 			for path in (folder, folder.replace("/", "\\"), folder.replace("/", "\\\\")):
 				with self.subTest(path):
 					self.assertEqual(lines_named(f"# A\n\nIt is in ~/{path}/a.\n"), [3])
