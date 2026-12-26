@@ -1,12 +1,12 @@
 // The command `web-data-hub` and the script behind it, task.ps1. Neither reaches the Task Scheduler: the command runs a
 // stand-in for the script, and the script gets stand-ins for the commands of the scheduler.
 import { expect, onTestFinished, test } from "bun:test";
-import { copyFileSync, existsSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
+import { copyFileSync, existsSync, mkdirSync, rmSync, statSync, utimesSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { filesOf } from "../version";
-import { powershell } from "../windows";
+import { isRunning, powershell } from "../windows";
 import { sandbox, throwawayHome } from "./harness";
-import { listening, stateOf, updateRig } from "./keeper-harness";
+import { forgetStartTime, listening, setState, stateOf, updateRig } from "./keeper-harness";
 
 const SOURCE = join(import.meta.dir, "..");
 
@@ -81,17 +81,47 @@ test("stop holds the Hub off also when none runs", async () => {
 	expect(existsSync(hold)).toBe(true);
 }, 30_000);
 
-test("a Hub that stop cannot prove to be the keeper's goes on, and nothing is held off", async () => {
-	const { command, pid, home, hold } = await running();
-	const before = pid();
-	rmSync(stateOf(home));
+/** What leaves the keeper unable to prove, or to stop, the Hub that runs. */
+const unproven = {
+	"is not on record": ({ home }: { home: string }) => rmSync(stateOf(home)),
+	"has no start time on record": ({ home }: { home: string }) => forgetStartTime(home),
+};
+for (const [why, leave] of Object.entries(unproven)) {
+	test(`stop leaves a Hub that ${why}, fails and holds nothing off`, async () => {
+		const rig = await running();
+		const before = rig.pid();
+		leave(rig);
 
-	const { code, stderr } = await command("stop");
+		const { code, stderr } = await rig.command("stop");
 
-	expect(code).toBe(1);
-	expect(stderr).toContain("still answers");
-	expect(pid()).toBe(before);
-	expect(existsSync(hold)).toBe(false);
+		expect(code).toBe(1);
+		expect(stderr).toContain("The Hub goes on");
+		expect(rig.pid()).toBe(before);
+		expect(existsSync(rig.hold)).toBe(false);
+	}, 30_000);
+}
+
+test("stop never touches a process that only has the Hub's number", async () => {
+	const { command, crash, home } = await running();
+	await crash();
+	const other = Bun.spawn([process.execPath, "-e", "setTimeout(() => {}, 60_000)"], { stdout: "ignore" });
+	onTestFinished(() => other.kill());
+	setState(home, (state) => (state.hub = { pid: other.pid, at: 0 }));
+
+	expect((await command("stop")).code).toBe(0);
+
+	expect(isRunning(other.pid)).toBe(true);
+}, 30_000);
+
+test("a second stop holds the Hub off anew", async () => {
+	const { command, hold } = await running();
+	await command("stop");
+	const hourAgo = Date.now() / 1000 - 3600;
+	utimesSync(hold, hourAgo, hourAgo);
+
+	await command("stop");
+
+	expect(Date.now() - statSync(hold).mtimeMs).toBeLessThan(60_000);
 }, 30_000);
 
 /** Each command of the scheduler that task.ps1 uses, and the one that clears the registry, only prints its call. */

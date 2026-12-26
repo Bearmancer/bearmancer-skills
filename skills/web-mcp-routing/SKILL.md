@@ -71,11 +71,11 @@ The app's entry for a server says which program holds its keys.
 
 ## Running the Hub
 
-The Hub (`hub/`) is one background program that holds the keys of the six servers here and passes calls on to them. It runs on Windows and needs Bun. A server goes through the Hub only when the app's entry for it points at the Hub's address, `http://127.0.0.1:8787/<server>`. Its command is `web-data-hub`, which is `bun hub/cli.ts` from this skill's installed folder. Each of these changes the PC, so do it only when the user asks:
+The Hub (`hub/`) is one background program that holds the keys of the six servers here and passes calls on to them. It runs on Windows and needs Bun. A server goes through the Hub only when the app's entry for it points at the Hub's address, `http://127.0.0.1:8787/<server>`. Below, `<skill dir>` is the folder of this file. Each of these changes the PC, so do it only when the user asks:
 
-- **Start it for good:** `web-data-hub start` registers a scheduled task that keeps the Hub running while the user is logged on, and returns once the Hub answers.
-- **Hold it off, as while bun is updated:** `web-data-hub stop` stops it until the next `start`, for 90 minutes at most.
-- **Take the task away:** `web-data-hub remove` leaves a running Hub alone.
+- **Start it for good:** `bun "<skill dir>/hub/cli.ts" start` registers a scheduled task that keeps the Hub running while the user is logged on, and returns once the Hub answers.
+- **Hold it off, as while bun is updated:** `bun "<skill dir>/hub/cli.ts" stop` stops it at once, cutting off the calls that run, until the next `start`, for 90 minutes at most. It fails, and holds nothing off, when it cannot stop the Hub.
+- **Take the task away:** `bun "<skill dir>/hub/cli.ts" remove` leaves a running Hub alone.
 
 These change nothing:
 
@@ -85,7 +85,7 @@ These change nothing:
 
 While the Hub is down, all six services are down for every app that points at it. A call cut off because the Hub ended may already have run: repeat it only if that is safe.
 
-An installed change to the Hub takes effect by itself, once no call runs. The task follows the folder it was registered from, so where an install gives each version a folder of its own, as a Claude plugin does, run `web-data-hub start` again after each update, and after a change to `task.ps1`.
+An installed change to the Hub takes effect by itself, once no call runs. The task runs from the folder it was registered from. An app that gives each version of a plugin a folder of its own, as Claude Code and OpenCode do, deletes the old one later, and then nothing starts the Hub again: run `start` after each update there, and after a change to `task.ps1`.
 
 ## Delegating to a search agent
 

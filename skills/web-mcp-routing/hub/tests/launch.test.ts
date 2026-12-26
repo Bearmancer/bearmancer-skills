@@ -15,17 +15,23 @@ function launcherRig() {
 		rig.change("toast.ps1", () => "param($Text)\n[IO.File]::AppendAllText($env:SHOWN, $Text + [char]10)\n");
 	};
 	install();
+	const folder = join(rig.home, ".rigor", "hub");
+	const age = (name: string, ago: number) => {
+		const at = (Date.now() - ago) / 1000;
+		utimesSync(join(folder, name), at, at);
+	};
 	return {
 		...rig,
 		install,
+		breakIt: () => writeFileSync(join(rig.installed, "says.ts"), "export const broken = ;\n"),
+		/** Has the last failure that the launcher noted lie this long ago. */
+		failedAgo: (ago: number) => age("keeper.failed", ago),
 		shown: () => read(shown).split("\n").filter(Boolean),
 		/** Holds the Hub off as `web-data-hub stop` did this long ago. */
 		held(ago: number) {
-			const folder = join(rig.home, ".rigor", "hub");
 			mkdirSync(folder, { recursive: true });
 			writeFileSync(join(folder, "keeper.hold"), "");
-			const at = (Date.now() - ago) / 1000;
-			utimesSync(join(folder, "keeper.hold"), at, at);
+			age("keeper.hold", ago);
 		},
 	};
 }
@@ -52,17 +58,17 @@ for (const [when, ago] of [["90 minutes old", 90 * MINUTE], ["from after now", -
 }
 
 test("a keeper that cannot run at two checks in a row is told of once, until it has run again", async () => {
-	const { install, installed, start, launch, shown } = launcherRig();
+	const { install, breakIt, start, launch, failedAgo, shown } = launcherRig();
 	await start();
-	const breakIt = () => writeFileSync(join(installed, "says.ts"), "export const broken = ;\n");
 	breakIt();
 
 	expect(await launch(1)).toBe(1);
 	expect(shown()).toEqual([]);
+	failedAgo(MINUTE);
 	await launch(2);
 	expect(shown()).toHaveLength(1);
 	expect(shown()[0]).toContain("cannot run");
-	expect(shown()[0]).toContain("installed\\ and read");
+	expect(shown()[0]).toContain("installed\\ to see why");
 	await launch(3);
 	expect(shown()).toHaveLength(1);
 
@@ -72,6 +78,20 @@ test("a keeper that cannot run at two checks in a row is told of once, until it 
 	await launch(5);
 	expect(shown()).toHaveLength(1);
 }, 30_000);
+
+for (const [when, ago] of [["seconds ago", 5_000], ["long ago", 10 * MINUTE]] as const) {
+	test(`a failure ${when} and one now are not two checks in a row`, async () => {
+		const { breakIt, start, launch, failedAgo, shown } = launcherRig();
+		await start();
+		breakIt();
+
+		await launch(1);
+		failedAgo(ago);
+		await launch(2);
+
+		expect(shown()).toEqual([]);
+	}, 30_000);
+}
 
 test("a keeper that runs and fails has told of it itself, and the launcher adds nothing", async () => {
 	const { installed, launch, shown } = launcherRig();

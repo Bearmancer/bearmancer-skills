@@ -1,6 +1,6 @@
 // The keeper: one short check, which the scheduled task (task.ps1) runs at log on and every minute, by launch.js. It
 // ends with 0 when it has done its check to the end and shown every notification, and else with 2. Bun ends with 1 when
-// it cannot run the keeper, which launch.js then tells the owner.
+// it cannot run the keeper, and the keeper when it takes too long: launch.js then tells the owner.
 //
 // It and the Hub run from the installed files, the folder it is in, which an update replaces while they run. The Hub is
 // restarted on files that differ from its own once they are the same at two checks in a row and no call runs.
@@ -224,7 +224,13 @@ async function check(now: number): Promise<Answer | undefined> {
  *  at two checks in a row. */
 async function update({ version: running }: Answer, now: number) {
 	const version = installedVersion();
-	if (!version || version === running) {
+	if (!version) {
+		// Said once: the Hub goes on, and nothing else would tell why no update comes.
+		if (state.seen?.version !== "") log("keeper: the installed files cannot be read, so no update comes from them");
+		state.seen = { version: "", at: now };
+		return;
+	}
+	if (version === running) {
 		delete state.seen;
 		return;
 	}

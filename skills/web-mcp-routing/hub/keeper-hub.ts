@@ -99,7 +99,9 @@ export async function stop(pid: number): Promise<boolean> {
 	try {
 		process.kill(pid);
 	} catch (error) {
-		if ((error as { code?: string }).code !== "EPERM") throw error;
+		const { code } = error as { code?: string };
+		if (code === "ESRCH") return true; // it has just ended by itself
+		if (code !== "EPERM") throw error;
 		if (state.unstoppable !== pid) {
 			log(`keeper: the Hub, process ${pid}, may not be stopped, and is left as it is`);
 			await tell(notices.unstoppable(pid), () => (state.unstoppable = pid));

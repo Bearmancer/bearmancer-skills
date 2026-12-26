@@ -258,7 +258,7 @@ test("a keeper that hangs ends itself with 1", async () => {
 		return Promise.reject(new Error("no answer"));
 	};`;
 
-	await expect(run(T, busy)).rejects.toThrow("exit code 2:");
+	await expect(run(T, busy)).rejects.toThrow("exit code 1:");
 });
 
 test("a state that cannot be written is told once, at the second check, and again after it could be", async () => {
@@ -331,7 +331,7 @@ test("a keeper that hangs in its look at the Hub ends itself sooner", async () =
 		return Promise.reject(new Error("no answer"));
 	};`;
 
-	await expect(run(T, busy)).rejects.toThrow("exit code 2:");
+	await expect(run(T, busy)).rejects.toThrow("exit code 1:");
 });
 
 test("the limit for the look at the Hub ends with it", async () => {

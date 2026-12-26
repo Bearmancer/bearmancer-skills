@@ -24,25 +24,36 @@ try {
 	code = 1; // no bun.exe there
 }
 
-// A keeper that ran ends with 0 or 2, and has told of its failure itself. One that could not run can tell nothing, so it
-// is told here: once, when two checks in a row have failed so, as one may fall in the middle of an install. The first
-// leaves an empty file, and the notification fills it.
+// A keeper that ran ends with 0 or 2, and has told of its failure itself. One that could not run, or that did not end in
+// time, can tell nothing, so it is told here: once, when two checks in a row have failed so, as one may fall in the middle
+// of an install. The first leaves an empty file, and the notification fills it.
+var APART_MS = 30 * 1000;
+var ROW_MS = 3 * 60 * 1000;
+var last = files.FileExists(failed) ? files.GetFile(failed) : null;
 if (code === 0 || code === 2) {
-	if (files.FileExists(failed)) files.DeleteFile(failed);
-} else if (!files.FileExists(failed)) {
-	if (files.FolderExists(folder)) files.CreateTextFile(failed).Close();
-} else if (files.GetFile(failed).Size === 0) {
-	// No quotes in the text, which is an argument itself.
-	var text = "The check that keeps the Hub running cannot run. To see why, run keeper.ts with bun in " + beside
-		+ " and read what it says.";
-	var powershell = shell.ExpandEnvironmentStrings("%SystemRoot%\\System32\\WindowsPowerShell\\v1.0\\powershell.exe");
-	var tell = "\"" + powershell + "\" -NoProfile -NonInteractive -ExecutionPolicy Bypass -File \"" + beside
-		+ "toast.ps1\" -Text \"" + text + "\"";
-	var toast = shell.Run(tell, 0, true);
-	if (toast === 0) {
+	if (last) last.Delete();
+} else if (!last || last.Size === 0) {
+	var since = last ? new Date() - new Date(last.DateLastModified) : ROW_MS;
+	if (since < 0 || since >= ROW_MS) {
+		if (files.FolderExists(folder)) {
+			if (last) last.Delete();
+			files.CreateTextFile(failed).Close();
+		}
+	} else if (since >= APART_MS && tell()) {
 		var told = files.CreateTextFile(failed, true);
 		told.WriteLine("told");
 		told.Close();
 	}
 }
 WScript.Quit(code);
+
+/** Whether the notification was shown. */
+function tell() {
+	// No quotes in the text, which is an argument itself.
+	var text = "The check that keeps the Hub running cannot run, or does not end. See " + folder
+		+ "hub.log, or run keeper.ts with bun in " + beside + " to see why.";
+	var powershell = shell.ExpandEnvironmentStrings("%SystemRoot%\\System32\\WindowsPowerShell\\v1.0\\powershell.exe");
+	var command = "\"" + powershell + "\" -NoProfile -NonInteractive -ExecutionPolicy Bypass -File \"" + beside
+		+ "toast.ps1\" -Text \"" + text + "\"";
+	return shell.Run(command, 0, true) === 0;
+}

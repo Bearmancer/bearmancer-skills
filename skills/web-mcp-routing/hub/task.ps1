@@ -1,6 +1,6 @@
 # Registers the one scheduled task that runs the keeper, at the owner's log on and every minute, and starts it; removes
-# it; or waits until no check of it runs. The task runs the launcher in this folder. This script runs no keeper itself, so that a terminal run as
-# administrator starts no Hub that a plain keeper could not stop.
+# it; or waits until no check of it runs. The task runs the launcher in this folder. This script runs no keeper itself,
+# so that a terminal run as administrator starts no Hub that a plain keeper could not stop.
 param([string]$Name = 'WebDataHub', [switch]$Remove, [switch]$Wait)
 $ErrorActionPreference = 'Stop'
 
