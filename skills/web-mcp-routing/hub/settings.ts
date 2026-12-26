@@ -56,7 +56,6 @@ const forTests = [
 	"HUB_NOW",
 	"HUB_CHECK_MS",
 	"HUB_LOGON_AT",
-	"HUB_ANSWER_MS",
 	"HUB_LIMIT_MS",
 	"HUB_CHECK_LIMIT_MS",
 	"HUB_KEEP_MS",
@@ -75,26 +74,21 @@ export const config = {
 	home: env.HUB_HOME ?? homedir(),
 	port: Number(env.HUB_PORT ?? 8787),
 	/** For the keeper: how long it waits for the check address, ten seconds. For tests: a program it starts as the Hub in
-	 *  place of the one in its copy. */
+	 *  place of the installed one. */
 	checkMs: Number(env.HUB_CHECK_MS ?? 10_000),
 	script: env.HUB_SCRIPT,
-	/** How long a new version has to answer on a spare port: 15 seconds. */
-	answerMs: Number(env.HUB_ANSWER_MS ?? 15_000),
 	/** How long the keeper gives the part of its check that looks after the Hub before it ends itself: 75 s, so that one
 	 *  that hangs there and the next one's check end within two starts of the task, and two misses still count as in a
 	 *  row. That part takes at most 70 s by the limits on its steps: the check address (10 s), netstat (30 s), and one
 	 *  notification (30 s). Those of the keys files, which may be several, come after it. */
 	checkLimitMs: Number(env.HUB_CHECK_LIMIT_MS ?? 75_000),
 	/** And its whole check: 195 s, so that one that hangs after its look ends well before the task's fourth start, which
-	 *  then counts a second miss. After the part above come at most one such notification (30 s) and either a trial (15 s)
-	 *  and a swap (netstat 30 s, the check address 10 s, the stop 5 s) or the proof of a new keeper (60 s), so 160 s at
-	 *  most. The task ends after five minutes, which leaves the next keeper 105 s. Accepted: two copies that both hang
-	 *  after their look at the Hub take 390 s, past the task's end, and a keeper that hangs before its timers start is
-	 *  ended only by the task. */
+	 *  then counts a second miss. After the part above come at most one such notification (30 s) and a restart for an
+	 *  update (netstat 30 s, the check address 10 s, the stop 5 s), so 150 s at most. A keeper that hangs before its timers
+	 *  start is ended only by the task's own time limit. */
 	limitMs: Number(env.HUB_LIMIT_MS ?? 195_000),
-	/** Set by the keeper on the Hub it starts only to try a version, and on the keeper it runs only to prove it. */
-	trial: !!env.HUB_TRIAL,
-	proving: !!env.HUB_PROVING,
+	/** Set by the keeper on the Hub it starts: the version of the files it starts it from. */
+	version: env.HUB_VERSION,
 	/** For tests: where notifications are written instead of shown. */
 	notifyFile: env.HUB_NOTIFY_FILE,
 	/** What shows a notification; a test has a stand-in, which shows none. */

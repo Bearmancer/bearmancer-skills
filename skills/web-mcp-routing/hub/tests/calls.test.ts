@@ -1,4 +1,4 @@
-// The check address says how many calls are running, which the keeper waits for before it swaps the Hub.
+// The check address says how many calls are running, which the keeper waits for before it restarts the Hub.
 import { expect, test } from "bun:test";
 import { join } from "node:path";
 import { rig, sandbox, throwawayHome } from "./harness";

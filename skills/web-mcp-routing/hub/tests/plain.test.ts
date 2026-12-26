@@ -126,7 +126,7 @@ test("a keys file at fault is status 503 with the line in `hub`", async () => {
 
 	expect(await post()).toMatchObject({
 		status: 503,
-		body: { hub: `[Hub] exa is stopped: cannot read ${keysFile()}.` },
+		body: { hub: `[Hub keys-file] exa is stopped: cannot read ${keysFile()}.` },
 	});
 });
 

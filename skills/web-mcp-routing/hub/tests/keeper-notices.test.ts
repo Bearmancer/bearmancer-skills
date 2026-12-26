@@ -1,9 +1,9 @@
 // The notifications about another program on the port and about keys files.
 import { expect, onTestFinished, test } from "bun:test";
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { powershell } from "../windows";
-import { end, keeperRig, MINUTE, stateOf, T, withRealHub } from "./keeper-harness";
+import { end, keeperRig, MINUTE, stateOf, T, updateRig, withRealHub } from "./keeper-harness";
 
 test("another program on the port is left alone and named in one notification", async () => {
 	const { run, port, log, notices } = keeperRig();
@@ -48,7 +48,7 @@ test("a keys file fault seen at two checks in a row shows one notification, whic
 	await run(T + 2 * MINUTE);
 	await run(T + 3 * MINUTE);
 
-	expect(notices()).toEqual([`[Hub] tavily is stopped: cannot read ${keysFile}.`]);
+	expect(notices()).toEqual([`tavily is stopped: cannot read ${keysFile}.`]);
 	expect(log()).not.toContain("made-up");
 
 	writeFileSync(keysFile, "L1=tvly-made-up-sound\n");
@@ -128,7 +128,7 @@ test("a port whose holder cannot be named is logged once, and told once, at the 
 		`Port ${port} is held by another program: one that cannot be named (process ${holder}). `
 		+ "The Hub cannot start until that program lets it go.",
 	]);
-});
+}, 30_000); // PowerShell alone can take seconds to start
 
 test("while a notification cannot be shown, its line and the failure are each logged once", async () => {
 	const { env, run, port, hub, gone, home, log, notices } = keeperRig();
@@ -225,21 +225,17 @@ test("when the save just before a notification fails, the owner is told at the n
 	expect(notices()).toHaveLength(1);
 });
 
-test("a check whose notification cannot be shown is still done to the end, with a code of its own", async () => {
-	const { env, run, port, hub, gone, home } = keeperRig();
-	await run(T);
-	process.kill((await hub()).pid);
-	await gone();
-	const other = Bun.serve({ hostname: "127.0.0.1", port, fetch: () => new Response("other") });
-	onTestFinished(() => other.stop(true));
-	// A copy that nothing uses, which the end of a check removes.
-	const stale = join(home, ".rigor", "hub", "copies", "000000000000");
-	mkdirSync(stale);
+test("a check whose notification cannot be shown is still done to the end", async () => {
+	const { env, keysFile, start, launch, tick, change, hub, home } = updateRig();
+	rmSync(keysFile);
+	await start();
+	const next = change("says.ts");
+	await tick(1);
 	mkdirSync(env.HUB_NOTIFY_FILE = join(home, "cannot-be-written"));
 
-	await expect(run(T + MINUTE)).rejects.toThrow("exit code 11");
+	expect(await launch(2)).toBe(2); // the second check to see the fault, and the new files
 
-	expect(existsSync(stale)).toBe(false);
+	expect((await hub()).version).toBe(next);
 });
 
 test("after a notification that cannot be shown, the rest wait for the next check", async () => {
@@ -247,7 +243,7 @@ test("after a notification that cannot be shown, the rest wait for the next chec
 	const other = Bun.serve({ hostname: "127.0.0.1", port, fetch: () => new Response("other") });
 	onTestFinished(() => other.stop(true));
 	mkdirSync(join(home, ".rigor", "hub"), { recursive: true });
-	writeFileSync(stateOf(home), JSON.stringify({ news: "News of an earlier update." }));
+	writeFileSync(stateOf(home), JSON.stringify({ crashes: [T, T, T] })); // worth a notification too
 	// Every try to show one fails, and is noted.
 	const attempts = join(home, "attempts");
 	const failing = `
@@ -262,7 +258,7 @@ test("after a notification that cannot be shown, the rest wait for the next chec
 		syncBuiltinESMExports();
 	`;
 
-	await expect(run(T, failing)).rejects.toThrow("exit code 11:");
+	await expect(run(T, failing)).rejects.toThrow("exit code 2:");
 
 	expect(readFileSync(attempts, "utf8")).toBe("x");
 	await run(T + MINUTE);

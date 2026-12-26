@@ -243,7 +243,7 @@ test("a long word names a label by its line, unless it is an e-mail address, and
 		"owner.of.this@example.com",
 		"main account",
 		"export L1",
-		"Lance (second account, free)",
+		"Max (second account, free)",
 		"TAVILY_API_KEY_2",
 	];
 	const keys = give(labels.map((_, i) => ({ name: i ? `other ${i}` : "first" })));
@@ -263,7 +263,7 @@ const saved = (service: string, more: object = {}) => ({
 	used: Date.now(),
 	...more,
 });
-const gone = "[Hub] this tavily job belongs to key 000000000000, which is not in the keys file.";
+const gone = "[Hub job-key] this tavily job belongs to key 000000000000, which is not in the keys file.";
 const savedLabels = [
 	{ file: "jobs.json", service: "tavily", id: "tavily job-1", record: saved("tavily"), line: gone },
 	{
@@ -278,7 +278,7 @@ const savedLabels = [
 		service: "brightdata",
 		id: "brightdata ",
 		record: saved("brightdata"),
-		line: "[Hub] the brightdata browser session ended with key 000000000000. Open a new one.",
+		line: "[Hub browser-ended] the brightdata browser session ended with key 000000000000. Open a new one.",
 	},
 ];
 for (const { file, service, id, record, line } of savedLabels) {

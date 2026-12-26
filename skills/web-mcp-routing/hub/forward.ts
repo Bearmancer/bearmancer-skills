@@ -239,7 +239,7 @@ async function carry(service: Service, req: Request, path?: string): Promise<Res
 			}
 			const lines = said.join("\n");
 			if (!lines && !ruling.failed) return mended ? JSON.stringify(answer) : message;
-			return added(ask, () => JSON.stringify(withLines(answer, lines, ruling.failed)), message);
+			return added(ask, () => JSON.stringify(withLines(answer, lines, ruling.failed, call)), message);
 		}
 		if (isStream(r)) {
 			const onLost = (error: unknown) => lost(ask, keys, key, error);

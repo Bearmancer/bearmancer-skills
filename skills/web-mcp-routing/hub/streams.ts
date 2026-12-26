@@ -1,10 +1,10 @@
 // A stream that the app can resume, by the numbers of its last events: the request it answers and the key it began on,
 // so that the rest is fetched with that key.
 // Every event of a stream moves its records, so the file is written at most every tenth of a second, and when the stream
-// ends: the Hub is swapped only while no call runs, so that loses nothing. A crash or a freeze can lose what the last
-// tenth changed in streams still running. The app then asks with an event number the Hub does not know, and gets the
-// rest only if the key in use is still the one the call began on. A Hub that ends before an answered stream is forgotten
-// keeps its records until they age out.
+// ends: an update restarts the Hub only while no call runs, so that loses nothing. A crash or a freeze can lose what the
+// last tenth changed in streams still running. The app then asks with an event number the Hub does not know, and gets
+// the rest only if the key in use is still the one the call began on. A Hub that ends before an answered stream is
+// forgotten keeps its records until they age out.
 import { records } from "./records";
 import { SESSION } from "./sessions";
 import { config, type Service } from "./settings";

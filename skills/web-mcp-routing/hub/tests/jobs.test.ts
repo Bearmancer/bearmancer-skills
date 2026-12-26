@@ -105,7 +105,7 @@ for (const [state, short, warning, next] of failures) {
 
 		expect(result.content.map((c: { text: string }) => c.text)).toEqual([
 			"Run timed out",
-			`[Hub] this apify job belongs to key L1, which is ${state}.\n${warning}`,
+			`[Hub job-key] this apify job belongs to key L1, which is ${state}.\n${warning}`,
 		]);
 		expect(it.stand.calls()).toEqual(["first", "first"]);
 		await call("search");
@@ -166,7 +166,9 @@ test("a job's call that fails is not repeated on another key", async () => {
 	const { answer } = await asked(status, { id });
 
 	expect(answer.result.isError).toBe(true);
-	expect(answer.result.content.at(-1).text).toBe("[Hub] this firecrawl job belongs to key L1, which is exhausted.");
+	expect(answer.result.content.at(-1).text).toBe(
+		"[Hub job-key] this firecrawl job belongs to key L1, which is exhausted.",
+	);
 	expect(stand.requests.filter((r) => r.method === "tools/call" && r.body!.includes(status))).toHaveLength(1);
 });
 
@@ -178,7 +180,7 @@ test("a job whose key is gone says which key it needs", async () => {
 
 	expect(by).toEqual([]);
 	expect(answer.result.content).toEqual([
-		{ type: "text", text: "[Hub] this firecrawl job belongs to key L1, which is not in the keys file." },
+		{ type: "text", text: "[Hub job-key] this firecrawl job belongs to key L1, which is not in the keys file." },
 	]);
 });
 
@@ -259,11 +261,11 @@ test("a job on the plain route whose key is gone answers 503 and says which key 
 	const r = await http(`/exa/api/agent/runs/${run}`);
 
 	expect(r.status).toBe(503);
-	expect(r.body).toContain("[Hub] this exa job belongs to key L1, which is not in the keys file.");
+	expect(r.body).toContain("[Hub job-key] this exa job belongs to key L1, which is not in the keys file.");
 });
 
 const browser = "scraping_browser_navigate";
-const ended = "[Hub] the brightdata browser session ended with key L1. Open a new one.";
+const ended = "[Hub browser-ended] the brightdata browser session ended with key L1. Open a new one.";
 
 /** The texts of a tool call on Bright Data. */
 async function browsing() {

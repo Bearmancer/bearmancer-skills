@@ -1,0 +1,8 @@
+{
+	"name": "key-rotator",
+	"private": true,
+	"type": "module",
+	"bin": {
+		"key-rotator": "cli.ts"
+	}
+}

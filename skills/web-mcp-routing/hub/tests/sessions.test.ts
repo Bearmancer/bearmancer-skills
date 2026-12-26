@@ -155,7 +155,7 @@ test("a refusal wording in such an error is read where the Hub opens a session",
 	spend(accounts);
 
 	expect((await text())[1]).toBe(
-		`[Hub] tavily key L2 is in doubt: ${LIMIT}. Now on L3. Retry once if that is safe.`,
+		`[Hub in-doubt] tavily key L2 is in doubt: ${LIMIT}. Now on L3. Retry once if that is safe.`,
 	);
 });
 
@@ -268,7 +268,7 @@ test("a key that cannot open a session is judged like any refusal, and the next 
 	]);
 	spend(accounts);
 
-	expect(await text()).toEqual(["answer from third", "[Hub] tavily key L2 is invalid. Replace it."]);
+	expect(await text()).toEqual(["answer from third", "[Hub key-invalid] tavily key L2 is invalid. Replace it."]);
 	expect(stand.calls()).toEqual(["first", "third"]);
 });
 

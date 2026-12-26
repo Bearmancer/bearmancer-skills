@@ -6,6 +6,10 @@ import { config } from "./settings";
 const system32 = `${process.env.SystemRoot}\\System32`;
 /** Windows PowerShell, which every Windows has and which can reach the notification service. */
 export const powershell = [`${system32}\\WindowsPowerShell\\v1.0\\powershell.exe`, "-NoProfile", "-NonInteractive"];
+/** The command that runs a script file. */
+export function runScript(script: string, ...args: string[]): string[] {
+	return [...powershell, "-ExecutionPolicy", "Bypass", "-File", script, ...args];
+}
 /** A PowerShell that hangs must not hold up the checks after this one. */
 export const COMMAND_MS = 30_000;
 
@@ -26,6 +30,13 @@ export function holderOf(port: number): number | undefined {
 	// The exact address wins over every address. A listener on every address of both IP versions shows the second.
 	const found = listener("127\\.0\\.0\\.1") ?? listener("0\\.0\\.0\\.0");
 	return found ? Number(found) : undefined;
+}
+
+/** That process as Windows knows it; nothing when the port is free, or when the process has just ended. */
+export function listenerOn(port: number) {
+	const pid = holderOf(port);
+	const found = pid ? processOf(pid) : undefined;
+	return found && { pid: pid!, ...found };
 }
 
 /** What a signal of 0 finds of the process with this number: none, one that this process may not signal, such as that of

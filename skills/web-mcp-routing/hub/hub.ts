@@ -3,8 +3,7 @@
 // with `bun hub.ts`.
 // GET /check answers with its name, its version (version.ts), how many calls are running and the keys files at fault.
 // POST /check, or POST /check/<service>, is "check now": every key's balance is read and its state shown.
-// With HUB_TRIAL set the keeper is only trying this version: the Hub answers GET /check and nothing else, writes and
-// logs nothing, and ends when its input does, so also when the keeper is cut off.
+// It reads no file of its own folder once it listens: an update replaces them while it runs.
 import "./fatal"; // first, to catch what fails while the rest loads
 import { checkNow } from "./check-now";
 import { forward } from "./forward";
@@ -13,8 +12,7 @@ import { calls, counted, listening } from "./running";
 import { config, services } from "./settings";
 import { versionOf } from "./version";
 
-const version = versionOf(import.meta.dir);
-if (config.trial) void Bun.stdin.text().then(() => process.exit());
+const version = config.version ?? versionOf(import.meta.dir);
 
 const server = Bun.serve({
 	hostname: "127.0.0.1",
@@ -29,10 +27,6 @@ const server = Bun.serve({
 		}
 		const { pathname, search } = new URL(req.url);
 		const [, name = "", route, ...rest] = pathname.split("/");
-		// A trial reaches no service and no key's state.
-		if (config.trial && (pathname !== "/check" || req.method !== "GET")) {
-			return new Response("on trial", { status: 503 });
-		}
 		const serviceOf = (wanted: string) => (Object.hasOwn(services, wanted) ? services[wanted]! : undefined);
 		if (name === "check" && req.method === "POST") {
 			const asked = route === undefined ? Object.values(services) : [serviceOf(route)].filter((found) => !!found);
@@ -41,7 +35,7 @@ const server = Bun.serve({
 		}
 		if (pathname === "/check") {
 			const faults = keysFaults(Object.keys(services));
-			return Response.json({ name: "web-data-hub", version, calls: calls(), faults });
+			return Response.json({ name: "key-rotator", version, calls: calls(), faults });
 		}
 		const service = serviceOf(name);
 		if (service && route === undefined) {

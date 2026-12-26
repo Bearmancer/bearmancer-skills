@@ -247,7 +247,7 @@ test("the rest of a stream whose key is gone says which key it needs", async () 
 			isError: true,
 			content: [{
 				type: "text",
-				text: "[Hub] this tavily job belongs to key L1, which is not in the keys file.",
+				text: "[Hub job-key] this tavily job belongs to key L1, which is not in the keys file.",
 			}],
 		},
 	});
@@ -260,7 +260,7 @@ test("a refusal in the rest of a stream is not repeated on another key", async (
 	const reply = await resume();
 
 	expect(lastMessage(reply.body).result.content.at(-1).text).toBe(
-		"[Hub] this tavily job belongs to key L1, which is exhausted.",
+		"[Hub job-key] this tavily job belongs to key L1, which is exhausted.",
 	);
 	expect(stand.calls()).toEqual(["first"]);
 });

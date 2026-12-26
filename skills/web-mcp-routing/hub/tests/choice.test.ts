@@ -5,7 +5,7 @@ import { LIMIT } from "./lines";
 import { documented, recorded, spent } from "./stand-in";
 
 const doubt = (service: string, label: string, next: string) =>
-	`[Hub] ${service} key ${label} is in doubt: ${LIMIT}. ${next}. Retry once if that is safe.`;
+	`[Hub in-doubt] ${service} key ${label} is in doubt: ${LIMIT}. ${next}. Retry once if that is safe.`;
 
 test("a key in doubt that two others refused alike gives way to a nearly empty one", async () => {
 	const { give, search, http } = await rig();
