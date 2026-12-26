@@ -44,4 +44,4 @@ ZenRows: one real call in that app (a scrape of a plain page), no `next`. Every 
 1. `state <vendor>`: note the key with `live: true` (K1). Then `next <vendor>`: `from` is K1 and `to` is not null.
 2. One real call in that app (cheapest: `tavily` search, `exa` `web_search_exa`, `brightdata` `search_engine`, `apify` `apify--web-search`, `firecrawl` scrape of a plain page).
 3. `~/.rigor/follow.log` gains a `rotated` line naming the `to` key's label and fingerprint.
-4. `state <vendor>`: K1 is `live: true` with `changed: "cleared"`.
+4. `state <vendor>`: K1 is `live: true` with `changed: "cleared"`. `state` clears a `credit` mark only when the reply proves a balance, which it cannot for Exa or for a Bright Data key without `billing.read`: for those, delete K1's mark file (above) first; K1 is then `live: true`.

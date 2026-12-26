@@ -109,8 +109,8 @@ await page.fill("input[name=\"year\"]", "1997");
 await page.fill("input[name=\"recordlabel\"]", "Label"); // optional
 await page.fill("input[name=\"cataloguenumber\"]", "CAT-001"); // optional
 await page.fill("input[name=\"image\"]", "https://i.postimg.cc/…"); // rehosted, never Discogs
-await page.selectOption("#releasetype", "7");
-await page.fill("#tags", "classical, opera"); // official tags only
+await page.selectOption("#releasetype", "6");
+await page.fill("#tags", "classical"); // official tags only
 await page.fill("#description", "Reason for the request…");
 // Defaults are "all"; set each sub to the wanted state (narrow, don't select-all).
 for (const v of ["0", "2", "3", "4", "5"]) await page.uncheck(`input[name="formats[]"][value="${v}"]`);
