@@ -6,7 +6,7 @@ import { dirname, join } from "node:path";
 import { filesOf } from "../version";
 import { isRunning, powershell } from "../windows";
 import { sandbox, throwawayHome } from "./harness";
-import { forgetStartTime, listening, setState, stateOf, updateRig } from "./keeper-harness";
+import { forgetStartTime, listening, refusing, setState, stateOf, updateRig } from "./keeper-harness";
 
 const SOURCE = join(import.meta.dir, "..");
 
@@ -100,6 +100,23 @@ for (const [why, leave] of Object.entries(unproven)) {
 		expect(existsSync(rig.hold)).toBe(false);
 	}, 30_000);
 }
+
+test("stop leaves a Hub that Windows does not let it end, fails and holds nothing off", async () => {
+	const { home, env, installed, pid, hold } = await running();
+	const before = pid()!;
+	const preload = join(home, "preload.ts");
+	writeFileSync(preload, refusing(before));
+
+	const { code, stderr } = await run(
+		[process.execPath, "--preload", preload, join(installed, "cli.ts"), "stop"],
+		env,
+	);
+
+	expect(code).toBe(1);
+	expect(stderr).toContain(`The Hub goes on: process ${before}`);
+	expect(pid()).toBe(before);
+	expect(existsSync(hold)).toBe(false);
+}, 30_000);
 
 test("stop never touches a process that only has the Hub's number", async () => {
 	const { command, crash, home } = await running();

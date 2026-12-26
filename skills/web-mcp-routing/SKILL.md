@@ -68,16 +68,16 @@ The Hub holds the keys of each server whose entry in the app is an address on it
 
 ## Running the Hub
 
-The Hub (`hub/`) is one background program that holds the keys of the six servers here and passes calls on to them. It runs on Windows and needs Bun. A server goes through the Hub only when the app's entry for it points at the Hub's address, `http://127.0.0.1:8787/<server>`. Below, `<skill dir>` is the folder of this file. Each of these changes the PC, so do it only when the user asks:
+The Hub (`hub/`) is one background program that passes the calls to the six servers here on to them. It runs on Windows and needs Bun. Below, `<skill dir>` is the folder of this file. Each of these changes the PC, so do it only when the user asks:
 
 - **Start it for good:** `bun "<skill dir>/hub/cli.ts" start` registers a scheduled task that keeps the Hub running while the user is logged on, and returns once the Hub answers.
 - **Hold it off, as while bun is updated:** `bun "<skill dir>/hub/cli.ts" stop` stops it at once, cutting off the calls that run, until the next `start`, for 90 minutes at most. It fails, and holds nothing off, when it cannot stop the Hub.
 - **Take the task away:** `bun "<skill dir>/hub/cli.ts" remove` leaves a running Hub alone.
 
-These change nothing:
+These leave the PC as it is:
 
 - **See that it runs:** `curl.exe http://127.0.0.1:8787/check`. The answer names each keys file it cannot read.
-- **Check the keys now:** `curl.exe -X POST http://127.0.0.1:8787/check`, or `/check/<service>` for one. It shows how each key stands and which is in use, by label. For Exa it pays for one small search per key.
+- **Check the keys now:** `curl.exe -X POST http://127.0.0.1:8787/check`, or `/check/<service>` for one. It shows how each key stands and which is in use, by label. It corrects the marks of the keys, and for Exa it pays for one small search per key.
 - **When something is wrong:** read `~/.rigor/hub/hub.log`.
 
 While the Hub is down, all six services are down for every app that points at it. A call cut off because the Hub ended may already have run: repeat it only if that is safe.

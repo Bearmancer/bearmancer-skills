@@ -26,6 +26,17 @@ function launcherRig() {
 		breakIt: () => writeFileSync(join(rig.installed, "says.ts"), "export const broken = ;\n"),
 		/** Has the last failure that the launcher noted lie this long ago. */
 		failedAgo: (ago: number) => age("keeper.failed", ago),
+		/** A check whose keeper hangs, and whose launcher the task ends once it has noted this count. */
+		async killed(count: string) {
+			writeFileSync(join(rig.installed, "keeper.ts"), "await Bun.sleep(3_000);\n");
+			const launcher = Bun.spawn(rig.launcher, { env: rig.env, stdout: "ignore" });
+			for (let i = 0; read(join(folder, "keeper.failed")) !== count; i++) {
+				if (i === 200) throw new Error(`the launcher never noted ${count}`);
+				await Bun.sleep(20);
+			}
+			launcher.kill();
+			await launcher.exited;
+		},
 		shown: () => read(shown).split("\n").filter(Boolean),
 		/** Holds the Hub off as `web-data-hub stop` did this long ago. */
 		held(ago: number) {
@@ -87,6 +98,20 @@ test("two checks that did not end, four minutes apart, are two in a row", async 
 	await launch(1);
 	failedAgo(4 * MINUTE);
 	await launch(5);
+
+	expect(shown()).toHaveLength(1);
+}, 30_000);
+
+test("a keeper that hangs until the task ends its launcher, twice in a row, is told of at the next check", async () => {
+	const { start, launch, killed, failedAgo, shown } = launcherRig();
+	await start();
+
+	await killed("1");
+	failedAgo(6 * MINUTE);
+	await killed("2");
+	expect(shown()).toEqual([]);
+	failedAgo(6 * MINUTE);
+	await launch(12);
 
 	expect(shown()).toHaveLength(1);
 }, 30_000);
