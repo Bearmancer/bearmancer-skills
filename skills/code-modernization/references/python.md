@@ -103,7 +103,7 @@ Old tips that no longer gain anything: an alias for `xs.append`, a global copied
 2. **Scan** what you wrote. It needs a current ruff (`uv tool install --upgrade ruff`):
 
    ```
-   uv run <skill dir>/scripts/check_python.py <path> --target <version>
+   uv run "<skill dir>/scripts/check_python.py" <path> --target <version>
    ```
 
    Fix every finding, except where it is wrong here or this page rules it out.

@@ -29,7 +29,7 @@ When a variable isn't set, ask for the folder and give the user the line that se
 
 ## Steps
 
-Scripts run as `uv run "<skill dir>/scripts/<name>"`, where `<skill dir>` is the folder that holds this file; each one's header says what it takes and what its exit codes mean. Put paths in single quotes, with `'` doubled: names hold apostrophes and curly quotes, and PowerShell takes a curly one for a straight one.
+Scripts run as `uv run "<skill dir>/scripts/<name>"`, where `<skill dir>` is the folder that holds this file; each one's header says what it takes and what its exit codes mean. Put the paths you pass in single quotes, with `'` doubled: names hold apostrophes and curly quotes, and PowerShell takes a curly one for a straight one.
 
 1. **Ready.** `preflight.py <disc folder>` before each heavy step, on every run. _Done when_ it exits 0.
 2. **List the disc.** Every title of it that `disc.py` prints, the short ones too: see [The disc's titles](references/cut.md#the-discs-titles). Count discs and files in all subfolders, never from a top-level listing. _Done when_ each title is in a rip, or on the list of losses that the user accepted by name. Movement files whose disc is gone have no list: go on.

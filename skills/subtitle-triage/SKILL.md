@@ -84,4 +84,4 @@ Say which repair you suggest, and ask. Then read [repair.md](references/repair.m
 - **Prove it** with the figures of `fit.py` before and after, not with what you ran.
 - **Triage a second time after a repair.** It must find nothing to do and write nothing. Show that with size, SHA-256 and modified time from before and after that run, all read with the same tool: .NET and Python count time from different years, so comparing one with the other flags every file as changed.
 
-After you change `scripts/fit.py`, run `uv run "<skill dir>/scripts/selfcheck.py"` in full.
+A change is a pull request to [Bearmancer/skills](https://github.com/Bearmancer/skills), made in a clone. After you change `fit.py`, run the clone's `selfcheck.py` in full.
