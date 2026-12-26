@@ -59,7 +59,8 @@ function Test-InTry($Node) {
 }
 $imports = @($commands | Where-Object { $_.GetCommandName() -eq 'Import-Module' } | ForEach-Object CommandElements |
 		Where-Object { $_ -is [System.Management.Automation.Language.ExpandableStringExpressionAst] -and $_.Value -eq '$PSScriptRoot\PsWizard.psm1' })
-Add-Result 'module-import' ($imports.Count -eq 1 -and $text -notmatch '(?<!\$PSScriptRoot\\)\bPsWizard\b' -and $text -notmatch 'Import-Module[^\r\n]*[*?]') 'the wizard must import "$PSScriptRoot\PsWizard.psm1" once, name no other PsWizard module, and import none by a wildcard'
+$wildcards = @($commands | Where-Object { $_.GetCommandName() -eq 'Import-Module' -and $_.Extent.Text -match '[*?]' })
+Add-Result 'module-import' ($imports.Count -eq 1 -and $text -notmatch '(?<!\$PSScriptRoot\\)\bPsWizard\b' -and -not $wildcards) 'the wizard must import "$PSScriptRoot\PsWizard.psm1" once, name no other PsWizard module, and import none by a wildcard'
 
 $source = Join-Path (Split-Path $PSScriptRoot) 'PsWizard.psm1'
 $beside = Join-Path (Split-Path (Resolve-Path -LiteralPath $Path).ProviderPath) 'PsWizard.psm1'
