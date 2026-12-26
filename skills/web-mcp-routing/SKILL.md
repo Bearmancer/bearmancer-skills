@@ -66,16 +66,16 @@ This table is the one routing table. Rungs 0 to 5 are the default ladder, in thr
 
 The app's entry for a server says which program holds its keys.
 
-- **An address on the Hub** (`http://127.0.0.1:8787/<server>`): the Hub switches keys and repeats a refused call itself. A line that starts `[Hub <code>]`, after the service's own text, says what it could not settle: do what the line says. [`hub/says.ts`](hub/says.ts) lists the codes.
+- **An address on the Hub** (`http://127.0.0.1:8787/<server>`): the Hub switches keys and repeats a refused call itself. A line that starts `[Hub <code>]`, after the service's own text, says what it could not settle: do what the line says. [The Hub's README](https://github.com/Bearmancer/Key-Rotator#lines-from-the-hub) says where the codes are listed.
 - **A command:** key switching (402, out of credit, an exhausted or invalid key, a browser or interact session that a switch ended, `rotate.py`, a keyed server launch) lives in the `mcp-key-rotation` skill.
 
-## Running the Hub
+## The Hub
 
-The Hub (`hub/`) is one background program that passes the calls to the six servers here on to them. It runs on Windows and needs Bun. Below, `<skill dir>` is the folder of this file. Each of these changes the PC, so do it only when the user asks:
+The Hub is the background program [Key-Rotator](https://github.com/Bearmancer/Key-Rotator), which passes the calls to the six servers here on to them. It runs on Windows and needs Bun. Each of these changes the PC, so do it only when the user asks:
 
-- **Start it for good:** `bun "<skill dir>/hub/cli.ts" start` registers a scheduled task that keeps the Hub running while the user is logged on, and returns once the Hub answers.
-- **Hold it off, as while bun is updated:** `bun "<skill dir>/hub/cli.ts" stop` stops it at once, cutting off the calls that run, until the next `start`, or for as long as `HOLD_MS` in [`hub/launch.js`](hub/launch.js) says. It fails, and holds nothing off, when it cannot stop the Hub.
-- **Take the task away:** `bun "<skill dir>/hub/cli.ts" remove` leaves a running Hub alone.
+- **Install it:** `bun add -g git+ssh://git@github.com/Bearmancer/Key-Rotator.git`, then `key-rotator start`. The repository is private: this and every update fail unless Git on the PC holds a GitHub sign-in that can read it. `gh auth login`, then `gh auth setup-git`, saves one.
+- **Update it:** `bun update -g key-rotator`. The Hub moves to the new files by itself, once no call runs. A change to its scheduled task counts only after `key-rotator start` is run again.
+- **Hold it off or take it away:** `key-rotator` alone says how.
 
 To see how it stands:
 
@@ -84,8 +84,6 @@ To see how it stands:
 - **When something is wrong:** read `~/.rigor/hub/hub.log`.
 
 While the Hub is down, all six services are down for every app that points at it. A call cut off because the Hub ended may already have run: repeat it only if that is safe.
-
-An installed change to the Hub takes effect by itself, once no call runs. The task runs from the folder it was registered from. An app that gives each version of a plugin a folder of its own, as Claude Code and OpenCode do, deletes the old one later, and then nothing starts the Hub again: run `start` after each update there, and after a change to `task.ps1`.
 
 ## Delegating to a search agent
 
