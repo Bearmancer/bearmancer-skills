@@ -128,7 +128,7 @@ test("a port whose holder cannot be named is logged once, and told once, at the 
 		`Port ${port} is held by another program: one that cannot be named (process ${holder}). `
 		+ "The Hub cannot start until that program lets it go.",
 	]);
-});
+}, 30_000); // PowerShell alone can take seconds to start
 
 test("while a notification cannot be shown, its line and the failure are each logged once", async () => {
 	const { env, run, port, hub, gone, home, log, notices } = keeperRig();
