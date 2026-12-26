@@ -32,7 +32,6 @@ jobs:
                   PR: ${{ github.event.pull_request.number }}
               run: |
                   # A row is one job: the folder under skills/, what it needs installed, how to run its check.
-                  # A slow check takes several rows, each running one part of it.
                   table=$(cat <<'JSON'
                   [
                     {"skill": "arr-api-reference", "setup": "uv pip install requests paramiko", "run": "uv run skills/arr-api-reference/scripts/selfcheck.py"},
@@ -72,11 +71,11 @@ jobs:
                   fi
                   picked=$(jq -c --arg files "$files" --argjson all "$all" \
                     '($files | split("\n") | map(capture("^skills/(?<s>[^/]+)/").s)) as $changed | map(select($all or (.skill | IN($changed[]))))' <<<"$table")
-                  jq -r '.[] | .name // .skill' <<<"$picked"
+                  jq -r '.[].skill' <<<"$picked"
                   echo "skills=$picked" >> "$GITHUB_OUTPUT"
 
     check:
-        name: ${{ matrix.name || matrix.skill }}
+        name: ${{ matrix.skill }}
         needs: pick
         if: needs.pick.outputs.skills != '[]'
         runs-on: windows-latest

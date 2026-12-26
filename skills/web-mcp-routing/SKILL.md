@@ -66,7 +66,7 @@ This table is the one routing table. Rungs 0 to 5 are the default ladder, in thr
 
 The app's entry for a server says which program holds its keys.
 
-- **An address on the Hub** (`http://127.0.0.1:8787/<server>`): the Hub switches keys and repeats a refused call itself. A line that starts `[Hub <code>]`, after the service's own text, says what it could not settle: do what the line says. [`src/says.ts`](https://github.com/Bearmancer/Key-Rotator/blob/main/src/says.ts) of the Hub's repository lists the codes.
+- **An address on the Hub** (`http://127.0.0.1:8787/<server>`): the Hub switches keys and repeats a refused call itself. A line that starts `[Hub <code>]`, after the service's own text, says what it could not settle: do what the line says. [The Hub's README](https://github.com/Bearmancer/Key-Rotator#lines-from-the-hub) says where the codes are listed.
 - **A command:** key switching (402, out of credit, an exhausted or invalid key, a browser or interact session that a switch ended, `rotate.py`, a keyed server launch) lives in the `mcp-key-rotation` skill.
 
 ## The Hub
@@ -74,7 +74,7 @@ The app's entry for a server says which program holds its keys.
 The Hub is the background program [Key-Rotator](https://github.com/Bearmancer/Key-Rotator), which passes the calls to the six servers here on to them. It runs on Windows and needs Bun. Each of these changes the PC, so do it only when the user asks:
 
 - **Install it:** `bun add -g git+https://github.com/Bearmancer/Key-Rotator.git`, then `key-rotator start`.
-- **Update it:** `bun update -g key-rotator`. The Hub moves to the new files by itself, once no call runs.
+- **Update it:** `bun update -g key-rotator`. The Hub moves to the new files by itself, once no call runs. A change to its scheduled task counts only after `key-rotator start` is run again.
 - **Hold it off or take it away:** `key-rotator` alone says how.
 
 To see how it stands:
