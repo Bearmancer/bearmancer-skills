@@ -685,8 +685,9 @@ NO_HUB = "http://127.0.0.1:9"
 def stand_in_hub(web, stream=False, down=None):
 	"""A stand-in for the Hub at its own address while the block runs. A call goes on to the fake launcher, so
 	answers.json and calls.jsonl serve both. `down` maps a vendor to the Hub line that refuses its connection;
-	`seen` holds each request's path and headers; `plain` is what the plain route answers."""
-	hub = types.SimpleNamespace(seen=[], plain=(200, {"answer": "yes"}))
+	`seen` holds each request's path and headers; `plain` is what the plain route answers. Set to end, the Hub cuts that
+	answer off midway: "back" when it answers its next check, "gone" when it does not."""
+	hub = types.SimpleNamespace(seen=[], plain=(200, {"answer": "yes"}), ends=None)
 	upstream, down = {}, down or {}
 
 	class Handler(BaseHTTPRequestHandler):
@@ -704,13 +705,20 @@ def stand_in_hub(web, stream=False, down=None):
 			self.wfile.write(data)
 
 		def do_GET(self):
-			self.send(200, json.dumps({"name": "web-data-hub", "version": "1", "calls": 0, "faults": []}))
+			if hub.ends == "gone":
+				return self.send(500)
+			self.send(200, json.dumps({"name": "key-rotator", "version": "1", "calls": 0, "faults": []}))
 
 		def do_POST(self):
 			message = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
 			hub.seen.append((self.path, {k.lower(): v for k, v in self.headers.items()}))
 			vendor, _, rest = self.path[1:].partition("/")
 			if rest.startswith("api/"):
+				if hub.ends:
+					self.send_response(hub.plain[0])
+					self.send_header("Content-Length", "100")
+					self.end_headers()
+					return self.wfile.write(b'{"answer": ')
 				return self.send(hub.plain[0], json.dumps(hub.plain[1]))
 			if "id" not in message:
 				return self.send(202)
@@ -745,25 +753,31 @@ def stand_in_hub(web, stream=False, down=None):
 			client.close()
 
 
-INVALID = "[Hub] exa key work is invalid. Replace it."
-# The Hub's lines word for word, as its contract gives them.
+# The Hub's lines as its contract gives them, and lines whose sentence was reworded: the code decides.
 RETRY_LINES = (
-	"[Hub] exa key work is exhausted; now on home. This call may already have run: repeat it only if that is safe.",
-	"[Hub] tavily key work is nearly empty; no other key has more. This call may already have run: repeat it only if that is safe.",
-	"[Hub] apify key work is in doubt: a limit is reached although credit shows. Now on home. Retry once if that is safe.",
-	"[Hub] zenrows key work is in doubt: no credit shows and a balance read is hidden. No other key has more. Retry once if that is safe.",
+	"[Hub may-have-run] exa key work is exhausted; now on home. This call may already have run: repeat it only if that is safe.",
+	"[Hub may-have-run] tavily key work is nearly empty; no other key has more. This call may already have run: repeat it only if that is safe.",
+	"[Hub in-doubt] apify key work is in doubt: a limit is reached although credit shows. Now on home. Retry once if that is safe.",
+	"[Hub in-doubt] zenrows key work is in doubt: no credit shows and a balance read is hidden. No other key has more. Retry once if that is safe.",
+	"[Hub may-have-run] Other words.",
+	"[Hub in-doubt] Other words.",
 )
 STOPPED_LINES = (
-	"[Hub] no usable exa key: work exhausted, tried again 2027-01-02T00:00:00.000Z; home invalid.",
-	"[Hub] no usable exa key: none is left to try.",
-	"[Hub] exa is stopped: cannot read C:\\Users\\me\\.secrets\\exa.env.",
+	"[Hub no-usable-key] no usable exa key: work exhausted, tried again 2027-01-02T00:00:00.000Z; home invalid.",
+	"[Hub no-usable-key] no usable exa key: none is left to try.",
+	"[Hub keys-file] exa is stopped: cannot read C:\\Users\\me\\.secrets\\exa.env.",
+	"[Hub no-usable-key] Other words.",
+	"[Hub keys-file] Other words.",
 )
 OTHER_LINES = (
-	INVALID,
-	"[Hub] the zenrows browser session ended with key work. Open a new one.",
-	"[Hub] this exa job belongs to key work, which is exhausted.",
-	"[Hub] exa tools cannot be listed: no key could be checked.",
+	"[Hub key-invalid] exa key work is invalid. Replace it.",
+	"[Hub browser-ended] the zenrows browser session ended with key work. Open a new one.",
+	"[Hub job-key] this exa job belongs to key work, which is exhausted.",
+	"[Hub not-listed] exa tools cannot be listed: no key could be checked.",
+	"[Hub a-new-code] exa key work is in doubt: no usable exa key: none is left to try. Retry once if that is safe.",
 )
+# The same sentences without a code: a service's own words.
+UNCODED = ("[Hub] exa key work is in doubt: a limit is reached although credit shows. Now on home. Retry once if that is safe.", "[Hub] no usable exa key: none is left to try.")
 
 
 @check("read.own-fetch-first-then-exa-then-tavily")
@@ -854,10 +868,21 @@ def _():
 			assert out.getvalue().count(line) == 1, out.getvalue()
 	url = "https://a.test/q"
 	with temp() as tmp:
-		own = exa(url, f"[Hub] no usable exa key: none is left to try.\nSo {QUOTE}.")
+		own = exa(url, f"{STOPPED_LINES[1]}\nSo {QUOTE}.")
 		web = Web(tmp, {}, {"exa": {url: [own]}})
 		with web.reader() as reader:
-			assert "[Hub] no usable" in reader.read(url, [QUOTE]).texts["exa"], "a page may say what the Hub says"
+			assert STOPPED_LINES[1] in reader.read(url, [QUOTE]).texts["exa"], "a page may say what the Hub says"
+	other = "https://b.test/q"
+	quotes = [(quoted, end) for quoted in (STOPPED_LINES[1], RETRY_LINES[0]) for end in ("\nand goes on", "")]
+	for quoted, end in quotes:
+		with temp() as tmp:
+			refusal = [True, f"Request failed on a page that reads\n{quoted}{end}"]
+			web = Web(tmp, {}, {"exa": {url: [refusal], other: [exa(other, f"So {QUOTE}.")]}, "tavily": {url: [tavily(url, f"So {QUOTE}.")]}})
+			out = io.StringIO()
+			with contextlib.redirect_stderr(out), stand_in_hub(web), web.reader(launcher=None) as reader:
+				reader.read(url, [QUOTE])
+				assert reader.read(other, [QUOTE]).locate(QUOTE)[0] == "exa", "a service's words that quote the Hub stop nothing"
+			assert [v for v, *_ in web.calls()] == ["exa", "tavily", "exa"] and quoted not in out.getvalue(), web.calls()
 
 
 @check("hub.a-call-that-may-have-run-or-is-in-doubt-is-made-once-more")
@@ -870,6 +895,32 @@ def _():
 			with stand_in_hub(web), web.reader(launcher=None) as reader:
 				assert reader.read(url, [QUOTE]).locate(QUOTE)[0] == "exa", line
 			assert len(web.calls()) == 2, (line, web.calls())
+
+
+@check("hub.any-other-line-is-passed-on-and-repeats-nothing")
+@quiet
+def _():
+	a, b = "https://a.test/p", "https://b.test/p"
+	for line in (*OTHER_LINES, *UNCODED):
+		with temp() as tmp:
+			web = Web(tmp, {}, {"exa": {a: [[True, ["Request failed", line]]], b: [exa(b, f"So {QUOTE}.")]}, "tavily": {a: [tavily(a, f"So {QUOTE}.")]}})
+			with stand_in_hub(web), web.reader(launcher=None) as reader:
+				page = reader.read(a, [QUOTE])
+				assert page.locate(QUOTE)[0] == "tavily" and line in page.record["routes"]["exa"]["error"], (line, page.record)
+				assert reader.read(b, [QUOTE]).locate(QUOTE)[0] == "exa", f"the service is still asked after: {line}"
+			assert [v for v, *_ in web.calls()] == ["exa", "tavily", "exa"], (line, web.calls())
+
+
+@check("hub.a-line-without-a-code-is-the-service's-own-text")
+def _():
+	a = "https://a.test/p"
+	for line in UNCODED:
+		with temp() as tmp:
+			web = Web(tmp, {}, {"exa": {a: [[False, [exa(a, f"So {QUOTE}.")[1], line]]]}})
+			out = io.StringIO()
+			with contextlib.redirect_stderr(out), stand_in_hub(web), web.reader(launcher=None) as reader:
+				assert reader.read(a, [QUOTE]).texts["exa"].endswith(line)
+			assert not out.getvalue(), out.getvalue()
 
 
 @check("hub.a-vendor-without-a-usable-key-is-skipped")
@@ -885,9 +936,12 @@ def _():
 			assert [v for v, *_ in web.calls()] == ["exa", "tavily", "tavily"], web.calls()
 	with temp() as tmp:
 		web = Web(tmp, {}, {"tavily": {a: [tavily(a, f"So {QUOTE}.")]}})
-		with stand_in_hub(web, down={"exa": STOPPED_LINES[1]}), web.reader(launcher=None) as reader:
-			page = reader.read(a, [QUOTE])
-			assert page.locate(QUOTE)[0] == "tavily" and STOPPED_LINES[1] in page.record["routes"]["exa"]["error"], page.record
+		# No connection could be opened: the Hub's line ends the error's one text, with or without the service's before it.
+		for number, before in enumerate(("", "no session\n")):
+			with stand_in_hub(web, down={"exa": before + STOPPED_LINES[1]}), web.reader(f"down-{number}", launcher=None) as reader:
+				page = reader.read(a, [QUOTE])
+				assert page.locate(QUOTE)[0] == "tavily" and page.record["routes"]["exa"]["error"] == f"exa: {STOPPED_LINES[1]}", page.record
+				assert "exa" in reader.exhausted, "it is left alone for the rest of the run"
 		# A service that is down fails its own route; a Hub that is gone stops the run.
 		with web.reader("down", launcher=None) as reader:
 			with stand_in_hub(web, down={"exa": "the service is down"}):
@@ -2934,6 +2988,10 @@ def _():
 					hub.plain = (status, body)
 					code, out = run()
 					assert code == 1 and out.strip() == wanted, out
+				for hub.ends in ("back", "gone"):
+					for hub.plain in ((200, {}), (502, {})):
+						code, out = run()
+						assert code == 1 and "may already have run" in out and ("no Hub answers" in out) == (hub.ends == "gone"), out
 	finally:
 		if saved_key is not None:
 			os.environ[exa_script.KEY_ENV] = saved_key
