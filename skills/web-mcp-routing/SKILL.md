@@ -64,20 +64,25 @@ This table is the one routing table. Rungs 0 to 5 are the default ladder, in thr
 
 ## Keys
 
-The Hub holds the keys of each server whose entry in the app is an address on it (`http://127.0.0.1:8787/<server>`). It switches keys and repeats a refused call itself. A line that starts `[Hub <code>]`, after the service's own text, says what it could not settle: do what the line says. [`hub/says.ts`](hub/says.ts) holds the words.
+The Hub holds the keys of each server whose entry in the app is an address on it (`http://127.0.0.1:8787/<server>`). It switches keys and repeats a refused call itself. A line that starts `[Hub <code>]`, after the service's own text, says what it could not settle: do what the line says. [`hub/says.ts`](hub/says.ts) lists the codes.
 
 ## Running the Hub
 
-The Hub (`hub/`) is one background program that holds the keys of the six servers here and passes calls on to them. It runs on Windows and needs Bun. A server goes through the Hub only when the app's entry for it points at the Hub's address, `http://127.0.0.1:8787/<server>`. Run these from this skill's installed folder:
+The Hub (`hub/`) is one background program that holds the keys of the six servers here and passes calls on to them. It runs on Windows and needs Bun. A server goes through the Hub only when the app's entry for it points at the Hub's address, `http://127.0.0.1:8787/<server>`. Below, `<skill dir>` is the folder of this file. Each of these changes the PC, so do it only when the user asks:
 
-- **Start it for good:** `powershell -NoProfile -ExecutionPolicy Bypass -File hub/task.ps1`. It registers a scheduled task that keeps the Hub running while the user is logged on, and returns once the Hub answers. This changes the PC, so do it only when the user asks. `-Remove` takes the task away and leaves a running Hub alone.
+- **Start it for good:** `bun "<skill dir>/hub/cli.ts" start` registers a scheduled task that keeps the Hub running while the user is logged on, and returns once the Hub answers.
+- **Hold it off, as while bun is updated:** `bun "<skill dir>/hub/cli.ts" stop` stops it at once, cutting off the calls that run, until the next `start`, for 90 minutes at most. It fails, and holds nothing off, when it cannot stop the Hub.
+- **Take the task away:** `bun "<skill dir>/hub/cli.ts" remove` leaves a running Hub alone.
+
+These change nothing:
+
 - **See that it runs:** `curl.exe http://127.0.0.1:8787/check`. The answer names each keys file it cannot read.
 - **Check the keys now:** `curl.exe -X POST http://127.0.0.1:8787/check`, or `/check/<service>` for one. It shows how each key stands and which is in use, by label. For Exa it pays for one small search per key.
 - **When something is wrong:** read `~/.rigor/hub/hub.log`.
 
 While the Hub is down, all six services are down for every app that points at it. A call cut off because the Hub ended may already have run: repeat it only if that is safe.
 
-An installed change to the Hub takes effect by itself, and is undone if it fails. A change to `launch.js` or `task.ps1` counts only after `task.ps1` is run again, because the task was made from them then. The task follows the folder it was registered from, so where an install gives each version a folder of its own, as a Claude plugin does, run `task.ps1` again after each update.
+An installed change to the Hub takes effect by itself, once no call runs. The task runs from the folder it was registered from. An app that gives each version of a plugin a folder of its own, as Claude Code and OpenCode do, deletes the old one later, and then nothing starts the Hub again: run `start` after each update there, and after a change to `task.ps1`.
 
 ## Delegating to a search agent
 

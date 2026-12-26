@@ -248,7 +248,7 @@ for (
 
 		expect(texts[0]).toStartWith("tavily: ");
 		expect(texts[1]).toBe(
-			"[Hub] tavily key L1 is exhausted; now on L2. This call may already have run: repeat it only if that is safe.",
+			"[Hub may-have-run] tavily key L1 is exhausted; now on L2. This call may already have run: repeat it only if that is safe.",
 		);
 		expect((await send()).result.content[0].text).toBe("answer from second");
 		expect(stand.calls()).toEqual(["first", "second"]);

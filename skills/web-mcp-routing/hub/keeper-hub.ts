@@ -1,19 +1,21 @@
-// What the keeper does with the Hub's process: asks the check address, starts it, proves that a process is it, and
-// stops it.
-import { hubOf } from "./copies";
+// What the keeper does with the Hub: says which version is installed, asks the check address, starts the Hub's process,
+// proves that a process is it, and stops it.
+import { existsSync } from "node:fs";
+import { join } from "node:path";
 import { type HubRecord, save, state, tell } from "./keeper-state";
 import { folder, log } from "./log";
-import { says } from "./says";
+import { notices } from "./says";
 import { config } from "./settings";
+import { versionOf } from "./version";
 import { isRunning, processOf, reach } from "./windows";
 
 /** What the check address says. */
 export type Answer = { name: string; version: string; calls?: number; faults: { service: string; file: string }[] };
 
 /** What the check address answers, or nothing when the answer is no Hub's or none comes in time. */
-export async function ask(url = `http://127.0.0.1:${config.port}`): Promise<Answer | undefined> {
+export async function ask(): Promise<Answer | undefined> {
 	try {
-		const r = await fetch(`${url}/check`, {
+		const r = await fetch(`http://127.0.0.1:${config.port}/check`, {
 			signal: AbortSignal.timeout(config.checkMs),
 			// Bun sends even a loopback address to a proxy named in the environment. Its types leave `false` out.
 			proxy: false,
@@ -25,21 +27,38 @@ export async function ask(url = `http://127.0.0.1:${config.port}`): Promise<Answ
 	}
 }
 
+const hubFile = join(import.meta.dir, "hub.ts");
+
+/** The version of the installed files; nothing while there is no Hub among them, or one cannot be read, as in the middle
+ *  of an install. */
+export function installedVersion(): string | undefined {
+	try {
+		return existsSync(hubFile) ? versionOf(import.meta.dir) : undefined;
+	} catch {
+		return undefined;
+	}
+}
+
+/** Throws while there is no Hub to start, as in the middle of an install: the next check tries again. */
 export function start(now: number) {
-	// Detached, so that it outlives this check; no window, and no hold on the folder it runs from.
-	const child = Bun.spawn([process.execPath, config.script ?? hubOf(state.runs!)], {
+	if (!existsSync(hubFile)) throw new Error(`there is no Hub in ${import.meta.dir}`);
+	const version = installedVersion();
+	// Detached, so that it outlives this check; no window, and no hold on the installed folder, which an update replaces.
+	const child = Bun.spawn([process.execPath, config.script ?? hubFile], {
 		cwd: folder,
 		// Bun lets 256 requests of a process be under way at once, and each app's listening stream is one: tool calls
 		// would wait behind them while the check address still answers.
 		// https://bun.com/docs/runtime/networking/fetch
-		env: { ...process.env, BUN_CONFIG_MAX_HTTP_REQUESTS: "2000" },
+		// The version is read before the Hub loads: files replaced in between then only cost it one more restart, while a
+		// Hub that read it itself could take the new files' version for that of the old ones it has loaded.
+		env: { ...process.env, BUN_CONFIG_MAX_HTTP_REQUESTS: "2000", HUB_VERSION: version },
 		detached: true,
 		stdio: ["ignore", "ignore", "ignore"],
 		windowsHide: true,
 	});
 	child.unref();
 	log(`keeper: started the Hub, process ${child.pid}`);
-	state.hub = { pid: child.pid, at: now };
+	state.hub = { pid: child.pid, at: now, version };
 	save(); // at once: a Hub that is not on record could never be replaced
 	noteStartTime(state.hub);
 }
@@ -80,10 +99,12 @@ export async function stop(pid: number): Promise<boolean> {
 	try {
 		process.kill(pid);
 	} catch (error) {
-		if ((error as { code?: string }).code !== "EPERM") throw error;
+		const { code } = error as { code?: string };
+		if (code === "ESRCH") return true; // it has just ended by itself
+		if (code !== "EPERM") throw error;
 		if (state.unstoppable !== pid) {
 			log(`keeper: the Hub, process ${pid}, may not be stopped, and is left as it is`);
-			await tell(says.unstoppable(pid), () => (state.unstoppable = pid));
+			await tell(notices.unstoppable(pid), () => (state.unstoppable = pid));
 		}
 		return false;
 	}

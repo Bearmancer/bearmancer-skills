@@ -1,7 +1,7 @@
-# Registers the one scheduled task that runs the keeper, at the owner's log on and every minute, starts it, or removes
-# it. Run it from the installed folder: the task runs from the Hub's own folder and follows what is installed here. It
-# runs no keeper itself, so that a terminal run as administrator starts no Hub that a plain keeper could not stop.
-param([string]$Name = 'WebDataHub', [switch]$Remove)
+# Registers the one scheduled task that runs the keeper, at the owner's log on and every minute, and starts it; removes
+# it; or waits until no check of it runs. The task runs the launcher in this folder. This script runs no keeper itself,
+# so that a terminal run as administrator starts no Hub that a plain keeper could not stop.
+param([string]$Name = 'WebDataHub', [switch]$Remove, [switch]$Wait)
 $ErrorActionPreference = 'Stop'
 
 if ($Remove) {
@@ -11,16 +11,22 @@ if ($Remove) {
 	return
 }
 
+if ($Wait) {
+	# The task ends a check of its own after five minutes.
+	$until = (Get-Date).AddMinutes(6)
+	while ((Get-ScheduledTask -TaskName $Name -ErrorAction SilentlyContinue).State -eq 'Running') {
+		if ((Get-Date) -ge $until) { throw "the check of the task $Name does not end" }
+		Start-Sleep -Milliseconds 200
+	}
+	return
+}
+
 $user = [Security.Principal.WindowsIdentity]::GetCurrent().Name
 $bun = (Get-Command bun -CommandType Application | Select-Object -First 1).Source
-$folder = "$env:USERPROFILE\.rigor\hub"
 if (Get-ScheduledTask -TaskName $Name -ErrorAction SilentlyContinue) { Stop-ScheduledTask -TaskName $Name }
-# The launcher never runs from the installed files, which an update may break.
-$null = New-Item -ItemType Directory -Force $folder
-Copy-Item "$PSScriptRoot\launch.js" $folder -Force
 # wscript.exe has no window, and launch.js hides the one the keeper's console would have.
 $action = New-ScheduledTaskAction -Execute "$env:SystemRoot\System32\wscript.exe" `
-	-Argument "//B //Nologo //E:JScript `"$folder\launch.js`" `"$bun`" `"$PSScriptRoot`""
+	-Argument "//B //Nologo //E:JScript `"$PSScriptRoot\launch.js`" `"$bun`""
 $triggers = @(
 	New-ScheduledTaskTrigger -AtLogOn -User $user
 	New-ScheduledTaskTrigger -Once -At (Get-Date) -RepetitionInterval (New-TimeSpan -Minutes 1)
@@ -35,7 +41,6 @@ $settings = New-ScheduledTaskSettingsSet -AllowStartIfOnBatteries -DontStopIfGoi
 	-MultipleInstances IgnoreNew -ExecutionTimeLimit (New-TimeSpan -Minutes 5) -Priority 4
 $null = Register-ScheduledTask -TaskName $Name -Action $action -Trigger $triggers -Principal $principal `
 	-Settings $settings -Force
-# The task's first run makes the copy that the Hub and the keeper then run from, and starts the Hub.
 Start-ScheduledTask -TaskName $Name
 $port = if ($env:HUB_PORT) { $env:HUB_PORT } else { 8787 }
 $until = (Get-Date).AddSeconds(30)
@@ -47,4 +52,4 @@ do {
 	# Also after an answer of another program, or the loop would spin.
 	Start-Sleep -Milliseconds 500
 } while ((Get-Date) -lt $until)
-throw "the Hub did not answer within 30 seconds: see $folder\hub.log"
+throw "the Hub did not answer within 30 seconds: see $env:USERPROFILE\.rigor\hub\hub.log"

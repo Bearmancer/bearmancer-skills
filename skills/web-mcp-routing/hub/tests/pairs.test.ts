@@ -77,7 +77,7 @@ for (const stream of [false, true]) {
 		}]);
 
 		expect((await search()).at(-1)).toBe(
-			`[Hub] brightdata key L2 is in doubt: ${LIMIT}. Now on L3. Retry once if that is safe.`,
+			`[Hub in-doubt] brightdata key L2 is in doubt: ${LIMIT}. Now on L3. Retry once if that is safe.`,
 		);
 		expect(await search()).toEqual(["answer from third"]);
 		expect(stand.calls()).toEqual(["first", "second", "third"]);

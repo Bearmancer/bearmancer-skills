@@ -55,7 +55,7 @@ test("a keys file that breaks under a call keeps the service's text and the warn
 
 	expect(await answer).toEqual([
 		"boom",
-		`${mayHaveRun("tavily", "exhausted")}\n[Hub] tavily is stopped: cannot read ${keysFile()}.`,
+		`${mayHaveRun("tavily", "exhausted")}\n[Hub keys-file] tavily is stopped: cannot read ${keysFile()}.`,
 	]);
 });
 
@@ -421,7 +421,7 @@ test("a no usable key line with no key to name says there is none left to try", 
 	while (!stand.reads.slice(read).includes("second")) await Bun.sleep(10);
 	writeFileSync(keysFile(), `L1=${first}\n`);
 
-	expect((await answer).at(-1)).toBe("[Hub] no usable brightdata key: none is left to try.");
+	expect((await answer).at(-1)).toBe("[Hub no-usable-key] no usable brightdata key: none is left to try.");
 });
 
 test("a fault of the Hub's own is logged and passed back, and no key is judged for it", async () => {

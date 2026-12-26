@@ -13,16 +13,15 @@ import {
 import { join } from "node:path";
 import { folder, log, logFile } from "./log";
 import { notify } from "./notify";
-import { says } from "./says";
+import { notices } from "./says";
 import { config } from "./settings";
 
 /** The Hub on record, which the keeper started or has taken on record: `at` when, by the keeper's clock, and `started`
- *  its start time as Windows knows the process. `blind` marks one started while the port could not be read, until it has
- *  answered. */
-export type HubRecord = { pid: number; at: number; started?: string; blind?: boolean };
+ *  its start time as Windows knows the process. `version` is that of the files it was started from. `blind` marks one
+ *  started while the port could not be read, until it has answered. */
+export type HubRecord = { pid: number; at: number; version?: string; started?: string; blind?: boolean };
 
-/** What one check keeps for the next. An older keeper reads this too, when the one in charge fails: a field it does not
- *  know it keeps, and one whose shape it rejects it drops. So a field gets another shape only under another name. */
+/** What one check keeps for the next. */
 export type State = {
 	/** No other process is ever stopped. */
 	hub?: HubRecord;
@@ -44,30 +43,8 @@ export type State = {
 	 *  the notification about it cannot be shown. */
 	logged?: string;
 	failed?: string;
-	/** The version of the copy the Hub is run from. */
-	runs?: string;
-	/** Installed files that differ from that copy, as a check saw them, and when it did. */
-	seen?: string;
-	seenAt?: number;
-	/** A version whose Hub has answered on trial and waits until no call runs. */
-	ready?: string;
-	/** Since a swap, until the new Hub has proven itself (update.ts): when it was, the last good version, how often the
-	 *  new Hub has ended, how many checks it has answered, when the last of them was counted, and whether one end has been
-	 *  excused for a damaged copy. */
-	fresh?: { since: number; good: string; ends: number; checks: number; at: number; excused?: boolean };
-	/** Versions whose Hub did not answer or kept ending, which are not tried again. */
-	rejected?: string[];
-	/** The version whose keeper has failed once when it was to take over, and the one whose keeper failed again, which
-	 *  is not tried again. */
-	triedKeeper?: string;
-	failedKeeper?: string;
-	/** The version whose keeper, once in charge, failed at the last check, and whether the owner has been told. */
-	fellBack?: string;
-	toldFellBack?: string;
-	/** Every copy of the keeper failed at the last check, and whether the owner has been told. */
-	allFailed?: "seen" | "told";
-	/** What the owner is still to be told about an update. */
-	news?: string;
+	/** The installed files that differ from those of the Hub that answers, and when a check first saw them so. */
+	seen?: { version: string; at: number };
 	/** When the failure in `failed` was first seen, and the one that the owner has been told of. */
 	failedAt?: number;
 	toldFailed?: string;
@@ -77,19 +54,6 @@ export type State = {
 	toldUnsavedAt?: number;
 	/** When a Hub was last started while the port could not be read. */
 	blindAt?: number;
-	/** The version that keeper.txt could not be written for, once that has been logged; likewise the one whose copy
-	 *  could not be made, and the one that runs from a damaged copy. */
-	unnamed?: string;
-	uncopied?: string;
-	ranDamaged?: string;
-	/** Since when that copy could not be made, until the owner is told of it as an update. */
-	uncopiedAt?: number;
-	/** The version whose copy cannot be read, and since when. */
-	unreadable?: { version: string; at: number };
-	/** The version that has failed its trial once. */
-	triedTrial?: string;
-	/** The installed folder, once it has been logged that no Hub can be read in it. */
-	unread?: string;
 };
 
 const record = (value: unknown): value is Record<string, unknown> =>
@@ -98,12 +62,12 @@ const number = (value: unknown) => typeof value === "number";
 const text = (value: unknown) => typeof value === "string";
 const listOf = (fits: (value: unknown) => boolean) => (value: unknown) => Array.isArray(value) && value.every(fits);
 
-/** Whether a value has the shape of the field: what a file holds may be damaged, or written by another keeper. */
+/** Whether a value has the shape of the field: what a file holds may be damaged, or written by another version. */
 const shapes: Record<keyof State, (value: unknown) => boolean> = {
 	// The process number goes into a command, and that process may be stopped.
 	hub: (value) =>
 		record(value) && Number.isInteger(value.pid) && (value.pid as number) > 0 && number(value.at)
-		&& (value.started === undefined || text(value.started)),
+		&& [value.started, value.version].every((v) => v === undefined || text(v)),
 	unstoppable: number,
 	missedAt: number,
 	named: text,
@@ -113,35 +77,16 @@ const shapes: Record<keyof State, (value: unknown) => boolean> = {
 	faults: (value) => record(value) && Object.values(value).every((v) => v === "seen" || v === "told"),
 	logged: text,
 	failed: text,
-	runs: text,
-	seen: text,
-	seenAt: number,
-	ready: text,
-	fresh: (value) =>
-		record(value) && text(value.good) && [value.since, value.ends, value.checks, value.at].every(number),
-	rejected: listOf(text),
-	triedKeeper: text,
-	failedKeeper: text,
-	fellBack: text,
-	toldFellBack: text,
-	allFailed: (value) => value === "seen" || value === "told",
-	news: text,
+	seen: (value) => record(value) && text(value.version) && number(value.at),
 	failedAt: number,
 	toldFailed: text,
 	toldFailedAt: number,
 	toldUnsavedAt: number,
 	blindAt: number,
-	unnamed: text,
-	uncopied: text,
-	uncopiedAt: number,
-	ranDamaged: text,
-	unreadable: (value) => record(value) && text(value.version) && number(value.at),
-	triedTrial: text,
-	unread: text,
 };
 
 const stateFile = join(folder, "keeper.json");
-export let state: State = load();
+export const state: State = load();
 /** Field by field: one that does not fit must not cost the rest, or what two checks must see would never last. */
 function load(): State {
 	try {
@@ -149,7 +94,7 @@ function load(): State {
 		if (!record(saved)) throw new Error("not a state");
 		return Object.fromEntries(
 			Object.entries(saved).filter(([field, value]) => {
-				const fits = !Object.hasOwn(shapes, field) || shapes[field as keyof State](value);
+				const fits = Object.hasOwn(shapes, field) && shapes[field as keyof State](value);
 				if (!fits) log(`keeper: its state's ${field} could not be read, dropped`);
 				return fits;
 			}),
@@ -158,11 +103,6 @@ function load(): State {
 		if ((error as { code?: string }).code !== "ENOENT") log("keeper: its state could not be read, started over");
 		return {};
 	}
-}
-
-/** Read the file again, after another keeper has written it. */
-export function reload() {
-	state = load();
 }
 
 let unsaved = false;
@@ -212,7 +152,7 @@ export async function tellOfUnsaved() {
 	}
 	if (untold || within(state.toldUnsavedAt, NOTICE_GAP_MS, config.now)) return;
 	try {
-		// The mark bears the keeper's time. One made seconds ago is of the same hold, seen by a keeper that stands in.
+		// The mark bears the keeper's time. One made seconds ago is of the same hold.
 		if (!existsSync(mark)) {
 			mkdirSync(mark);
 			return utimesSync(mark, config.now / 1000, config.now / 1000);
@@ -223,7 +163,7 @@ export async function tellOfUnsaved() {
 		return; // told already, or no mark can be made: without one it would show at every check
 	}
 	try {
-		await notify(says.unsaved(logFile));
+		await notify(notices.unsaved(logFile));
 	} catch (error) {
 		untold = error as Error;
 		rmdirSync(told);
@@ -233,8 +173,8 @@ export async function tellOfUnsaved() {
 /** What can come and go, as a crash or a failing check, is told at most once in this time. */
 export const NOTICE_GAP_MS = 60 * 60_000;
 
-/** Two things seen at two checks count as two only this far apart: a keeper that takes over a check from another that
- *  failed runs seconds after it. */
+/** Two things seen at two checks count as two only this far apart: a check that the owner starts runs seconds after the
+ *  last. */
 export const APART_MS = 30_000;
 
 /** Whether `at` lies less than `span` before now. A time after now, from before the clock was set back, does not. */
