@@ -1,5 +1,6 @@
 // The command `key-rotator` and the script behind it, task.ps1. Neither reaches the Task Scheduler: the command runs a
 // stand-in for the script, and the script gets stand-ins for the commands of the scheduler.
+import { dlopen } from "bun:ffi";
 import { expect, onTestFinished, test } from "bun:test";
 import {
 	copyFileSync,
@@ -167,9 +168,15 @@ const pressing = (pid: number, key: number) => `
 	});
 	symbols.FreeConsole();
 	if (!symbols.AttachConsole(${pid})) throw new Error("no console to press a key in");
-	symbols.SetConsoleCtrlHandler(null, 1); // the key is not for this process
+	symbols.SetConsoleCtrlHandler(null, 1); // Ctrl+C is not for this process; Ctrl+Break ends it too
 	if (!symbols.GenerateConsoleCtrlEvent(${key}, 0)) throw new Error("the key was not pressed");
 `;
+
+/** Whether a program heeds Ctrl+C is passed on to what it starts, and a CI runner may have switched it off. */
+function heedCtrlC() {
+	const { symbols } = dlopen("kernel32.dll", { SetConsoleCtrlHandler: { args: ["ptr", "i32"], returns: "i32" } });
+	symbols.SetConsoleCtrlHandler(null, 0);
+}
 
 for (const [name, key] of [["Ctrl+C", 0], ["Ctrl+Break", 1]] as const) {
 	test(`stop holds nothing off when ${name} ends it while it waits, and the Hub goes on`, async () => {
@@ -177,6 +184,7 @@ for (const [name, key] of [["Ctrl+C", 0], ["Ctrl+Break", 1]] as const) {
 		const before = pid();
 		const waits = join(home, "waits");
 		change("task.ps1", () => `param([switch]$Wait)\nSet-Content '${waits}' 'yes'\nStart-Sleep -Seconds 60\n`);
+		heedCtrlC();
 		// With no window it has a console of its own, so that the key reaches it and what it started, and not this test.
 		const stop = Bun.spawn([process.execPath, join(installed, "cli.ts"), "stop"], {
 			env,
@@ -192,9 +200,7 @@ for (const [name, key] of [["Ctrl+C", 0], ["Ctrl+Break", 1]] as const) {
 		}
 		expect(existsSync(hold)).toBe(true);
 
-		const { code, stderr } = await run([process.execPath, "-e", pressing(stop.pid, key)], env);
-		expect(stderr).toBe("");
-		expect(code).toBe(0);
+		expect((await run([process.execPath, "-e", pressing(stop.pid, key)], env)).stderr).toBe("");
 
 		expect(await stop.exited).toBe(1);
 		expect(existsSync(hold)).toBe(false);

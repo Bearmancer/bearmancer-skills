@@ -19,7 +19,12 @@ function installRig() {
 	const env = sandbox(home, { PATH: process.env.PATH!, BUN_INSTALL: bunHome, TEMP: home, TMP: home });
 
 	function run(...command: string[]) {
-		const { exitCode, stdout, stderr } = Bun.spawnSync(command, { cwd: repo, env, stdin: "ignore", timeout: 20_000 });
+		const { exitCode, stdout, stderr } = Bun.spawnSync(command, {
+			cwd: repo,
+			env,
+			stdin: "ignore",
+			timeout: 20_000,
+		});
 		return { code: exitCode, said: stdout.toString() + stderr.toString() };
 	}
 	function well(...command: string[]) {
@@ -33,6 +38,8 @@ function installRig() {
 		well("git", "-c", "user.name=test", "-c", "user.email=test@localhost", "commit", "--quiet", "--message", name);
 	}
 	well("git", "init", "--quiet");
+	// As this repository has it: git must not give the installed copy other line ends.
+	writeFileSync(join(repo, ".gitattributes"), "* text=auto eol=lf\n");
 	commit("tests/one.test.ts", "// one\n");
 	well(process.execPath, "add", "--global", `git+${pathToFileURL(repo)}`);
 
