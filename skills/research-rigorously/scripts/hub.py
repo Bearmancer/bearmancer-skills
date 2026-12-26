@@ -35,6 +35,11 @@ def answers(address):
 		return False
 
 
+def unanswered():
+	"""What a run that stops for want of a Hub says."""
+	return f"no Hub answers at {ADDRESS}: the web-mcp-routing skill says how to run it"
+
+
 def split(failed, blocks):
 	"""(the service's own text, the Hub's lines) of a tool reply."""
 	if failed:

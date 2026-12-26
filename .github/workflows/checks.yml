@@ -47,7 +47,6 @@ jobs:
                     {"skill": "github-create", "setup": "uv pip install ruamel.yaml", "run": "uv run skills/github-create/scripts/selfcheck.py"},
                     {"skill": "language", "setup": "uv pip install httpx", "run": "uv run skills/language/scripts/selfcheck.py"},
                     {"skill": "lyric-romanizer", "run": "uv run skills/lyric-romanizer/scripts/selfcheck.py"},
-                    {"skill": "mcp-key-rotation", "run": "\"$UV_PYTHON\" -I skills/mcp-key-rotation/rotate.py selfcheck"},
                     {"skill": "music-lookup-artists", "run": "uv run skills/music-lookup-artists/scripts/selfcheck.py"},
                     {"skill": "ps-wizard", "nopython": true, "run": "pwsh -NoProfile -File skills/ps-wizard/scripts/selfcheck.ps1"},
                     {"skill": "research-rigorously", "run": "uv run skills/research-rigorously/rr.py selfcheck"},
@@ -99,7 +98,7 @@ jobs:
               if: "!matrix.nopython"
               with:
                   enable-cache: false
-            # A full path makes `uv pip install`, `uv run` and "$UV_PYTHON" share this interpreter, with no virtual environment.
+            # A full path makes `uv pip install` and `uv run` share this interpreter, with no virtual environment.
             - name: Use one uv-managed Python
               if: "!matrix.nopython"
               run: |

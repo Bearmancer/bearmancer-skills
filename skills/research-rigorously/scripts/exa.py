@@ -4,9 +4,7 @@
   rr exa batch start --requests <JSON array|@file> [--metadata <JSON object|@file>] | status <id> | cancel <id>
   rr exa agent stop|cancel <run_id>
 
-With no key in the environment the call goes through the Hub, which holds the keys. Run through the
-`mcp-key-rotation` launcher, which puts the live key into `EXA_API_KEY`, it goes to `BASE` with that key in the
-`x-api-key` header; the key goes nowhere else and never into any output.
+The call goes through the Hub of the `web-mcp-routing` skill, which holds the keys.
 On a non-2xx reply it prints `exa <op> error (<status>): <message>` to stderr and exits 1; `<message>` is the
 `error` field of the JSON body and the Hub's `hub` field, verbatim, on one line. Any other output is the reply's
 JSON on stdout.
@@ -18,7 +16,6 @@ Batches (beta) send `Exa-Beta: batches-2026-06-06`; `--requests` is a JSON array
 
 import argparse
 import json
-import os
 import re
 import sys
 import urllib.error
@@ -28,13 +25,8 @@ from pathlib import Path
 
 from . import hub
 
-BASE = "https://api.exa.ai"
-KEY_ENV = "EXA_API_KEY"
 UA = "research-rigorously-exa/1"
 BATCH_BETA = {"Exa-Beta": "batches-2026-06-06"}
-
-
-OPENER = urllib.request.build_opener(hub.NoRedirect)
 
 
 class ExaError(Exception):
@@ -62,22 +54,18 @@ def _error_message(payload):
 
 
 def call(op, method, path, body=None, headers=None):
-	key = os.environ.get(KEY_ENV, "").strip()
-	opener, base, auth = (OPENER, BASE, {"x-api-key": key}) if key else (hub.OPENER, f"{hub.ADDRESS}/exa/api", {})
 	data = json.dumps(body).encode("utf-8") if body is not None else None
-	req_headers = {"User-Agent": UA, "Accept": "application/json", **auth, **(headers or {})}
+	req_headers = {"User-Agent": UA, "Accept": "application/json", **(headers or {})}
 	if data is not None:
 		req_headers["Content-Type"] = "application/json"
-	req = urllib.request.Request(base + path, data=data, method=method, headers=req_headers)
+	req = urllib.request.Request(f"{hub.ADDRESS}/exa/api{path}", data=data, method=method, headers=req_headers)
 	try:
-		with opener.open(req, timeout=60) as resp:
+		with hub.OPENER.open(req, timeout=60) as resp:
 			return _body(resp.read())
 	except urllib.error.HTTPError as exc:
 		raise ExaError(op, exc.code, _error_message(_body(exc.read()))) from None
 	except (urllib.error.URLError, TimeoutError, OSError) as exc:
-		why = _one_line(str(getattr(exc, "reason", exc)))
-		if not key and not hub.answers(hub.ADDRESS):
-			why = f"no Hub answers at {hub.ADDRESS} ({why}) and {KEY_ENV} is unset: run this through the mcp-key-rotation launcher"
+		why = _one_line(str(getattr(exc, "reason", exc))) if hub.answers(hub.ADDRESS) else hub.unanswered()
 		raise ExaError(op, "-", why) from None
 
 

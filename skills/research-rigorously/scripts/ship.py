@@ -33,7 +33,7 @@ def publish(layout, *, reader, drop_source=None, fetch=None, sleep=time.sleep):
 			code = cli.DONE
 		else:
 			code = _publish(layout, record, reader, drop_source, fetch or default_live_fetch, sleep)
-		# Only now: everything it has to say is said, and the reader has let go of the saved pages.
+		# Only now: everything it has to say is said.
 		if code == cli.DONE:
 			clear_state(layout)
 		return code
@@ -77,8 +77,6 @@ def _publish(layout, record, reader, drop_source, fetch, sleep):
 	except PublishError as exc:
 		print(f"error: publish failed: {exc}")
 		return cli.FAILED
-	finally:
-		run.close()
 
 
 # ---------------------------------------------------------------- the gate
@@ -89,35 +87,32 @@ def _gate(run, reader, drop_source):
 	holds; else None, with what to do printed."""
 	topic = run.layout.topic
 	shutil.rmtree(run.layout.reread, ignore_errors=True)
-	again = pages.Reader(run.layout.reread, launcher=run.meta.get("launcher"), **reader)
-	try:
-		while True:
-			outcomes = run.evaluate()
-			chapters = [o for _e, o in outcomes if isinstance(o, runs.Chapter)]
-			if gate.page_problems({"planned": [e["id"] for e, _o in outcomes], "finished": [c.number for c in chapters]}):
-				cli.report(outcomes, topic)
-				return None
-			cited = _cited(chapters)
-			if drop_source:
-				if drop_source not in cited:
-					raise ValueError(f"no cited quote comes from {drop_source}")
-				for ch in chapters:
-					ch.add_late([(drop_source, quote) for quote in cited[drop_source]])
-				drop_source = None
-				continue
-			quotes, dois, waits, dead = _read_again(run, again, cited)
-			if waits:
-				for why in waits:
-					print(f"publishing waits: {why}")
-				print(f"Nothing is removed. Publish again later, or drop a source: rr publish --topic {topic} --drop-source <url>")
-				return None
-			if not gate.page_problems({"quotes": quotes, "dois": dois}):
-				return chapters, dois, dead
-			retracted = {d["url"] for d in dois if d["state"] == "retracted"}
+	again = pages.Reader(run.layout.reread, **reader)
+	while True:
+		outcomes = run.evaluate()
+		chapters = [o for _e, o in outcomes if isinstance(o, runs.Chapter)]
+		if gate.page_problems({"planned": [e["id"] for e, _o in outcomes], "finished": [c.number for c in chapters]}):
+			cli.report(outcomes, topic)
+			return None
+		cited = _cited(chapters)
+		if drop_source:
+			if drop_source not in cited:
+				raise ValueError(f"no cited quote comes from {drop_source}")
 			for ch in chapters:
-				ch.add_late([(q["url"], q["quote"]) for q in quotes if q["gone"] or q["url"] in retracted])
-	finally:
-		again.close()
+				ch.add_late([(drop_source, quote) for quote in cited[drop_source]])
+			drop_source = None
+			continue
+		quotes, dois, waits, dead = _read_again(run, again, cited)
+		if waits:
+			for why in waits:
+				print(f"publishing waits: {why}")
+			print(f"Nothing is removed. Publish again later, or drop a source: rr publish --topic {topic} --drop-source <url>")
+			return None
+		if not gate.page_problems({"quotes": quotes, "dois": dois}):
+			return chapters, dois, dead
+		retracted = {d["url"] for d in dois if d["state"] == "retracted"}
+		for ch in chapters:
+			ch.add_late([(q["url"], q["quote"]) for q in quotes if q["gone"] or q["url"] in retracted])
 
 
 def _used(ch):

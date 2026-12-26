@@ -64,10 +64,7 @@ This table is the one routing table. Rungs 0 to 5 are the default ladder, in thr
 
 ## Keys
 
-The app's entry for a server says which program holds its keys.
-
-- **An address on the Hub** (`http://127.0.0.1:8787/<server>`): the Hub switches keys and repeats a refused call itself. A line that starts `[Hub]`, after the service's own text, says what it could not settle: do what the line says. [`hub/says.ts`](hub/says.ts) holds the words.
-- **A command:** key switching (402, out of credit, an exhausted or invalid key, a browser or interact session that a switch ended, `rotate.py`, a keyed server launch) lives in the `mcp-key-rotation` skill.
+The Hub holds the keys of each server whose entry in the app is an address on it (`http://127.0.0.1:8787/<server>`). It switches keys and repeats a refused call itself. A line that starts `[Hub <code>]`, after the service's own text, says what it could not settle: do what the line says. [`hub/says.ts`](hub/says.ts) holds the words.
 
 ## Running the Hub
 

@@ -1,14 +1,14 @@
 """The `rr` command, run as `uv run <skill dir>/rr.py <command> ...`.
 
-  read <input> [--launcher <rotate.py>]        read a video, article or file the owner gave, save its text
-  start --plan <file> [--launcher <rotate.py>] --site-root <clone> [--site-url <url>]
+  read <input>                                 read a video, article or file the owner gave, save its text
+  start --plan <file> --site-root <clone> [--site-url <url>]
   resume --topic <slug> [--crashed <n> <step> | --retry <n> | --drop-chapter <n> | --drop-term <term>]
   publish --topic <slug> [--drop-source <url>]
   remove --site-root <clone> --topic <slug> [--site-url <url>] [--dry-run] [--force]
   urlaudit <url>... | -f <file>                check that each URL resolves to real content
   exa (answer|batch|agent) ...                 the paid Exa calls
   selfcheck [--list] [-k <part of a name>]     every offline check
-  live-test [--launcher <rotate.py>]           read a refused page, a PDF and a video without captions for real (never in CI)
+  live-test                                    read a refused page, a PDF and a video without captions for real (never in CI)
 
 `--state-root <dir>` (default ~/.rigor) goes with read, start, resume, publish and remove.
 
@@ -62,23 +62,19 @@ def _sections(page):
 	return [(next((n for n, line in enumerate(lines, 1) if seconds(line) >= (start or 0)), len(lines)), f"{fetch.clock(start or 0)} {title}") for start, title in chapters]
 
 
-def _read(source, state_root, launcher, reader):
+def _read(source, state_root, reader):
 	"""(the source as the run names it, the directory it is saved in, the page)."""
 	if fetch.kind_of(source) == "file":
 		source = str(Path(source).expanduser().resolve())
 	store = workspace.inputs_dir(state_root, fetch.key_of(source))
-	handle = fetch.Reader(store, launcher=launcher, local=[source], **reader)
-	try:
-		# Asked again, a route that failed is tried again.
-		handle.forget_failures([source])
-		page = handle.read(source)
-	finally:
-		handle.close()
-	return source, store, page
+	handle = fetch.Reader(store, local=[source], **reader)
+	# Asked again, a route that failed is tried again.
+	handle.forget_failures([source])
+	return source, store, handle.read(source)
 
 
 def cmd_read(args, reader):
-	source, store, page = _read(args.input, args.state_root, args.launcher, reader)
+	source, store, page = _read(args.input, args.state_root, reader)
 	if not page.read:
 		shutil.rmtree(store, ignore_errors=True)
 		return _fail(f"{source}: {page.why()}")
@@ -121,12 +117,9 @@ def cmd_start(args, reader):
 		ship.clear_state(layout)
 	if layout.holds_run:
 		return _fail(f"a run for {plan['topic']} exists at {layout.root}: go on with `rr resume`, or delete that folder to start over")
-	launcher = Path(args.launcher).expanduser().resolve() if args.launcher else None
 	site_root = Path(args.site_root).expanduser().resolve()
-	if launcher and not launcher.is_file():
-		return _fail(f"the launcher is missing: {launcher}")
-	if not launcher and not hub.answers(hub.ADDRESS):
-		return _fail(f"no Hub answers at {hub.ADDRESS}: pass --launcher <rotate.py>")
+	if not hub.answers(hub.ADDRESS):
+		return _fail(hub.unanswered())
 	if not (site_root / ".git").exists():
 		return _fail(f"the site root {site_root} is not a git clone; clone the site repo first")
 	try:
@@ -138,7 +131,7 @@ def cmd_start(args, reader):
 		return _fail(why)
 	store = None
 	if plan.get("input"):
-		plan["input"], store, page = _read(plan["input"], args.state_root, launcher, reader)
+		plan["input"], store, page = _read(plan["input"], args.state_root, reader)
 		if not page.read:
 			return _fail(f"the input cannot be read: {page.why()}")
 		if plan["mode"] == "verify" and (lines := plans.uncovered(next(iter(page.texts.values())), plan["chapters"])):
@@ -151,7 +144,7 @@ def cmd_start(args, reader):
 	# A new run ends an earlier removal's bookkeeping: it must not end this run.
 	layout.removing.unlink(missing_ok=True)
 	workspace.write_json(layout.plan, plan)
-	workspace.write_json(layout.run, {"site_root": str(site_root), "site_url": args.site_url, "launcher": str(launcher) if launcher else None, "id": secrets.token_hex(4), "started": time.time()})
+	workspace.write_json(layout.run, {"site_root": str(site_root), "site_url": args.site_url, "id": secrets.token_hex(4), "started": time.time()})
 	count = len(plan["chapters"])
 	print(f"run started: {layout.root}")
 	print(f"{count} chapter(s), at most {3 * count} helpers")
@@ -192,12 +185,9 @@ def report(outcomes, topic):
 def _next(layout, reader, act=None):
 	"""Apply `act` to the run, then print the next step of every chapter."""
 	run = runs.Run(layout, **reader)
-	try:
-		if act:
-			act(run)
-		outcomes = run.evaluate()
-	finally:
-		run.close()
+	if act:
+		act(run)
+	outcomes = run.evaluate()
 	code = report(outcomes, layout.topic)
 	if code == DONE:
 		print(f"every chapter is ready. Next: rr publish --topic {layout.topic}")
@@ -261,10 +251,8 @@ def _parser():
 
 	sub = command("read")
 	sub.add_argument("input")
-	sub.add_argument("--launcher")
 	sub = command("start")
 	sub.add_argument("--plan", required=True)
-	sub.add_argument("--launcher")
 	sub.add_argument("--site-root", required=True)
 	sub.add_argument("--site-url", default=DEFAULT_SITE_URL)
 	sub = command("resume")
@@ -283,8 +271,7 @@ def _parser():
 	sub.add_argument("--site-url", default=DEFAULT_SITE_URL)
 	sub.add_argument("--dry-run", action="store_true")
 	sub.add_argument("--force", action="store_true")
-	sub = command("live-test", state=False)
-	sub.add_argument("--launcher")
+	command("live-test", state=False)
 	return ap
 
 
@@ -325,7 +312,7 @@ def main(argv=None, *, reader=None, publisher=None):
 			case "live-test":
 				from . import live_test
 
-				return live_test.main(args.launcher, **reader)
+				return live_test.main(**reader)
 	except (fetch.SetupError, ValueError, OSError) as exc:
 		return _fail(exc)
 	return USAGE
