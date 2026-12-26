@@ -1,7 +1,7 @@
-"""The Hub of the `web-mcp-routing` skill: where it listens, and what its lines mean to a run.
+"""The Hub of the `web-mcp-routing` skill: where it listens, and what the codes of its lines mean to a run.
 
-The words of a Hub line are a contract with the Hub. A line stands after the service's own text: among the
-lines of a failed reply, and in a good one as a last block of its own.
+A Hub line is `[Hub <code>] <sentence>`. The code is the contract with the Hub; the sentence is for people. A line
+stands after the service's own text: among the lines of a failed reply, and in a good one as a last block of its own.
 """
 
 import json
@@ -9,7 +9,7 @@ import re
 import urllib.request
 
 ADDRESS = "http://127.0.0.1:8787"
-MARK = "[Hub] "
+LINE = re.compile(r"\[Hub ([^\]\s]+)\] ")
 
 
 class NoRedirect(urllib.request.HTTPRedirectHandler):
@@ -21,14 +21,9 @@ class NoRedirect(urllib.request.HTTPRedirectHandler):
 OPENER = urllib.request.build_opener(urllib.request.ProxyHandler({}), NoRedirect)
 
 # The call may be made once more: a read costs a little again and changes nothing.
-RETRY = re.compile(
-	r"\S+ key .+ is (?:exhausted|nearly empty); (?:now on .+|no other key has more)\. "
-	r"This call may already have run: repeat it only if that is safe\."
-	r"|\S+ key .+ is in doubt: (?:a limit is reached although credit shows|no credit shows and a balance read is hidden)\. "
-	r"(?:Now on .+|No other key has more)\. Retry once if that is safe\."
-)
+RETRY = {"may-have-run", "in-doubt"}
 # The service cannot be called again in this run.
-STOPPED = re.compile(r"no usable \S+ key: .+\.|\S+ is stopped: cannot read .+\.")
+STOPPED = {"no-usable-key", "keys-file"}
 
 
 def answers(address):
@@ -44,12 +39,12 @@ def split(failed, blocks):
 	"""(the service's own text, the Hub's lines) of a tool reply."""
 	if failed:
 		lines = "\n".join(blocks).split("\n")
-		return "\n".join(x for x in lines if not x.startswith(MARK)), [x for x in lines if x.startswith(MARK)]
-	if len(blocks) > 1 and blocks[-1].startswith(MARK):
+		return "\n".join(x for x in lines if not LINE.match(x)), [x for x in lines if LINE.match(x)]
+	if len(blocks) > 1 and LINE.match(blocks[-1]):
 		return "\n".join(blocks[:-1]), blocks[-1].split("\n")
 	return "\n".join(blocks), []
 
 
-def says(pattern, lines):
-	"""Whether one of the Hub's `lines` is one that `pattern` words."""
-	return any(pattern.fullmatch(line.removeprefix(MARK)) for line in lines)
+def says(codes, lines):
+	"""Whether one of the Hub's `lines` has one of `codes`."""
+	return any((found := LINE.match(line)) and found[1] in codes for line in lines)

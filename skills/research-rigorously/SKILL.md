@@ -126,7 +126,7 @@ Search and read web pages with the tools that the `web-mcp-routing` skill routes
 
 `rr exa answer <query>`, `rr exa batch start --requests <JSON or @file>` with `status` or `cancel`, and `rr exa agent stop|cancel <run_id>`. Success prints the reply as JSON. A failure prints `exa <op> error (<status>): <message>` to stderr and exits 1.
 
-With the Hub, run the command as it is: it needs no key. A line marked `[Hub]` in the error says what happened to the key: do what it says.
+With the Hub, run the command as it is: it needs no key. A `[Hub <code>]` line in the error says what happened to the key: do what its sentence says.
 
 Without the Hub, run every Exa call through the launcher. Write out the command line of the `mcp-key-rotation` skill's "Commands and client entry line", with its `<python>` and `<key-rotation dir>` filled in, for example:
 
