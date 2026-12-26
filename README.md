@@ -32,6 +32,8 @@ Add the plugin to `plugins` in `opencode.jsonc`, which is in `$HOME\.config\open
 
 Keep `#main`: without a branch, OpenCode stays on the version it first installed.
 
+Remove any copy of these skills from `$HOME\.agents\skills`: OpenCode loads such a copy in place of the plugin's skill of the same name.
+
 Restart OpenCode's server to load the skills:
 
 ```powershell
