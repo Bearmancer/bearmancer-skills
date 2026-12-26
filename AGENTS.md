@@ -11,7 +11,7 @@ Agent skills, one folder each in `skills/`. The repo root is also the Claude plu
 
 - A skill's rules live in its `SKILL.md`, a reference it points to or a script header. A skill folder holds no `CLAUDE.md`: a nested one is never loaded with the skill.
 - A skill keeps its files in its own folder and reaches another skill by name.
-- These instructions stay in this file, which `.claude/CLAUDE.md` imports: the strict plugin check fails on a `CLAUDE.md` at the root.
+- These instructions stay in this file, which `.claude/CLAUDE.md` imports: `claude plugin validate` warns about a `CLAUDE.md` at the root.
 
 ## Docs
 
