@@ -1,10 +1,10 @@
 #Requires -Version 7.0
 <#
 .SYNOPSIS
-    Checks a wizard's text against every rule of the skill that text can show.
+    Checks a wizard's text, and the module beside it, against every rule of the skill that text can show.
 .DESCRIPTION
     Prints one PASS, FAIL or SKIP line per check and exits 1 when any check
-    fails. It reads the wizard and never runs it.
+    fails. It reads both and never runs the wizard.
 .PARAMETER Path
     The wizard to check.
 .EXAMPLE
@@ -46,7 +46,6 @@ Add-Result 'no-comments' ($comments.Count -eq 0) ("comment(s) at line(s) " + (($
 
 Add-Result 'requires-pwsh7' ($text -match '#Requires\s+-Version\s+7') 'missing #Requires -Version 7.0'
 Add-Result 'requires-admin' ($text -match '#Requires\s+-RunAsAdministrator') 'missing #Requires -RunAsAdministrator'
-Add-Result 'module-import' ($text -match 'Import-Module\s+[^\r\n]*PsWizard\.psm1') 'missing Import-Module of PsWizard.psm1'
 
 Add-Result 'skeleton:errors-stop' ($text -match "(?m)^\s*\`$ErrorActionPreference\s*=\s*'Stop'") 'missing $ErrorActionPreference = ''Stop'': a failed step would only print, and the next one would run'
 
@@ -58,6 +57,17 @@ function Test-InTry($Node) {
 	for ($up = $Node.Parent; $up; $up = $up.Parent) { if ($up -is [System.Management.Automation.Language.TryStatementAst]) { return $true } }
 	$false
 }
+$imports = @($commands | Where-Object { $_.GetCommandName() -eq 'Import-Module' } | ForEach-Object CommandElements |
+		Where-Object { $_ -is [System.Management.Automation.Language.ExpandableStringExpressionAst] -and $_.Value -eq '$PSScriptRoot\PsWizard.psm1' })
+$wildcards = @($commands | Where-Object { $_.GetCommandName() -in 'Import-Module', 'ipmo' -and $_.Extent.Text -match '[*?]' })
+Add-Result 'module-import' ($imports.Count -eq 1 -and $text -notmatch '(?<!\$PSScriptRoot\\)\bPsWizard\b' -and -not $wildcards) 'the wizard must import "$PSScriptRoot\PsWizard.psm1" once, name no other PsWizard module, and import none by a wildcard'
+
+$source = Join-Path (Split-Path $PSScriptRoot) 'PsWizard.psm1'
+$beside = Join-Path (Split-Path (Resolve-Path -LiteralPath $Path).ProviderPath) 'PsWizard.psm1'
+# By line, because a repo may check the copy out with other line endings.
+$same = (Test-Path -LiteralPath $beside) -and (@(Get-Content -LiteralPath $beside) -join "`n") -ceq (@(Get-Content -LiteralPath $source) -join "`n")
+Add-Result 'module-beside' $same "$beside is missing or is not the skill's current module; copy $source there"
+
 $outside = @($commands | Where-Object { $_.GetCommandName() -eq 'Start-WizardRun' -and -not (Test-InTry $_) })
 Add-Result 'skeleton:start-in-try' ($outside.Count -eq 0) 'Start-WizardRun stands outside the try, so its refusal closes the window unread'
 Add-Result 'skeleton:exit' ($text -match '(?m)^\s*exit\s+\$') 'no exit with the returned code'
