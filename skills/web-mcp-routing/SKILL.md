@@ -73,7 +73,7 @@ The app's entry for a server says which program holds its keys.
 
 The Hub is the background program [Key-Rotator](https://github.com/Bearmancer/Key-Rotator), which passes the calls to the six servers here on to them. It runs on Windows and needs Bun. Each of these changes the PC, so do it only when the user asks:
 
-- **Install it:** `bun add -g git+https://github.com/Bearmancer/Key-Rotator.git`, then `key-rotator start`.
+- **Install it:** `bun add -g git+ssh://git@github.com/Bearmancer/Key-Rotator.git`, then `key-rotator start`. The repository is private: this and every update fail unless Git on the PC holds a GitHub sign-in that can read it. `gh auth login`, then `gh auth setup-git`, saves one.
 - **Update it:** `bun update -g key-rotator`. The Hub moves to the new files by itself, once no call runs. A change to its scheduled task counts only after `key-rotator start` is run again.
 - **Hold it off or take it away:** `key-rotator` alone says how.
 
