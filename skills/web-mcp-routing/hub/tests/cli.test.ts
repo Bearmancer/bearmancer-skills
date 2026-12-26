@@ -186,7 +186,10 @@ for (const [name, key] of [["Ctrl+C", 0], ["Ctrl+Break", 1]] as const) {
 			windowsHide: true,
 		});
 		onTestFinished(() => stop.kill());
-		while (!read(waits)) await Bun.sleep(50);
+		for (let i = 0; !read(waits); i++) {
+			if (i === 200) throw new Error("the command never came to wait");
+			await Bun.sleep(50);
+		}
 		expect(existsSync(hold)).toBe(true);
 
 		const { code, stderr } = await run([process.execPath, "-e", pressing(stop.pid, key)], env);

@@ -19,12 +19,12 @@ function installRig() {
 	const env = sandbox(home, { PATH: process.env.PATH!, BUN_INSTALL: bunHome, TEMP: home, TMP: home });
 
 	function run(...command: string[]) {
-		const { exitCode, stdout, stderr } = Bun.spawnSync(command, { cwd: repo, env });
+		const { exitCode, stdout, stderr } = Bun.spawnSync(command, { cwd: repo, env, stdin: "ignore", timeout: 20_000 });
 		return { code: exitCode, said: stdout.toString() + stderr.toString() };
 	}
 	function well(...command: string[]) {
 		const { code, said } = run(...command);
-		if (code) throw new Error(`${command.join(" ")}: exit code ${code}: ${said}`);
+		if (code !== 0) throw new Error(`${command.join(" ")}: exit code ${code}: ${said}`);
 	}
 	/** Commits the repository with this file in it. */
 	function commit(name: string, text: string) {
