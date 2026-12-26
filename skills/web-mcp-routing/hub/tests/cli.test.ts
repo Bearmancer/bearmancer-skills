@@ -183,7 +183,12 @@ for (const [name, key] of [["Ctrl+C", 0], ["Ctrl+Break", 1]] as const) {
 		const { change, installed, env, home, hold, pid } = await running();
 		const before = pid();
 		const waits = join(home, "waits");
-		change("task.ps1", () => `param([switch]$Wait)\nSet-Content '${waits}' 'yes'\nStart-Sleep -Seconds 60\n`);
+		// No command of PowerShell's own: in a throwaway home it looks for each for some 20 s.
+		change(
+			"task.ps1",
+			() =>
+				`param([switch]$Wait)\n[IO.File]::WriteAllText('${waits}', 'yes')\n[Threading.Thread]::Sleep(60000)\n`,
+		);
 		heedCtrlC();
 		// With no window it has a console of its own, so that the key reaches it and what it started, and not this test.
 		const stop = Bun.spawn([process.execPath, join(installed, "cli.ts"), "stop"], {
