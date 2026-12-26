@@ -77,7 +77,7 @@ The Hub is the background program [Key-Rotator](https://github.com/Bearmancer/Ke
 - **Update it:** `bun update -g key-rotator`. The Hub moves to the new files by itself, once no call runs.
 - **Hold it off or take it away:** `key-rotator` alone says how.
 
-These leave the PC as it is:
+To see how it stands:
 
 - **See that it runs:** `curl.exe http://127.0.0.1:8787/check`. The answer names each keys file it cannot read.
 - **Check the keys now:** `curl.exe -X POST http://127.0.0.1:8787/check`, or `/check/<service>` for one. It shows how each key stands and which is in use, by label. It corrects the marks of the keys, and for Exa it pays for one small search per key.
