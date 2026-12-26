@@ -1,7 +1,8 @@
 """The Hub of the `web-mcp-routing` skill: where it listens, and what the codes of its lines mean to a run.
 
 A Hub line is `[Hub <code>] <sentence>`. The code is the contract with the Hub; the sentence is for people. A line
-stands after the service's own text: among the lines of a failed reply, and in a good one as a last block of its own.
+stands after the service's own text: as the last lines of a failed reply, and in a good one as a last block of its own.
+A line anywhere else is the service's own text, as of a page that quotes the Hub.
 """
 
 import json
@@ -38,8 +39,11 @@ def answers(address):
 def split(failed, blocks):
 	"""(the service's own text, the Hub's lines) of a tool reply."""
 	if failed:
-		lines = "\n".join(blocks).split("\n")
-		return "\n".join(x for x in lines if not LINE.match(x)), [x for x in lines if LINE.match(x)]
+		own = "\n".join(blocks).split("\n")
+		lines = []
+		while own and LINE.match(own[-1]):
+			lines.insert(0, own.pop())
+		return "\n".join(own), lines
 	if len(blocks) > 1 and LINE.match(blocks[-1]):
 		return "\n".join(blocks[:-1]), blocks[-1].split("\n")
 	return "\n".join(blocks), []
