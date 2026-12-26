@@ -1,5 +1,5 @@
-// How many calls are running, which the check address says and the keeper waits for before it swaps the Hub. A call runs
-// until its reply has been read to its end, or dropped.
+// How many calls are running, which the check address says and the keeper waits for before it restarts the Hub for an
+// update. A call runs until its reply has been read to its end, or dropped.
 import type { Service } from "./settings";
 import { begun } from "./streams";
 

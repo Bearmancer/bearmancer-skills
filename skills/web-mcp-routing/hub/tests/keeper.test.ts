@@ -2,7 +2,7 @@
 import { expect, onTestFinished, test } from "bun:test";
 import { copyFileSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { createServer } from "node:net";
-import { dirname, join } from "node:path";
+import { join } from "node:path";
 import { holderOf } from "../windows";
 import { sandbox, throwawayHome } from "./harness";
 import {
@@ -15,8 +15,8 @@ import {
 	stateOf,
 	stopStarted,
 	T,
-	UNTOLD,
 	unusedPort,
+	updateRig,
 } from "./keeper-harness";
 
 test("a missing Hub is started, and stays after the keeper has ended", async () => {
@@ -76,41 +76,20 @@ test("a crashed Hub is started again, and its end is logged", async () => {
 });
 
 // The task's action, without the task: wscript.exe, which has no window, runs launch.js, which hides the keeper's.
-test("the launcher runs the keeper, waits for it and passes its exit code on", async () => {
-	const { env, run, hub, gone, port, log, home } = keeperRig();
-	await run(); // the first check makes the copy that the launcher runs
-	process.kill((await hub()).pid);
-	await gone();
-	// Where task.ps1 puts it.
-	const script = join(home, ".rigor", "hub", "launch.js");
-	copyFileSync(join(import.meta.dir, "..", "launch.js"), script);
-	const launch = () => {
-		const wscript = `${env.SystemRoot}\\System32\\wscript.exe`;
-		const command = [wscript, "//B", "//Nologo", "//E:JScript", script, process.execPath, dirname(KEEPER)];
-		return Bun.spawn(command, { env }).exited;
-	};
+test("the launcher runs the keeper beside it, waits for it and passes its exit code on", async () => {
+	const { env, launch, hub, pid, crash, port, log, home } = updateRig();
 
-	expect(await launch()).toBe(0);
-	const { pid } = await hub();
-	expect(log()).toContain(`started the Hub, process ${pid}`);
+	expect(await launch(0)).toBe(0);
+	await hub();
+	expect(log()).toContain(`started the Hub, process ${pid()}`);
 
-	process.kill(pid);
-	await gone();
-	// The port is taken and the notification about it cannot be written, so the keeper fails.
+	await crash();
+	// The port is taken and the notification about it cannot be written, so the check fails.
 	const other = Bun.serve({ hostname: "127.0.0.1", port, fetch: () => new Response("other") });
 	onTestFinished(() => other.stop(true));
 	env.HUB_NOTIFY_FILE = join(home, ".secrets"); // a folder
-	// The one before the keeper in charge is not run: the check has been done.
-	const folder = join(home, ".rigor", "hub");
-	const marker = join(home, "fallen-back");
-	mkdirSync(join(folder, "copies", "ffffffffffff"));
-	const second = `require("node:fs").writeFileSync(${JSON.stringify(marker)}, "");`;
-	writeFileSync(join(folder, "copies", "ffffffffffff", "keeper.ts"), second);
-	const [first] = readFileSync(join(folder, "keeper.txt"), "utf8").split("\n");
-	writeFileSync(join(folder, "keeper.txt"), `${first}\nffffffffffff\n`);
-	expect(await launch()).toBe(UNTOLD);
+	expect(await launch(1)).toBe(1);
 	expect(log()).toContain("keeper: failed");
-	expect(existsSync(marker)).toBe(false);
 });
 
 for (
@@ -122,7 +101,6 @@ for (
 		["HUB_NOW", ""],
 		["HUB_CHECK_MS", "1"],
 		["HUB_LOGON_AT", "1"],
-		["HUB_ANSWER_MS", "1"],
 		["HUB_LIMIT_MS", "1"],
 		["HUB_CHECK_LIMIT_MS", "1"],
 	] as const
@@ -147,6 +125,8 @@ for (
 		["{\"crashes\":5}", "its state's crashes could not be read, dropped"],
 		["{\"hub\":{\"pid\":\"1; exit\",\"at\":0}}", "its state's hub could not be read, dropped"],
 		["{\"faults\":{\"a\":1}}", "its state's faults could not be read, dropped"],
+		["{\"seen\":\"000000000000\"}", "its state's seen could not be read, dropped"],
+		["{\"unheardOf\":7}", "its state's unheardOf could not be read, dropped"],
 		// A signal to 0, or below it, would reach a whole group of processes.
 		["{\"hub\":{\"pid\":0,\"at\":0}}", "its state's hub could not be read, dropped"],
 		["{\"hub\":{\"pid\":-1,\"at\":0}}", "its state's hub could not be read, dropped"],
@@ -269,7 +249,7 @@ test("a check of a healthy Hub starts no PowerShell", async () => {
 	expect(log()).not.toContain("failed");
 });
 
-test("a keeper that hangs ends itself with 1, so that the launcher can run another", async () => {
+test("a keeper that hangs ends itself with 1", async () => {
 	const { env, run } = keeperRig();
 	env.HUB_LIMIT_MS = "800";
 	// It is busy for some seconds, and hears nothing meanwhile.
@@ -308,17 +288,6 @@ test("a state that cannot be written is told once, at the second check, and agai
 	expect(notices()).toHaveLength(2);
 });
 
-test("a keeper.txt that cannot be written does not cost the check", async () => {
-	const { run, hub, home, log } = keeperRig();
-	mkdirSync(join(home, ".rigor", "hub", "keeper.txt.tmp"), { recursive: true });
-
-	await run(T);
-	expect((await hub()).name).toBe("web-data-hub");
-	await run(T + MINUTE);
-
-	expect(log().match(/keeper\.txt cannot be written/g)).toHaveLength(1);
-});
-
 /** As when netstat cannot be run or takes too long. */
 const noNetstat = `
 	const spawnSync = Bun.spawnSync;
@@ -344,7 +313,7 @@ test("a check that keeps failing is told once, when 30 seconds have passed since
 	const fail = (at: number) => expect(run(at, noNetstat)).rejects.toThrow("exit code 1:");
 
 	await fail(T + MINUTE);
-	await fail(T + MINUTE + 10_000); // as the keeper that stands in, seconds later
+	await fail(T + MINUTE + 10_000); // the task started by hand, seconds later
 	expect(notices()).toEqual([]);
 	await fail(T + 2 * MINUTE);
 	await fail(T + 3 * MINUTE);
@@ -443,7 +412,7 @@ test("a Hub started while the port cannot be read counts no end, and the next wa
 
 	await fail(T);
 	await hubEnded(rig);
-	await fail(T + 10_000); // as the keeper that stands in, seconds later
+	await fail(T + 10_000); // the task started by hand, seconds later
 	expect(log().match(/started the Hub/g)).toHaveLength(1);
 	await fail(T + MINUTE);
 	await hubEnded(rig);
@@ -512,7 +481,7 @@ test("the limits are 75 s for the look at the Hub and 195 s for the whole check"
 	expect(readFileSync(limits, "utf8").match(/\d+(?=\))/g)).toEqual(["75000", "195000"]);
 });
 
-test("a keeper that stands in seconds later does not make two of a passing hold on the state", async () => {
+test("a check seconds after another does not make two of a passing hold on the state", async () => {
 	const { run, hub, home, notices } = keeperRig();
 	await run(T);
 	await hub();

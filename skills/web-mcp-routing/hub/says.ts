@@ -1,7 +1,6 @@
-// What the Hub and its keeper say. A line of the Hub stands after the service's own text and starts with its code. The code
-// is the contract, which programs read: a sentence may be reworded. The keeper's are its notifications, which only people
-// read, so they have no code.
-import { config } from "./settings";
+// What the Hub and its keeper say. A line of the Hub stands after the service's own text and starts with its code. The
+// code is the contract, which programs read: a sentence may be reworded. The keeper's are its notifications, which only
+// people read, so they have no code.
 import type { Doubt, Kind, Shortage } from "./verdict";
 
 const reasons: Record<Doubt, string> = {
@@ -65,25 +64,6 @@ export const notices = {
 	portHeld: (port: number, program: string | undefined, pid: number) =>
 		`Port ${port} is held by another program: ${program ?? "one that cannot be named"} (process ${pid}). `
 		+ "The Hub cannot start until that program lets it go.",
-	updateUncopied: (version: string, logFile: string) =>
-		`The Hub's update ${version} cannot be copied, and is tried again at each check. See ${logFile}.`,
-	updateSilent: (version: string, logFile: string) =>
-		`The Hub's update ${version} did not answer within ${config.answerMs / 1000} seconds and is not used. `
-		+ `The last good version stays. See ${logFile}.`,
-	updateCrashed: (version: string, logFile: string, instead?: string) =>
-		`The Hub's update ${version} crashed three times before it had run for ten minutes and was undone. `
-		+ (instead
-			? `The copy of the last good version is damaged: version ${instead} runs.`
-			: "The last good version is back.")
-		+ ` See ${logFile}.`,
-	otherVersion: (damaged: string, instead: string, logFile: string) =>
-		`The copy of the Hub's version ${damaged} is damaged: version ${instead} runs instead. See ${logFile}.`,
-	keeperFailed: (version: string, logFile: string) =>
-		`The keeper in the Hub's update ${version} failed. The old keeper stays in charge. See ${logFile}.`,
-	keeperFellBack: (version: string, logFile: string) =>
-		`The keeper in the Hub's update ${version} no longer works. The one before it checks in its place. See ${logFile}.`,
-	keeperAllFailed: (logFile: string) =>
-		`Every saved copy of the Hub's keeper has failed. The installed one is doing the checks. See ${logFile}.`,
 	checkFails: (why: string, logFile: string) => `The check of the Hub keeps failing: ${why}. See ${logFile}.`,
 	unsaved: (logFile: string) =>
 		`The Hub's keeper cannot write its state, so a frozen Hub would not be replaced. See ${logFile}.`,

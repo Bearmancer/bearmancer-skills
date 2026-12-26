@@ -8,9 +8,6 @@ import { fromFileTime, holderOf, isRunning, processOf } from "../windows";
 import { HUB, sandbox, SHIPPED, throwawayHome } from "./harness";
 
 export const KEEPER = join(import.meta.dir, "..", "keeper.ts");
-/** How a keeper ends when it has done its check to the end, and when it has but could not show a notification. */
-const DONE = 10;
-export const UNTOLD = 11;
 const STAND_HUB = join(import.meta.dir, "stand-hub.ts");
 
 /** A port that nothing listens on, from below those that Windows gives out: one of its own would go to any program that
@@ -45,7 +42,7 @@ function startedMs(pid: number): number {
 const read = (path: string) => (existsSync(path) ? readFileSync(path, "utf8") : "");
 const logOf = (home: string) => read(join(home, ".rigor", "hub", "hub.log"));
 
-/** Stops every Hub that a keeper in this home has started, by its own log, and removes the folder. A Hub runs from a
+/** Stops every Hub that a keeper in this home has started, by its own log, and removes the folder. A Hub works in a
  *  folder in it, which Windows lets go only a moment after the process has ended. */
 export async function stopStarted(home: string) {
 	for (const [, at, pid] of logOf(home).matchAll(/^(\S+) keeper: started the Hub, process (\d+)/gm)) {
@@ -122,7 +119,7 @@ export function keeperRig(extra: Record<string, string> = {}) {
 			stderr: "pipe",
 		});
 		const code = await proc.exited;
-		if (code !== DONE) throw new Error(`exit code ${code}: ${await new Response(proc.stderr).text()}`);
+		if (code) throw new Error(`exit code ${code}: ${await new Response(proc.stderr).text()}`);
 	}
 
 	return {
@@ -163,7 +160,7 @@ export const listening = (port: number) =>
 export function withRealHub(url = "http://127.0.0.1:9", extra: Record<string, string> = {}) {
 	const rig = keeperRig({ HUB_SCRIPT: HUB, ...extra });
 	const tavily = JSON.parse(readFileSync(SHIPPED, "utf8")).tavily;
-	const balance = tavily.balance.map((b: object) => ({ ...b, url: `${url}/usage/tavily` }));
+	const balance = tavily.balance.map((b: object, i: number) => ({ ...b, url: `${url}/usage/tavily/${i}` }));
 	rig.env.HUB_SETTINGS = join(rig.home, "services.json");
 	writeFileSync(rig.env.HUB_SETTINGS, JSON.stringify({ tavily: { ...tavily, url: `${url}/mcp/tavily`, balance } }));
 	return { ...rig, keysFile: join(rig.home, ".secrets", "tavily.env") };
@@ -183,9 +180,6 @@ export function setState(home: string, change: (state: any) => void) {
 
 /** As a keeper stopped before it had noted the Hub's start time leaves its state. */
 export const forgetStartTime = (home: string) => setState(home, (state) => delete state.hub.started);
-
-/** A Hub that answers on trial, on a spare port, and ends as soon as it is started for real. */
-export const crashing = (text: string) => `if (!process.env.HUB_TRIAL) process.exit(1);\n${text}`;
 
 /** Waits until the Hub that the keeper started last has ended. */
 export async function hubEnded({ log }: { log: () => string }) {
@@ -212,59 +206,49 @@ export const refusing = (pid: number, closed = false) => `
 
 const SOURCE = join(import.meta.dir, "..");
 
-/** A keeper over an installed folder of its own, a copy of the real Hub's files that a test can change as an update
- *  would, run as the scheduled task runs it: by the launcher. Its one service stands at `url`, never at the real one. */
-export function updateRig({ url, ...extra }: Record<string, string> = {}) {
-	// A version on trial is a real Hub that has just started: it gets longer to answer than a stand-in.
-	const rig = withRealHub(url, { HUB_CHECK_MS: "3000", ...extra });
+/** A keeper in an installed folder of its own, a copy of the real Hub's files that a test can change as an update would,
+ *  run as the scheduled task runs it: by the launcher. Its one service stands at `url`, never at the real one. */
+export function updateRig(url?: string) {
+	// The real Hub has much to load as it starts, so it gets longer to answer than a stand-in.
+	const rig = withRealHub(url, { HUB_CHECK_MS: "3000" });
 	delete rig.env.HUB_SCRIPT;
 	const installed = join(rig.home, "installed");
-	mkdirSync(installed);
-	for (const name of filesOf(SOURCE)) copyFileSync(join(SOURCE, name), join(installed, name));
+	const install = () => {
+		mkdirSync(installed, { recursive: true });
+		for (const name of filesOf(SOURCE)) copyFileSync(join(SOURCE, name), join(installed, name));
+	};
+	install();
 	// Without a keys file every test would also be told of the fault.
 	writeFileSync(rig.keysFile, "L1=tvly-made-up-update\n");
-	const folder = join(rig.home, ".rigor", "hub");
 
-	const exit = async (command: string[], minute: number, code = 0) => {
+	const exit = (command: string[], minute: number) => {
 		const env = { ...rig.env, HUB_NOW: String(T + minute * MINUTE) };
-		expect(await Bun.spawn(command, { env, stdout: "ignore", stderr: "ignore" }).exited).toBe(code);
+		return Bun.spawn(command, { env, stdout: "ignore", stderr: "ignore" }).exited;
 	};
-	/** Put the launcher where task.ps1 puts it. */
-	const launcher = () => {
-		mkdirSync(folder, { recursive: true });
-		copyFileSync(join(installed, "launch.js"), join(folder, "launch.js"));
-	};
-	/** The keeper's check at this minute of its clock. */
-	const tick = (minute: number) => {
+	/** The exit code of the check that the scheduled task makes at this minute of the keeper's clock. */
+	const launch = (minute: number) => {
 		const wscript = `${rig.env.SystemRoot}\\System32\\wscript.exe`;
-		const launcher = join(folder, "launch.js");
-		return exit([wscript, "//B", "//Nologo", "//E:JScript", launcher, process.execPath, installed], minute);
+		const launcher = join(installed, "launch.js");
+		return exit([wscript, "//B", "//Nologo", "//E:JScript", launcher, process.execPath], minute);
 	};
+	const tick = async (minute: number) => expect(await launch(minute)).toBe(0);
 
 	return {
 		...rig,
 		installed,
+		install,
+		launch,
+		/** A check that goes well. */
 		tick,
-		launcher,
-		/** One check by the installed keeper itself, with code that runs before it loads. */
+		/** The same check, with code that runs before the keeper loads. */
 		async checkBy(minute: number, preload: string) {
 			const script = join(rig.home, "preload.ts");
 			writeFileSync(script, preload);
-			await exit([process.execPath, "--preload", script, join(installed, "keeper.ts"), installed], minute, DONE);
+			expect(await exit([process.execPath, "--preload", script, join(installed, "keeper.ts")], minute)).toBe(0);
 		},
-		/** Leave the installed files as an update that has answered on trial and waits for its swap. */
-		stage() {
-			const version = versionOf(installed);
-			const copy = join(folder, "copies", version);
-			mkdirSync(copy);
-			for (const name of filesOf(installed)) copyFileSync(join(installed, name), join(copy, name));
-			setState(rig.home, (state) => (state.ready = version));
-			return version;
-		},
-		/** A first check of the installed keeper, which leaves a Hub that answers. */
-		async install() {
-			launcher();
-			await exit([process.execPath, join(installed, "keeper.ts")], 0, DONE);
+		/** A first check, which leaves a Hub that answers. */
+		async start() {
+			await tick(0);
 			return rig.hub();
 		},
 		/** Change one installed file, and return the version the folder then has. */
@@ -272,19 +256,11 @@ export function updateRig({ url, ...extra }: Record<string, string> = {}) {
 			writeFileSync(join(installed, name), to(read(join(installed, name))));
 			return versionOf(installed);
 		},
-		/** The versions whose keeper is in charge, and the one before it. */
-		inCharge: () => read(join(folder, "keeper.txt")).split("\n").filter(Boolean),
-		/** Put an empty keeper in charge, with the keeper of this version before it. */
-		breakKeeperInCharge(before: string) {
-			const copy = join(folder, "copies", "eeeeeeeeeeee");
-			mkdirSync(copy);
-			writeFileSync(join(copy, "keeper.ts"), "");
-			writeFileSync(join(folder, "keeper.txt"), `eeeeeeeeeeee\n${before}\n`);
-		},
-		/** Ends the Hub that answers, as a crash would. */
+		/** The process of the Hub that answers. */
+		pid: () => holderOf(rig.port),
+		/** Ends it, as a crash would. */
 		async crash() {
-			const pid = holderOf(rig.port)!;
-			process.kill(pid);
+			process.kill(holderOf(rig.port)!);
 			await rig.gone();
 		},
 	};

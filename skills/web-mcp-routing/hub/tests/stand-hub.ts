@@ -24,7 +24,8 @@ Bun.serve({
 		if (mode() === "slow") await Bun.sleep(2000);
 		// `requests` shows what the keeper set in its environment.
 		const requests = process.env.BUN_CONFIG_MAX_HTTP_REQUESTS;
-		return Response.json({ name: "web-data-hub", version: "stand-in", faults: [], pid: process.pid, requests });
+		const version = process.env.HUB_VERSION ?? "stand-in";
+		return Response.json({ name: "web-data-hub", version, calls: 0, faults: [], pid: process.pid, requests });
 	},
 });
 

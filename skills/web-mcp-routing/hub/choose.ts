@@ -101,7 +101,7 @@ export async function pick(service: Service, keys: Key[], tried: Set<string>, mo
 
 /** A key to list tools with: one whose balance read has just been accepted, since some services answer an invalid key
  *  with a short list. Without a balance to read, any key not marked invalid. Listing moves no work. */
-export async function pickForListing(service: Service, keys: Key[], tried: Set<string>): Promise<Key | undefined> {
+async function pickForListing(service: Service, keys: Key[], tried: Set<string>): Promise<Key | undefined> {
 	await refresh(service, keys, tried);
 	const spent = keys.filter((key) => markOf(key)?.kind === "exhausted");
 	const [first, ...rest] = [...usable(service, keys), ...spent].filter((key) => !tried.has(key.id));

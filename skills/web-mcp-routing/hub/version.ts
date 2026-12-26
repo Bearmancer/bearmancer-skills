@@ -1,6 +1,6 @@
 // The version of a folder of the Hub: a hash of the names and contents of its files, its keeper's included. A folder in
-// it, such as the tests, is left out. The Hub says it of the folder it runs from, and the keeper reads it of the
-// installed files and of each copy it makes of them.
+// it, such as the tests, is left out. The Hub says which one it was started from, and the keeper compares that with the
+// installed files.
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 
