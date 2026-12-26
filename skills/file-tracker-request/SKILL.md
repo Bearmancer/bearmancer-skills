@@ -10,6 +10,8 @@ Two Gazelle trackers, one form skeleton, different details:
 - **RED** = `redacted.sh` → `references/redacted.md`
 - **OPS** = `orpheus.network` → `references/orpheus.md`
 
+`<skill dir>` is the folder that holds this file.
+
 Read the matching reference before touching the page; it beats memory for value maps
 and JS quirks. Browser fill mechanics (both sites): `references/browser-fill.md`.
 Any other tracker: say these notes do not cover it.
@@ -117,7 +119,7 @@ opus typos and add any composer the correction introduces to the artist rows.
    cross-check; build description (overview + full work list + source links +
    barcode). The catalogue number is part of the payload, not an optional extra —
    settle it before filling anything.
-4. Build the payloads with `scripts/build_payload.py <spec.json> <out_dir>` — one spec
+4. Build the payloads with `uv run "<skill dir>/scripts/build_payload.py" <spec.json> <out_dir>` — one spec
    (or a list, for a batch) in, lint-clean RED and OPS payloads out. It holds every
    site code, role, bounty tier, tag rule and the closing block, and exits 2 listing
    every problem (numeric or non-Latin artist names, conductor-as-composer, missing

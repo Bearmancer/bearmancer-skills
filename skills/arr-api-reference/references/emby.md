@@ -18,4 +18,4 @@ Sonarr and Radarr each have a connection of the implementation `MediaBrowser`, n
 
 ## When it answers 500
 
-Read the log before you try something else: the .NET stack names the call that failed. `uv run scripts/emby_log.py --grep <word>` prints it. For another PC, copy that one file there and run it there ([remote.md](remote.md)).
+Read the log before you try something else: the .NET stack names the call that failed. `uv run "<skill dir>/scripts/emby_log.py" --grep <word>` prints it. For another PC, copy that one file there and run it there ([remote.md](remote.md)).

@@ -4,7 +4,7 @@ Read at procedure step 3, when building the description.
 
 ## Contents block
 
-`scripts/format_contents.py --extract extract.json
+`uv run "<skill dir>/scripts/format_contents.py" --extract extract.json
 [--performers performers.json] [--out contents.txt]` renders the block from the
 extraction JSON (read at procedure step 3 in `../SKILL.md`). Shape: a `Contents:` header, then one block per disc — `Disc N` on its
 own line, then one line per work `Composer — Work [Soloists, Orchestra]` (em dash U+2014;

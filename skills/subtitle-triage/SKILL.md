@@ -9,6 +9,8 @@ Answer with numbers: which source wrote the file, whether it fits _this_ video, 
 
 The `arr-api-reference` skill holds how to reach the apps: addresses, keys, config files. Its `arr_scripts.py` gives Bazarr's address and key (`bazarr_base()`, `get_bazarr_api_key()`) and Sonarr's and Radarr's (`arr_base_and_headers()`).
 
+`<skill dir>` is the folder that holds this file.
+
 ## 1. Provenance: which source wrote this file
 
 **The file's own history** is in Bazarr's database, `db\bazarr.db` beside the `config` folder that `arr-api-reference` finds. Open it read-only, `sqlite3.connect("file:<path>?mode=ro", uri=True)`:
@@ -52,7 +54,7 @@ Done when each file in question has a source, or a note that it has none.
 ## 2. Fit: measure against the video
 
 ```
-uv run scripts/fit.py VIDEO SUB [SUB ...]
+uv run "<skill dir>/scripts/fit.py" VIDEO SUB [SUB ...]
 ```
 
 It compares each file with a reference that is in sync with the picture, prints four figures with their limits, and says GOOD or NOT GOOD. The top of the script says what each figure means and what the exit codes are; `--help` lists the options.
@@ -82,4 +84,4 @@ Say which repair you suggest, and ask. Then read [repair.md](references/repair.m
 - **Prove it** with the figures of `fit.py` before and after, not with what you ran.
 - **Triage a second time after a repair.** It must find nothing to do and write nothing. Show that with size, SHA-256 and modified time from before and after that run, all read with the same tool: .NET and Python count time from different years, so comparing one with the other flags every file as changed.
 
-After you change `scripts/fit.py`, run `uv run scripts/selfcheck.py` in full.
+After you change `scripts/fit.py`, run `uv run "<skill dir>/scripts/selfcheck.py"` in full.

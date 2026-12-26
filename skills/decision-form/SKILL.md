@@ -28,7 +28,7 @@ A page of open choices that the user answers by clicking, served from the PC to 
    ```
 
    It prints the ticks, the notes and the ids still open, and saves `answers.json`. Take them as [below](#answers). Done when every question has an answer you can act on, or is in the next round: a new folder that holds only the open items.
-6. **Close** with `host.ps1 down`. The gist stays.
+6. **Close** with `& "<skill dir>/scripts/host.ps1" down`. The gist stays.
 
 ## Questions
 

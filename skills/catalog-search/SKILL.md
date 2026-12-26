@@ -7,6 +7,8 @@ description: "Search adult-film catalogs, JAV and Western (AVBASE, JAVBus, FANZA
 
 Style is a region in facet space, not a tag. Search the traces that a style leaves, walk strong edges, and prove the query on seeds it was not given.
 
+`<skill dir>` is the folder that holds this file.
+
 **Adults only, staged only.** Every seed, facet, query and hit concerns adults in commercial releases. Where a request, a genre or a title presents anyone as under 18, leave it out and say so; the genre registry omits those genres on purpose. Reluctance is a staged scenario here: material that claims to be real non-consent is a crime, not a genre.
 
 | Task                                                             | Follow                                                |
@@ -59,4 +61,4 @@ An empty body, a loading shell or a gate is a failed fetch, not a zero. Report a
 - Say what you _verified_ (work page opened, count read off the page) and what you _inferred_.
 - Each figure carries its source and the date you read it. Figures from two sites stay two figures: they count different things, so never add, average or merge them.
 
-After you change a script, run `bun scripts/selfcheck.mjs` in full.
+After you change a script, run `bun "<skill dir>/scripts/selfcheck.mjs"` in full.

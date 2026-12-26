@@ -79,9 +79,9 @@ A fixed delay is correct only when the behaviour under test **is** timing (debou
 When a file, directory or state appears during a test run and you do not know which test creates it, run the tests one at a time with [find-polluter.sh](../scripts/find-polluter.sh) and stop at the first that creates it (Git Bash on Windows):
 
 ```bash
-bash <skill>/scripts/find-polluter.sh <path-that-appears> <search-dir> '<file-glob>' <test-command...>
+bash "<skill dir>/scripts/find-polluter.sh" <path-that-appears> <search-dir> '<file-glob>' <test-command...>
 # example
-bash <skill>/scripts/find-polluter.sh .git src '*.test.ts' bun test --
+bash "<skill dir>/scripts/find-polluter.sh" .git src '*.test.ts' bun test --
 ```
 
 The script lists test files with `fd`, appends each file to the test command and runs it, and reports the first file after which the path exists (exit 1). `fd` skips git-ignored files, so tests under an ignored directory are not run.
