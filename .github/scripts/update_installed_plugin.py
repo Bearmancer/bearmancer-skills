@@ -1,6 +1,6 @@
 """Install the plugin as it was before the last commit, update it to that commit, and check what the apps then hold.
 
-Usage: uv run .github/scripts/update_installed_plugin.py <folder to make> [repository root]
+Usage: uv run .github/scripts/update_installed_plugin.py <folder to make>
 
 Claude Code and OpenCode get the README's own names for the plugin. A git setting answers their clones from a bare copy
 of the repository, whose main branch moves from the commit's first parent to the commit. For a pull request's merge
@@ -13,42 +13,44 @@ new folder that holds the commit's files. It prints Claude Code's folder, and se
 import json
 import os
 import re
-import shutil
 import subprocess
 import sys
 import tempfile
 import time
-from collections.abc import Callable
 from pathlib import Path
 
 REPO = "Bearmancer/skills"
 CLAUDE_PLUGIN = "bearmancer@bearmancer"
 LOAD_SECONDS = 60
 
-Run = Callable[..., str]
 
-
-def claude_skills(inventory: str) -> set[str]:
-	"""The skills in the output of `claude plugin details`."""
+# The skills in the output of `claude plugin details`.
+def claude_skills(inventory):
 	return set(re.findall(r"[^\s,]+", re.search(r"^ *Skills \(\d+\)(.*)$", inventory, re.MULTILINE)[1]))
 
 
-def wrong_skills(listed: set[str], expected: set[str]) -> str:
+def wrong_skills(listed, expected):
 	missing, extra = ", ".join(sorted(expected - listed)), ", ".join(sorted(listed - expected))
 	return "; ".join([f"does not list {missing}"] * bool(missing) + [f"still lists {extra}"] * bool(extra))
 
 
-def delete_old(old: Path, new: Path, work: Path) -> None:
-	"""Delete the folder an update left behind. The app names it, so it must be one this run made."""
+# Deletes the folder an update left behind. The app names it, so it must be one this run made.
+def delete_old(old, new, work):
 	if old.resolve() == new.resolve():
 		sys.exit(f"the update stayed in {old}")
 	if work.resolve() not in old.resolve().parents:
 		sys.exit(f"not deleted, because it is outside {work}: {old}")
-	shutil.rmtree(old)
+	for folder, folders, files in old.walk(top_down=False):
+		for name in files:
+			(folder / name).unlink()
+		for name in folders:
+			path = folder / name
+			path.unlink() if path.is_symlink() else path.rmdir()
+	old.rmdir()
 
 
-def runner(work: Path, mirror: Path) -> Run:
-	"""Runs a command with every setting and cache of both apps in the work folder, and returns its output."""
+# Runs a command with every setting and cache of both apps in the work folder, and returns its output.
+def runner(work, mirror):
 	home = work / "home"
 	home.mkdir()
 	env = os.environ | {
@@ -61,7 +63,7 @@ def runner(work: Path, mirror: Path) -> Run:
 		"GIT_CONFIG_VALUE_0": f"https://github.com/{REPO}.git",
 	}
 
-	def run(*command: str) -> str:
+	def run(*command):
 		# Through a file, because the server that OpenCode leaves running could hold a pipe open.
 		with tempfile.TemporaryFile() as file:
 			code = subprocess.run(
@@ -79,18 +81,18 @@ def runner(work: Path, mirror: Path) -> Run:
 class Claude:
 	name = "Claude Code"
 
-	def __init__(self, run: Run) -> None:
+	def __init__(self, run):
 		self.run = run
 
-	def install(self) -> None:
+	def install(self):
 		self.run("claude", "plugin", "marketplace", "add", REPO)
 		self.run("claude", "plugin", "install", CLAUDE_PLUGIN)
 
-	def update(self) -> None:
+	def update(self):
 		self.run("claude", "plugin", "marketplace", "update", CLAUDE_PLUGIN.split("@")[1])
 		self.run("claude", "plugin", "update", CLAUDE_PLUGIN)
 
-	def installed(self) -> tuple[Path, set[str]]:
+	def installed(self):
 		[plugin] = json.loads(self.run("claude", "plugin", "list", "--json"))
 		return Path(plugin["installPath"]), claude_skills(self.run("claude", "plugin", "details", CLAUDE_PLUGIN))
 
@@ -98,18 +100,18 @@ class Claude:
 class OpenCode:
 	name = "OpenCode"
 
-	def __init__(self, run: Run) -> None:
+	def __init__(self, run):
 		self.run = run
 
-	def install(self) -> None:
+	def install(self):
 		self.run("opencode", "plugin", "add", f"github:{REPO}#main")
 
-	def update(self) -> None:
+	def update(self):
 		self.run("opencode", "plugin", "update")
 		self.stop()
 
-	def installed(self) -> tuple[Path, set[str]]:
-		"""Starts the server if it is stopped. It answers before it has loaded the plugins, so this asks again."""
+	# Starts the server if it is stopped. It answers before it has loaded the plugins, so this asks again.
+	def installed(self):
 		deadline = time.monotonic() + LOAD_SECONDS
 		while time.monotonic() < deadline:
 			listed = json.loads(self.run("opencode", "api", "GET", "/api/skill"))["data"]
@@ -120,18 +122,18 @@ class OpenCode:
 			time.sleep(0.5)
 		sys.exit(f"OpenCode lists no skill of the plugin after {LOAD_SECONDS} seconds")
 
-	def stop(self) -> None:
+	def stop(self):
 		self.run("opencode", "service", "stop")
 
 
-def main() -> None:
+def main():
 	work = Path(sys.argv[1]).resolve()
-	root = Path(sys.argv[2] if len(sys.argv) > 2 else Path(__file__).parents[2]).resolve()
+	root = Path(__file__).resolve().parents[2]
 	work.mkdir(parents=True)
 	mirror = work / "skills.git"
 	run = runner(work, mirror)
 
-	def git(*args: str) -> str:
+	def git(*args):
 		return run("git", f"--git-dir={mirror}", *args)
 
 	run("git", "clone", "--quiet", "--bare", str(root), str(mirror))
