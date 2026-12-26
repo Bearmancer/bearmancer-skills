@@ -80,7 +80,7 @@ The Hub (`hub/`) is one background program that holds the keys of the six server
 
 While the Hub is down, all six services are down for every app that points at it. A call cut off because the Hub ended may already have run: repeat it only if that is safe.
 
-An installed change to the Hub takes effect by itself, and is undone if it fails. A change to `launch.js` or `task.ps1` counts only after `task.ps1` is run again, because the task was made from them then. The task follows the folder it was registered from, so where an install gives each version a folder of its own, as a Claude plugin does, run `task.ps1` again after each update.
+An installed change to the Hub takes effect by itself, and is undone if it fails. A change to `launch.js` or `task.ps1` counts only after `task.ps1` is run again, because the task was made from them then. The task follows the folder it was registered from.
 
 ## Delegating to a search agent
 

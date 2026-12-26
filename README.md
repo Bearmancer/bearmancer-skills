@@ -22,13 +22,15 @@ To get new versions, open `/plugin`, select **Marketplaces**, then **bearmancer*
 
 Type `/bearmancer:` and a skill's name to run it yourself.
 
-## Run from OpenCode
+## Run from a fixed clone
 
-OpenCode reads the skills from a clone that stays in one place. Clone it once, then add the folder to the `skills` list in `opencode.jsonc`.
+OpenCode, the Hub and key rotation need the skills in a folder that stays in one place, which the plugin's install folder does not. Clone the repo once:
 
 ```powershell
 git clone https://github.com/Bearmancer/skills "$HOME\.bearmancer-skills"
 ```
+
+For OpenCode 2, add the folder to the `skills` list in `opencode.jsonc`:
 
 ```jsonc
 "skills": ["~/.bearmancer-skills/skills"]

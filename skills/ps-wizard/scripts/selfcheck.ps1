@@ -145,7 +145,7 @@ try {
 	}
 	Assert-Case 'an install inside a project, or another program''s /i, needs no registration' { 'installs-registered' -notin (Test-Verifier $skeleton.Replace($last, "$last`nInvoke-NativeProcess `$npm -ArgumentList 'install'`nInvoke-NativeProcess `$uv -ArgumentList 'pip', 'install', 'x'`nInvoke-NativeProcess `$xcopy -ArgumentList 'C:\a', 'C:\b', '/i'")) }
 	$fake = Join-Path $work 'home'
-	$copies = '.claude\plugins\cache\bearmancer\bearmancer\9.9.9\skills', '.agents\skills' | ForEach-Object {
+	$copies = '.claude\plugins\cache\bearmancer\bearmancer\9.9.9\skills', '.bearmancer-skills\skills', '.agents\skills' | ForEach-Object {
 		[void](New-Item -ItemType Directory -Path "$fake\$_\ps-wizard" -Force)
 		Copy-Item -LiteralPath $module -Destination "$fake\$_\ps-wizard" -PassThru
 	}

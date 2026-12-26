@@ -25,7 +25,7 @@ Keep this shape and fill in the steps, in dependency order:
 #Requires -Version 7.0
 #Requires -RunAsAdministrator
 $ErrorActionPreference = 'Stop'
-Import-Module (Get-Item (@('.agents\skills', '.claude\skills', '.claude\plugins\synced\*\bearmancer\skills', '.claude\plugins\cache\bearmancer\bearmancer\*\skills') | ForEach-Object { "$HOME\$_\ps-wizard\PsWizard.psm1" }) -ErrorAction Ignore | Sort-Object LastWriteTime | Select-Object -Last 1).FullName -Force
+Import-Module (Get-Item (@('.agents\skills', '.bearmancer-skills\skills', '.claude\skills', '.claude\plugins\synced\*\bearmancer\skills', '.claude\plugins\cache\bearmancer\bearmancer\*\skills') | ForEach-Object { "$HOME\$_\ps-wizard\PsWizard.psm1" }) -ErrorAction Ignore | Sort-Object LastWriteTime | Select-Object -Last 1).FullName -Force
 
 $code = 1
 try {

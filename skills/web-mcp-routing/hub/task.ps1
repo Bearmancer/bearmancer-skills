@@ -1,6 +1,6 @@
 # Registers the one scheduled task that runs the keeper, at the owner's log on and every minute, starts it, or removes
-# it. Run it from the installed folder: the task runs from the Hub's own folder and follows what is installed here. It
-# runs no keeper itself, so that a terminal run as administrator starts no Hub that a plain keeper could not stop.
+# it. Run it from a folder that stays in one place: the task runs from the Hub's own folder and follows what is installed
+# there. It runs no keeper itself, so that a terminal run as administrator starts no Hub that a plain keeper could not stop.
 param([string]$Name = 'WebDataHub', [switch]$Remove)
 $ErrorActionPreference = 'Stop'
 

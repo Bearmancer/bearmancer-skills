@@ -1,6 +1,6 @@
 ---
 name: catalog-search
-description: "Search adult-film catalogs, JAV and Western: find works, series or studios by style, trope or tag mix; trace a code to maker, label and series; card a performer or split a filmography; filter a roster by cup or implants; rank 1970s titles."
+description: "Search adult-film catalogs (JAV, Western, FANZA, IAFD): find works or studios by style or tag mix, save a style card, trace a code, card a performer, check a roster's cup and implants, drop works by who is in them, rank 1970s titles."
 ---
 
 # Catalog search
