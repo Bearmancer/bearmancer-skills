@@ -17,6 +17,27 @@ if (files.FileExists(hold)) {
 	if (age >= 0 && age < HOLD_MS) WScript.Quit(0);
 }
 
+// How many checks in a row did not come to an end of their own, or "told". It is counted before the check runs, because
+// the task ends this launcher too when a keeper hangs. A keeper that ran ends with 0 or 2, and has told of its failure
+// itself. One that could not run, or did not end, can tell nothing, so it is told here: once, after two in a row, as one
+// may fall in the middle of an install.
+var APART_MS = 30 * 1000; // two starts closer than this are one check
+var ROW_MS = 7 * 60 * 1000; // one that hangs lasts until the task's time limit, and the next starts within a minute
+var count = "0";
+var since = ROW_MS;
+if (files.FileExists(failed)) {
+	var note = files.OpenTextFile(failed);
+	count = note.AtEndOfStream ? "0" : note.ReadAll();
+	note.Close();
+	since = new Date() - new Date(files.GetFile(failed).DateLastModified);
+}
+if (count === "2" && since >= 0 && since < ROW_MS) {
+	if (tell()) write(count = "told"); // the second one ran into the task's time limit, so nothing was told
+} else if (count !== "told") {
+	if (since < 0 || since >= ROW_MS) count = "0";
+	if (count === "0" || since >= APART_MS) write(count = String(Number(count) + 1));
+}
+
 var code;
 try {
 	code = shell.Run("\"" + WScript.Arguments(0) + "\" \"" + beside + "keeper.ts\"", 0, true);
@@ -24,28 +45,17 @@ try {
 	code = 1; // no bun.exe there
 }
 
-// A keeper that ran ends with 0 or 2, and has told of its failure itself. One that could not run, or that did not end in
-// time, can tell nothing, so it is told here: once, when two checks in a row have failed so, as one may fall in the middle
-// of an install. The first leaves an empty file, and the notification fills it.
-var APART_MS = 30 * 1000;
-var ROW_MS = 5 * 60 * 1000; // one that does not end costs up to four starts of the task
-var last = files.FileExists(failed) ? files.GetFile(failed) : null;
 if (code === 0 || code === 2) {
-	if (last) last.Delete();
-} else if (!last || last.Size === 0) {
-	var since = last ? new Date() - new Date(last.DateLastModified) : ROW_MS;
-	if (since < 0 || since >= ROW_MS) {
-		if (files.FolderExists(folder)) {
-			if (last) last.Delete();
-			files.CreateTextFile(failed).Close();
-		}
-	} else if (since >= APART_MS && tell()) {
-		var told = files.CreateTextFile(failed, true);
-		told.WriteLine("told");
-		told.Close();
-	}
-}
+	if (files.FileExists(failed)) files.DeleteFile(failed);
+} else if (count === "2" && tell()) write("told");
 WScript.Quit(code);
+
+function write(text) {
+	if (!files.FolderExists(folder)) return; // the Hub has never been started here
+	var file = files.CreateTextFile(failed, true);
+	file.Write(text);
+	file.Close();
+}
 
 /** Whether the notification was shown. */
 function tell() {

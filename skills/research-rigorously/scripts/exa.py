@@ -75,9 +75,12 @@ def call(op, method, path, body=None, headers=None):
 	except urllib.error.HTTPError as exc:
 		raise ExaError(op, exc.code, _error_message(_body(exc.read()))) from None
 	except (urllib.error.URLError, TimeoutError, OSError) as exc:
-		why = _one_line(str(getattr(exc, "reason", exc)))
+		reason = getattr(exc, "reason", exc)
+		why = _one_line(str(reason))
 		if not key and not hub.answers(hub.ADDRESS):
-			why = f"no Hub answers at {hub.ADDRESS} ({why}) and {KEY_ENV} is unset: run this through the mcp-key-rotation launcher"
+			# A refused connection sent nothing. A Hub that ended during the call leaves no word of whether Exa ran it.
+			ran = "" if isinstance(reason, ConnectionRefusedError) else ". The call may already have run: repeat it only if that is safe"
+			why = f"no Hub answers at {hub.ADDRESS} ({why}) and {KEY_ENV} is unset: run this through the mcp-key-rotation launcher{ran}"
 		raise ExaError(op, "-", why) from None
 
 

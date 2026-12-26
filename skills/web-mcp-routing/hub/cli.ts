@@ -13,7 +13,7 @@ const usage = `Usage: web-data-hub <command>
   stop    stop the Hub, cutting off the calls that run, and hold it off until the next start, for 90 minutes at most
   remove  remove the scheduled task; a running Hub is left alone`;
 
-/** launch.js runs no keeper while this file is there and not yet 90 minutes old. */
+/** launch.js runs no keeper while this file is there and younger than its HOLD_MS. */
 const hold = join(folder, "keeper.hold");
 
 function task(...args: string[]): number {
