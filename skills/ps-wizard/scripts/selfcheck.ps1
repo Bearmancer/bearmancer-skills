@@ -4,23 +4,21 @@
 .SYNOPSIS
     Checks the skeleton in SKILL.md, the module, the verifier and open-wizard.ps1. Exits 0 only when every check passes.
 .DESCRIPTION
-    With -Installed it checks the newest installed module, the one that wizards
-    import on this PC, in place of the module in this folder.
-
     Opens wizards from session 0, where a background agent host runs, and types
     into the visible one: a synthetic secret, never a real one. Needs a logged-on
     desktop. Leave the window that it opens alone.
 #>
 [Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSAvoidUsingWriteHost', '', Justification = 'Console check.')]
-param([switch]$Installed)
+param()
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 $pwsh = Join-Path $PSHOME 'pwsh.exe'
-$skeleton = [regex]::Match((Get-Content -LiteralPath (Join-Path (Split-Path $PSScriptRoot) 'SKILL.md') -Raw), '(?s)```powershell\r?\n(#Requires.*?)```').Groups[1].Value
+$skill = Split-Path $PSScriptRoot
+$guide = Get-Content -LiteralPath (Join-Path $skill 'SKILL.md') -Raw
+$skeleton = [regex]::Match($guide, '(?s)```powershell\r?\n(#Requires.*?)```').Groups[1].Value
 $import = [regex]::Match($skeleton, '(?m)^Import-Module .+$').Value.Trim()
-$module = $Installed ? (& $pwsh -NoProfile -Command "`$ErrorActionPreference = 'Stop'; $import; (Get-Module PsWizard).Path") : (Join-Path (Split-Path $PSScriptRoot) 'PsWizard.psm1')
-if (-not $module) { throw 'No installed ps-wizard module found.' }
-Write-Host "Module: $module"
+$copy = [regex]::Match($guide, '(?m)^cp .+$').Value.Trim()
+$module = Join-Path $skill 'PsWizard.psm1'
 $runs = Join-Path ([Environment]::GetFolderPath('Desktop')) 'ps-wizard'
 $tag = "selfcheck-$([guid]::NewGuid().ToString('N').Substring(0, 8))"
 $work = Join-Path ([IO.Path]::GetTempPath()) "$tag it's here"
@@ -38,12 +36,17 @@ function Get-Thrown([scriptblock]$Action) {
 	try { [void](& $Action); '' } catch { $_.Exception.Message }
 }
 
-function New-TestWizard([string]$Name, [string]$Start, [string]$Body, [string]$OnError = '') {
-	$file = Join-Path $work "$tag-$Name.ps1"
+# Runs the copy command that SKILL.md gives.
+function Copy-WizardModule([string]$From, [string]$To) {
+	& ([scriptblock]::Create($copy.Replace('<skill dir>', $From).Replace('<wizard folder>', $To)))
+}
+
+function New-TestWizard([string]$Name, [string]$Start, [string]$Body, [string]$OnError = '', [string]$Folder = $work) {
+	$file = Join-Path $Folder "$tag-$Name.ps1"
 	@"
 `$ErrorActionPreference = 'Stop'
-Import-Module '$($module.Replace("'", "''"))' -Force
-`$out = '$($file.Replace("'", "''")).txt'
+$import
+`$out = "`$PSCommandPath.txt"
 `$code = 1
 try {
 	Start-WizardRun -Title '$Name' $Start
@@ -111,8 +114,9 @@ exit 0
 
 try {
 	Write-Host '== Skeleton and verifier'
-	function Test-Verifier([string]$Text) {
-		$file = Join-Path $work 'verify.ps1'
+	Copy-WizardModule $skill $work
+	function Test-Verifier([string]$Text, [string]$Folder = $work) {
+		$file = Join-Path $Folder 'verify.ps1'
 		Set-Content -LiteralPath $file -Value $Text
 		$lines = & "$PSScriptRoot\verify-wizard.ps1" -Path $file
 		@($lines | Where-Object { $_ -match '^FAIL (.+?) ::' } | ForEach-Object { $Matches[1] })
@@ -140,18 +144,36 @@ try {
 			, @('path:required-exist', $last, "`$script:tool = 'C:\no such\a.exe'`nAssert-WizardPrerequisite -Path @(`$tool)`n$last")
 			, @('path:required-exist', $last, "[string]`$tool = 'C:\no such\a.exe'`nAssert-WizardPrerequisite -Path @(`$script:tool)`n$last")
 			, @('path:required-exist', 'Assert-WizardPrerequisite -Path @(', 'Assert-WizardPrerequisite -Path @(''C:\Program Files (x86)\no such'', ')
+			, @('module-import', $import, '')
+			, @('module-import', $import, 'Import-Module PsWizard -Force')
+			, @('module-import', $import, 'Import-Module "$HOME\ps-wizard\PsWizard.psm1" -Force')
+			, @('module-import', $import, 'Import-Module ''$PSScriptRoot\PsWizard.psm1'' -Force')
+			, @('module-import', $import, "$import`n`$other = `"`$HOME\PsWizard.psm1`"`nImport-Module `$other")
 		)) {
 		Assert-Case "the verifier fails $($case[0])" { $case[0] -in (Test-Verifier $skeleton.Replace($case[1], $case[2])) }
 	}
 	Assert-Case 'an install inside a project, or another program''s /i, needs no registration' { 'installs-registered' -notin (Test-Verifier $skeleton.Replace($last, "$last`nInvoke-NativeProcess `$npm -ArgumentList 'install'`nInvoke-NativeProcess `$uv -ArgumentList 'pip', 'install', 'x'`nInvoke-NativeProcess `$xcopy -ArgumentList 'C:\a', 'C:\b', '/i'")) }
-	$fake = Join-Path $work 'home'
-	$copies = '.claude\plugins\cache\bearmancer\bearmancer\9.9.9\skills', '.agents\skills' | ForEach-Object {
-		[void](New-Item -ItemType Directory -Path "$fake\$_\ps-wizard" -Force)
-		Copy-Item -LiteralPath $module -Destination "$fake\$_\ps-wizard" -PassThru
-	}
-	foreach ($new in $copies) {
-		$copies | ForEach-Object { $_.LastWriteTime = (Get-Date).AddDays($_ -eq $new ? 0 : -1) }
-		Assert-Case "the import line takes the newest module, in $($new.Directory.Parent.Parent.Name)" { (& $pwsh -NoProfile -Command "Set-Variable HOME '$($fake.Replace("'", "''"))' -Force; $import; (Get-Module PsWizard).Path") -eq $new.FullName }
+	$bare = (New-Item -ItemType Directory -Path "$work\bare").FullName
+	Assert-Case 'the verifier fails a wizard with no module beside it' { 'module-beside' -in (Test-Verifier $skeleton $bare) }
+	$text = Get-Content -LiteralPath $module -Raw
+	[IO.File]::WriteAllText((Join-Path $bare PsWizard.psm1), "$text# changed`n")
+	Assert-Case 'the verifier fails a wizard whose module is not the one of the skill' { 'module-beside' -in (Test-Verifier $skeleton $bare) }
+	[IO.File]::WriteAllText((Join-Path $bare PsWizard.psm1), ($text -replace '\r?\n', "`r`n"))
+	Assert-Case 'the verifier takes the skill''s module with other line endings, as a repo may check it out' { -not (Test-Verifier $skeleton $bare) }
+
+	Write-Host '== A wizard away from the skill'
+	function Get-Said([string]$File) { (Test-Path -LiteralPath "$File.txt") ? [string](Get-Content -LiteralPath "$File.txt" -Raw) : '' }
+	Assert-Case 'a wizard and its module run after a move, with the folder that the module came from gone' {
+		$gone, $made = 'gone', 'made' | ForEach-Object { (New-Item -ItemType Directory -Path (Join-Path $work $_)).FullName }
+		Copy-Item -LiteralPath $module -Destination $gone
+		Copy-WizardModule $gone $made
+		Remove-Item -LiteralPath $gone -Recurse
+		$wizard = New-TestWizard 'moved' '-Steps 1 -Unattended' 'Split-Path (Split-Path (Get-Module PsWizard).Path) -Leaf | Set-Content -LiteralPath $out; Test-WizardGoal ''ran'' { $true }' -Folder $made
+		$moved = Join-Path $work 'moved'
+		Move-Item -LiteralPath $made -Destination $moved
+		$wizard = Join-Path $moved (Split-Path $wizard -Leaf)
+		$screen = & $pwsh -NoProfile -ExecutionPolicy Bypass -File $wizard *>&1 | Out-String
+		$LASTEXITCODE -eq 0 -and (Get-Said $wizard).Trim() -eq 'moved' ? $true : $(throw "exit $LASTEXITCODE, module in '$(Get-Said $wizard)': $screen")
 	}
 
 	Write-Host '== Module'
@@ -326,7 +348,6 @@ Invoke-WizardStep 'Type'
 		early  = Wait-InSessionZero (Start-InSessionZero ($open -f $early.Replace("'", "''")))
 	}
 	foreach ($name in $beside.Keys) { $logs[$name] = Wait-InSessionZero $beside[$name] }
-	function Get-Said([string]$File) { (Test-Path -LiteralPath "$File.txt") ? [string](Get-Content -LiteralPath "$File.txt" -Raw) : '' }
 	Assert-Case 'a wizard that needs a person is refused there and ends by itself' { $logs.refused -match 'host session 0 exit 1' -and (Get-Said $refused) -match 'nobody can see' ? $true : $(throw "$($logs.refused) $(Get-Said $refused)") }
 	Assert-Case 'an unattended one runs there' { $logs.unattended -match 'host session 0 exit 0' -and (Get-Said $unattended) -match '^session 0' ? $true : $(throw "$($logs.unattended) $(Get-Said $unattended)") }
 	Assert-Case 'open-wizard.ps1 run by SYSTEM reaches the desktop as its user' { $logs.system -match 'finished, exit 0' -and (Get-Said $system) -match "^session [1-9]\d* as $([regex]::Escape([Environment]::UserName))" ? $true : $(throw "$($logs.system) $(Get-Said $system)") }

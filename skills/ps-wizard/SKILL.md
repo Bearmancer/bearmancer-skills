@@ -9,12 +9,14 @@ A **wizard** is one PowerShell 7 script for a procedure that needs admin rights 
 
 A wizard runs from start to finish and stops only for what a person alone can give: a secret, a typed value, a hands-on step, the go-ahead for something that cannot be undone. It has no pauses for pacing, and every other decision is settled with the owner before the run, with the question tool.
 
+`<skill dir>` is the folder that holds this file.
+
 ## Build one
 
 1. **Scope it.** Read what the machine already has: installed programs, registry, environment, configs, scheduled tasks, and any folder that a tool keeps private. Show the owner the stages in order, and for each value it captures, where it is stored and whether it is secret. Done when the owner has confirmed that list.
 2. **Map each step a person takes:** the exact page, the exact action, where the result goes. Take it from the vendor's docs or the live page, and ask when neither shows it. Done when no step rests on a guess.
-3. **Write it** from the [skeleton](#skeleton), with the [module's functions](#module) and the [rules](#rules-that-no-check-catches). Edit the existing wizard of a procedure instead of adding a second one. A repeatable setup lives in the repo it sets up, as `scripts\<name>-setup.ps1`; a one-off as `Desktop\ps-wizard\<name>\<name>.ps1`.
-4. **Check it.** Fix every FAIL of `pwsh -NoProfile -File scripts/verify-wizard.ps1 -Path <wizard>`. It only reads the text, so also run what you safely can in a shell of its own: a command that changes nothing on the real, full-sized input, one that writes on a copy. Done when each stage has run that way, or is on the list you give the owner of what has not. Then run `pwsh -NoProfile -File scripts/selfcheck.ps1 -Installed` from an elevated shell: it proves the module that the wizard will import on this PC, with a made-up secret typed into a real window.
+3. **Write it** from the [skeleton](#skeleton), with a [copy of the module](#the-modules-copy) beside it, the [module's functions](#module) and the [rules](#rules-that-no-check-catches). Edit the existing wizard of a procedure instead of adding a second one. A repeatable setup lives in the repo it sets up, as `scripts\<name>-setup.ps1`; a one-off as `Desktop\ps-wizard\<name>\<name>.ps1`.
+4. **Check it.** Fix every FAIL of `pwsh -NoProfile -File "<skill dir>/scripts/verify-wizard.ps1" -Path "<wizard>"`. It only reads, so also run what you safely can in a shell of its own: a command that changes nothing on the real, full-sized input, one that writes on a copy. Done when each stage has run that way, or is on the list you give the owner of what has not. Then run `pwsh -NoProfile -File "<skill dir>/scripts/selfcheck.ps1"` from an elevated shell: it proves the module on this PC, with a made-up secret typed into a real window.
 5. **[Open it](#open-it-and-read-the-result)** and read its log.
 
 ## Skeleton
@@ -25,7 +27,7 @@ Keep this shape and fill in the steps, in dependency order:
 #Requires -Version 7.0
 #Requires -RunAsAdministrator
 $ErrorActionPreference = 'Stop'
-Import-Module (Get-Item (@('.agents\skills', '.claude\skills', '.claude\plugins\synced\*\bearmancer\skills', '.claude\plugins\cache\bearmancer\bearmancer\*\skills') | ForEach-Object { "$HOME\$_\ps-wizard\PsWizard.psm1" }) -ErrorAction Ignore | Sort-Object LastWriteTime | Select-Object -Last 1).FullName -Force
+Import-Module "$PSScriptRoot\PsWizard.psm1" -Force
 
 $code = 1
 try {
@@ -43,17 +45,29 @@ finally { Stop-WizardRun }
 exit $code
 ```
 
-The import takes the newest installed module, because a saved wizard outlives the plugin version it was written with.
+## The module's copy
+
+The skeleton imports the module that lies beside the wizard, so the two run wherever their folder goes. Put the skill's copy there each time you make or edit a wizard:
+
+```powershell
+cp "<skill dir>/PsWizard.psm1" "<wizard folder>/PsWizard.psm1"
+```
+
+- A saved wizard keeps the module it was checked with, so a fix to the module reaches it only when it is edited.
+- A saved wizard that imports the module from any other place gets the copy beside it, and the skeleton's import line in place of its own.
+- Wizards in one folder share the module: after the copy, check each of them.
+- In a repo, commit the module with the wizard.
+- Another script of the wizard, such as a detached worker, lies in the same folder, has the same import line and is started with `-File`: `$PSScriptRoot` is empty in the text of `-Command` and `-EncodedCommand`.
 
 ## Module
 
 List what `PsWizard.psm1` offers, then read `Get-Help <function> -Full` for each one you use. Neither needs the module's code in your context.
 
 ```powershell
-pwsh -NoProfile -Command "Import-Module '<this folder>\PsWizard.psm1'; Get-Command -Module PsWizard | Get-Help | Format-Table Name, Synopsis -Wrap"
+pwsh -NoProfile -Command "Import-Module '<skill dir>/PsWizard.psm1'; Get-Command -Module PsWizard | Get-Help | Format-Table Name, Synopsis -Wrap"
 ```
 
-`Start-WizardRun` logs a full record of the environment. Any other script, such as a detached worker, gets the same lines from `Get-WizardEnvironmentRecord` for a log of its own.
+`Start-WizardRun` logs a full record of the environment. A detached worker gets the same lines from `Get-WizardEnvironmentRecord` for a log of its own.
 
 A long job, or one that nobody watches after the UAC prompt, starts with `Start-WizardRun -Unattended`: it holds no window open at the end, may run in session 0, and must ask nothing. It has to end by itself. Give every program it runs a `-TimeoutSeconds` that fits, and a job that can stall a limit on the time without progress: past it, stop the whole process tree and exit with 124.
 
@@ -95,7 +109,7 @@ When a command fails or misquotes, use the `shell-gotchas` skill.
 From an elevated shell:
 
 ```powershell
-pwsh -NoProfile -File scripts/open-wizard.ps1 <wizard>
+pwsh -NoProfile -File "<skill dir>/scripts/open-wizard.ps1" "<wizard>"
 ```
 
 It shows the window on the owner's desktop and exits 0 only once the window is visible there. A bare `Start-Process` opens it in the caller's session, and a background agent host runs in session 0, where nobody can see it. `Start-WizardRun` refuses session 0 for that reason, unless the run is `-Unattended`.
@@ -114,8 +128,8 @@ Each run has a folder of its own, `Desktop\ps-wizard\<name>\<time>\`, with `wiza
 
 ## Change this skill
 
-- Run `scripts/selfcheck.ps1` from an elevated shell on a logged-on desktop after any change to the skeleton, the module or a script.
+- Run `<skill dir>/scripts/selfcheck.ps1` from an elevated shell on a logged-on desktop after any change to the skeleton, the module or a script.
 - A new module function goes on the `Export-ModuleMember` list at the end of the file and has a `.SYNOPSIS`; one that is not listed is private, and nothing says so. A wizard has no comments, while the module keeps its help.
 - `Write-WizardLog` must never throw, because the failure handler reports through it.
 - No secret's value is ever logged or printed.
-- A new rule that a wizard's text can show goes into `scripts/verify-wizard.ps1` instead of this file, with a case in the selfcheck that fails on it.
+- A new rule that a wizard's text can show goes into `<skill dir>/scripts/verify-wizard.ps1` instead of this file, with a case in the selfcheck that fails on it.
