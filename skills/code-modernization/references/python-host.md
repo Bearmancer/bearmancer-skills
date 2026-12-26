@@ -1,6 +1,6 @@
 # How uv behaves on the host
 
-Look a value up before you act on it, because versions and paths move, and run the command that shows a fact before you change it here. Paths are for Windows.
+Look a value up before you act on it, because versions and paths move, and trust the command that shows a fact over what stands here. Paths are for Windows.
 
 | Question                       | Command                                                                       |
 | ------------------------------ | ----------------------------------------------------------------------------- |

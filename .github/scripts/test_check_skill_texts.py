@@ -9,7 +9,7 @@ from pathlib import Path
 CHECK = Path(__file__).with_name("check_skill_texts.py")
 
 
-def run(files: dict[str, str]) -> subprocess.CompletedProcess[str]:
+def run(files):
 	with tempfile.TemporaryDirectory() as folder:
 		for name, text in files.items():
 			path = Path(folder, name)
@@ -18,8 +18,8 @@ def run(files: dict[str, str]) -> subprocess.CompletedProcess[str]:
 		return subprocess.run([sys.executable, CHECK, folder], capture_output=True, text=True, encoding="utf-8", check=False)
 
 
-def lines_named(text: str) -> list[int]:
-	"""The lines of a SKILL.md that the check names, with the exit code checked against them."""
+# The lines of a SKILL.md that the check names, with the exit code checked against them.
+def lines_named(text):
 	result = run({"skills/a/SKILL.md": text})
 	lines = [int(line.split(":")[1]) for line in result.stdout.splitlines() if line.startswith("skills/a/SKILL.md:")]
 	assert result.returncode == bool(lines), result.stdout + result.stderr
@@ -27,12 +27,12 @@ def lines_named(text: str) -> list[int]:
 
 
 class SkillTexts(unittest.TestCase):
-	def test_a_runner_with_a_bare_script_path_fails(self) -> None:
+	def test_a_runner_with_a_bare_script_path_fails(self):
 		result = run({"skills/a/SKILL.md": "# A\n\nThen run `uv run scripts/x.py <file>` once.\n"})
 		self.assertEqual(result.returncode, 1, result.stderr)
 		self.assertEqual(result.stdout, "skills/a/SKILL.md:3: a command names scripts/ without <skill dir>: uv run scripts/x.py <file>\n")
 
-	def test_every_form_of_a_bare_script_command_fails(self) -> None:
+	def test_every_form_of_a_bare_script_command_fails(self):
 		for text, lines in {
 			"`uv run --no-project scripts/x.py`": [1],
 			'`uv run "scripts/x.py" a`': [1],
@@ -69,7 +69,7 @@ class SkillTexts(unittest.TestCase):
 			with self.subTest(text):
 				self.assertEqual(lines_named(text), lines)
 
-	def test_what_is_no_bare_script_command_passes(self) -> None:
+	def test_what_is_no_bare_script_command_passes(self):
 		for text in (
 			'`uv run "<skill dir>/scripts/x.py" <file>`',
 			"The script is `<skill dir>/scripts/x.py`.",
@@ -88,19 +88,19 @@ class SkillTexts(unittest.TestCase):
 			with self.subTest(text):
 				self.assertEqual(lines_named(text), [])
 
-	def test_a_path_to_an_install_folder_fails_anywhere_in_a_text(self) -> None:
+	def test_a_path_to_an_install_folder_fails_anywhere_in_a_text(self):
 		for folder in (".agents/skills", ".claude/skills", ".claude/plugins", ".bearmancer-skills", ".config/opencode/skill", ".config/opencode/skills", ".cache/opencode/packages", ".codex/skills"):
 			for path in (folder, folder.replace("/", "\\"), folder.replace("/", "\\\\")):
 				with self.subTest(path):
 					self.assertEqual(lines_named(f"# A\n\nIt is in ~/{path}/a.\n"), [3])
 		self.assertEqual(lines_named("Claude keeps `~/.claude.json`, and OpenCode `~/.config/opencode/opencode.jsonc`."), [])
 
-	def test_references_are_read_and_other_notes_are_not(self) -> None:
+	def test_references_are_read_and_other_notes_are_not(self):
 		bad = "`uv run scripts/x.py`\n"
 		result = run({"skills/a/SKILL.md": "", "skills/a/references/b/c.md": bad, "skills/github-create/repos/x.md": bad, "docs/x.md": bad})
 		self.assertEqual([line.split(": ")[0] for line in result.stdout.splitlines()], ["skills/a/references/b/c.md:1"])
 
-	def test_a_root_without_skills_fails(self) -> None:
+	def test_a_root_without_skills_fails(self):
 		self.assertNotEqual(run({"README.md": ""}).returncode, 0)
 
 

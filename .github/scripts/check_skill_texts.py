@@ -13,7 +13,6 @@ Reads each skill's SKILL.md and the Markdown files under its references folder. 
 
 import re
 import sys
-from collections.abc import Iterator
 from pathlib import Path
 
 RUNNERS = r"cmd|npx|tsx|uvx?|python3?|py|bunx?|node|deno|bash|sh|pwsh|powershell|Import-Module|source"
@@ -33,12 +32,12 @@ NEW_BLOCK = re.compile(r"\s*(?:$|[|#>]|[-*+]\s|\d+[.)]\s)")
 INLINE_CODE = re.compile(r"(?<!`)(`+)(?!`)(.+?)(?<!`)\1(?!`)", re.DOTALL)
 
 
-def code(text: str) -> Iterator[tuple[int, str, bool]]:
-	"""Each line of a fenced block and each inline code: its line number, its text, and whether it is fenced."""
+# Each line of a fenced block and each inline code: its line number, its text, and whether it is fenced.
+def code(text):
 	fence = ""
 	paragraph, start = "", 1
 
-	def inline() -> Iterator[tuple[int, str, bool]]:
+	def inline():
 		for match in INLINE_CODE.finditer(paragraph):
 			yield start + paragraph.count("\n", 0, match.start(2)), match[2], False
 
@@ -62,8 +61,8 @@ def code(text: str) -> Iterator[tuple[int, str, bool]]:
 	yield from inline()
 
 
-def bare_script(command: str, fenced: bool) -> int | None:
-	"""Where a command names a script without <skill dir>."""
+# Where the path ends that names a script without <skill dir>; nothing when there is none.
+def bare_script_end(command, fenced):
 	command = SETTLED.sub(lambda match: "_" * len(match[0]), command)
 	match = COMMAND.search(command.replace("\n", " "))
 	if not match:
@@ -73,11 +72,11 @@ def bare_script(command: str, fenced: bool) -> int | None:
 	return match and match.end()
 
 
-def findings(text: str) -> Iterator[tuple[int, str]]:
+def findings(text):
 	for start, command, fenced in code(text):
 		if match := UNQUOTED.search(command) or UNQUOTED_START.match(command):
 			yield start + command.count("\n", 0, match.end()), f"a command names <skill dir> without quotes: {' '.join(command.split())}"
-		end = bare_script(command, fenced)
+		end = bare_script_end(command, fenced)
 		if end is not None:
 			yield start + command.count("\n", 0, end), f"a command names scripts/ without <skill dir>: {' '.join(command.split())}"
 	for number, line in enumerate(text.splitlines(), 1):
@@ -85,7 +84,7 @@ def findings(text: str) -> Iterator[tuple[int, str]]:
 			yield number, f"a path to an install folder, {match[0]}"
 
 
-def main() -> int:
+def main():
 	root = Path(sys.argv[1] if len(sys.argv) > 1 else Path(__file__).parents[2])
 	texts = sorted([*root.glob("skills/*/SKILL.md"), *root.glob("skills/*/references/**/*.md")])
 	if not texts:

@@ -85,6 +85,9 @@ jobs:
                   enable-cache: false
             - name: Check the texts of all skills
               run: |
+                  uv python install 3.13
+                  UV_PYTHON=$(uv python find --managed-python 3.13)
+                  export UV_PYTHON
                   uv run .github/scripts/test_check_skill_texts.py
                   uv run .github/scripts/check_skill_texts.py
 
