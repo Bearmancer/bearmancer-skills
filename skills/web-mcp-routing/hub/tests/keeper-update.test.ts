@@ -157,8 +157,9 @@ test("while there is no Hub to start, the check fails, and the next one goes on"
 	await crash();
 	rmSync(join(installed, "hub.ts"));
 
-	expect(await launch(1)).toBe(1);
-	expect(log()).toContain(`failed: there is no Hub in ${installed}`);
+	expect(await launch(1)).toBe(2);
+	// Windows may give the folder's short name to the test and its long one to the keeper.
+	expect(log()).toMatch(/failed: there is no Hub in \S+installed/);
 	install();
 	await tick(2);
 

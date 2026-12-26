@@ -88,7 +88,7 @@ test("the launcher runs the keeper beside it, waits for it and passes its exit c
 	const other = Bun.serve({ hostname: "127.0.0.1", port, fetch: () => new Response("other") });
 	onTestFinished(() => other.stop(true));
 	env.HUB_NOTIFY_FILE = join(home, ".secrets"); // a folder
-	expect(await launch(1)).toBe(1);
+	expect(await launch(1)).toBe(2);
 	expect(log()).toContain("keeper: failed");
 });
 
@@ -258,7 +258,7 @@ test("a keeper that hangs ends itself with 1", async () => {
 		return Promise.reject(new Error("no answer"));
 	};`;
 
-	await expect(run(T, busy)).rejects.toThrow("exit code 1:");
+	await expect(run(T, busy)).rejects.toThrow("exit code 2:");
 });
 
 test("a state that cannot be written is told once, at the second check, and again after it could be", async () => {
@@ -298,7 +298,7 @@ const noNetstat = `
 test("when the port cannot be read and no Hub is on record, one is started all the same", async () => {
 	const { run, hub, log } = keeperRig();
 
-	await expect(run(T, noNetstat)).rejects.toThrow("exit code 1:");
+	await expect(run(T, noNetstat)).rejects.toThrow("exit code 2:");
 
 	expect((await hub()).name).toBe("web-data-hub");
 	expect(log()).toContain("netstat is out");
@@ -310,7 +310,7 @@ test("a check that keeps failing is told once, when 30 seconds have passed since
 	await hub();
 	freeze(home);
 	env.HUB_CHECK_MS = "100"; // a frozen Hub answers no check, however long one waits
-	const fail = (at: number) => expect(run(at, noNetstat)).rejects.toThrow("exit code 1:");
+	const fail = (at: number) => expect(run(at, noNetstat)).rejects.toThrow("exit code 2:");
 
 	await fail(T + MINUTE);
 	await fail(T + MINUTE + 10_000); // the task started by hand, seconds later
@@ -331,7 +331,7 @@ test("a keeper that hangs in its look at the Hub ends itself sooner", async () =
 		return Promise.reject(new Error("no answer"));
 	};`;
 
-	await expect(run(T, busy)).rejects.toThrow("exit code 1:");
+	await expect(run(T, busy)).rejects.toThrow("exit code 2:");
 });
 
 test("the limit for the look at the Hub ends with it", async () => {
@@ -374,7 +374,7 @@ test("a check that fails now and then is told at most once an hour", async () =>
 	await hub();
 	freeze(home);
 	env.HUB_CHECK_MS = "100";
-	const fail = (minute: number) => expect(run(T + minute * MINUTE, noNetstat)).rejects.toThrow("exit code 1:");
+	const fail = (minute: number) => expect(run(T + minute * MINUTE, noNetstat)).rejects.toThrow("exit code 2:");
 	// A check that works, by a port listing that can be had again, ends the failure.
 	const works = (minute: number) => run(T + minute * MINUTE);
 
@@ -397,8 +397,8 @@ test("a check that fails also tells of a state that cannot be written", async ()
 	env.HUB_CHECK_MS = "100";
 	mkdirSync(`${stateOf(home)}.tmp`);
 
-	await expect(run(T + MINUTE, noNetstat)).rejects.toThrow("exit code 1:");
-	await expect(run(T + 2 * MINUTE, noNetstat)).rejects.toThrow("exit code 1:");
+	await expect(run(T + MINUTE, noNetstat)).rejects.toThrow("exit code 2:");
+	await expect(run(T + 2 * MINUTE, noNetstat)).rejects.toThrow("exit code 2:");
 
 	expect(notices()).toEqual([expect.stringContaining("cannot write its state")]);
 });
@@ -408,7 +408,7 @@ test("a Hub started while the port cannot be read counts no end, and the next wa
 	const { run, port, home, log } = rig;
 	const other = Bun.serve({ hostname: "127.0.0.1", port, fetch: () => new Response("other") });
 	onTestFinished(() => other.stop(true));
-	const fail = (at: number) => expect(run(at, noNetstat)).rejects.toThrow("exit code 1:");
+	const fail = (at: number) => expect(run(at, noNetstat)).rejects.toThrow("exit code 2:");
 
 	await fail(T);
 	await hubEnded(rig);
@@ -424,7 +424,7 @@ test("a Hub started while the port cannot be read counts no end, and the next wa
 
 test("a Hub started while the port could not be read counts its end once it has answered", async () => {
 	const { run, hub, gone, port, home } = keeperRig();
-	await expect(run(T, noNetstat)).rejects.toThrow("exit code 1:");
+	await expect(run(T, noNetstat)).rejects.toThrow("exit code 2:");
 	await hub();
 	await run(T + MINUTE);
 

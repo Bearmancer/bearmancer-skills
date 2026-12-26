@@ -39,7 +39,7 @@ function startedMs(pid: number): number {
 	return started ? fromFileTime(BigInt(started)) : Number.POSITIVE_INFINITY;
 }
 
-const read = (path: string) => (existsSync(path) ? readFileSync(path, "utf8") : "");
+export const read = (path: string) => (existsSync(path) ? readFileSync(path, "utf8") : "");
 const logOf = (home: string) => read(join(home, ".rigor", "hub", "hub.log"));
 
 /** Stops every Hub that a keeper in this home has started, by its own log, and removes the folder. A Hub works in a

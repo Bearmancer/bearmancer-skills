@@ -1,11 +1,12 @@
 // The command `web-data-hub` and the script behind it, task.ps1. Neither reaches the Task Scheduler: the command runs a
 // stand-in for the script, and the script gets stand-ins for the commands of the scheduler.
 import { expect, onTestFinished, test } from "bun:test";
-import { copyFileSync, existsSync, mkdirSync, writeFileSync } from "node:fs";
+import { copyFileSync, existsSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { filesOf } from "../version";
 import { powershell } from "../windows";
 import { sandbox, throwawayHome } from "./harness";
+import { listening, stateOf, updateRig } from "./keeper-harness";
 
 const SOURCE = join(import.meta.dir, "..");
 
@@ -34,7 +35,7 @@ for (const [name, removes] of [["start", "False"], ["remove", "True"]] as const)
 	}, 30_000); // PowerShell alone can take seconds to start
 }
 
-for (const args of [[], ["stop"], ["toString"], ["start", "now"]]) {
+for (const args of [[], ["halt"], ["toString"], ["start", "now"]]) {
 	test(`the command with "${args.join(" ")}" says how it is used, and fails`, async () => {
 		const { code, stdout, stderr } = await command(...args);
 
@@ -43,6 +44,55 @@ for (const args of [[], ["stop"], ["toString"], ["start", "now"]]) {
 		expect(code).toBe(1);
 	});
 }
+
+/** An installed Hub that the keeper has started, with a task.ps1 that does nothing. */
+async function running() {
+	const rig = updateRig();
+	rig.change("task.ps1", () => "param([switch]$Remove, [switch]$Wait)\n");
+	await rig.start();
+	return {
+		...rig,
+		hold: join(rig.home, ".rigor", "hub", "keeper.hold"),
+		command: (name: string) => run([process.execPath, join(rig.installed, "cli.ts"), name], rig.env),
+	};
+}
+
+test("stop ends the Hub and holds it off, and start lets it run again", async () => {
+	const { command, tick, hub, gone, port, notices } = await running();
+
+	expect((await command("stop")).code).toBe(0);
+	await gone();
+	await tick(1);
+	await tick(2);
+	expect(await listening(port)).toBe(false);
+
+	expect((await command("start")).code).toBe(0);
+	await tick(3);
+	expect((await hub()).name).toBe("web-data-hub");
+	expect(notices()).toEqual([]);
+}, 30_000);
+
+test("stop holds the Hub off also when none runs", async () => {
+	const { command, crash, hold } = await running();
+	await crash();
+
+	expect((await command("stop")).code).toBe(0);
+
+	expect(existsSync(hold)).toBe(true);
+}, 30_000);
+
+test("a Hub that stop cannot prove to be the keeper's goes on, and nothing is held off", async () => {
+	const { command, hub, home, hold } = await running();
+	const { pid } = await hub();
+	rmSync(stateOf(home));
+
+	const { code, stderr } = await command("stop");
+
+	expect(code).toBe(1);
+	expect(stderr).toContain("still answers");
+	expect((await hub()).pid).toBe(pid);
+	expect(existsSync(hold)).toBe(false);
+}, 30_000);
 
 /** Each command of the scheduler that task.ps1 uses, and the one that clears the registry, only prints its call. */
 const standIns = `
@@ -97,4 +147,20 @@ test("with -Remove the task is taken away, and none is registered", async () => 
 	expect(code).toBe(0);
 	expect(stdout).toContain("Unregister-ScheduledTask -TaskName WebDataHub");
 	expect(stdout).not.toContain("Register-ScheduledTask ");
+}, 30_000);
+
+test("with -Wait the script returns once no check runs, and registers nothing", async () => {
+	const { code, stdout } = await task(
+		"-Wait",
+		`$global:looks = 0
+		function global:Get-ScheduledTask {
+			[Console]::Out.WriteLine('looked')
+			$global:looks++
+			[pscustomobject]@{ State = if ($global:looks -lt 3) { 'Running' } else { 'Ready' } }
+		}`,
+	);
+
+	expect(code).toBe(0);
+	expect(stdout.match(/looked/g)).toHaveLength(3);
+	expect(stdout).not.toContain("Register-ScheduledTask");
 }, 30_000);

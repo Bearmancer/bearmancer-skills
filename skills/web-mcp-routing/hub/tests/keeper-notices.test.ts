@@ -233,7 +233,7 @@ test("a check whose notification cannot be shown is still done to the end", asyn
 	await tick(1);
 	mkdirSync(env.HUB_NOTIFY_FILE = join(home, "cannot-be-written"));
 
-	expect(await launch(2)).toBe(1); // the second check to see the fault, and the new files
+	expect(await launch(2)).toBe(2); // the second check to see the fault, and the new files
 
 	expect((await hub()).version).toBe(next);
 });
@@ -258,7 +258,7 @@ test("after a notification that cannot be shown, the rest wait for the next chec
 		syncBuiltinESMExports();
 	`;
 
-	await expect(run(T, failing)).rejects.toThrow("exit code 1:");
+	await expect(run(T, failing)).rejects.toThrow("exit code 2:");
 
 	expect(readFileSync(attempts, "utf8")).toBe("x");
 	await run(T + MINUTE);
