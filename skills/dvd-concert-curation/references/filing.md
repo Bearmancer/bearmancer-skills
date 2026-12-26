@@ -46,6 +46,6 @@ Show the user a list with the old and the new name of each folder and file, and 
 1. Rename the folders, then the files.
 2. When only a key or a nickname went, the stored titles may stay. After any other rename, write both titles anew.
 3. Write each new file name into `title_file`.
-4. `uv run scripts/sync-disc.py report '<library>\Classical' '<records>\journal-<n>.jsonl'`, then `apply` with the same words. It gives each `disc` field its folder again.
+4. `uv run "<skill dir>/scripts/sync-disc.py" report '<library>\Classical' '<records>\journal-<n>.jsonl'`, then `apply` with the same words. It gives each `disc` field its folder again.
 
 _Done when_ `namecheck.py` and `filings.py` find no more than before.

@@ -141,10 +141,10 @@ Write one of these only when the build already enables it, or the user asks. In 
 2. **Scan** for what the build says nothing about, and for what breaks on a later version:
 
    ```
-   uv run <skill dir>/scripts/scan_kotlin_antipatterns.py <path> --target <version>
+   uv run "<skill dir>/scripts/scan_kotlin_antipatterns.py" <path> --target <version>
    ```
 
-   `<skill dir>` is the folder that holds `SKILL.md`. Each finding prints its replacement, and `--help` explains the levels. Fix every finding, except a namesake the scan took for the real API and a case this page rules out. In a review, add `--include-experimental` for the list of what needs an opt-in. Without a build, the scan is the whole check: say so.
+   Each finding prints its replacement, and `--help` explains the levels. Fix every finding, except a namesake the scan took for the real API and a case this page rules out. In a review, add `--include-experimental` for the list of what needs an opt-in. Without a build, the scan is the whole check: say so.
 
 Run a script with `kotlinr`; before 2.4.20 that command is `kotlin`.
 

@@ -1,6 +1,7 @@
 name: checks
 
 # Runs the checks of the skills a pull request changes, or of every skill on a dispatch or an edit to this file.
+# The texts of all skills are checked every time.
 on:
     workflow_dispatch:
     pull_request:
@@ -73,6 +74,16 @@ jobs:
                     '($files | split("\n") | map(capture("^skills/(?<s>[^/]+)/").s)) as $changed | map(select($all or (.skill | IN($changed[]))))' <<<"$table")
                   jq -r '.[].skill' <<<"$picked"
                   echo "skills=$picked" >> "$GITHUB_OUTPUT"
+            - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+              with:
+                  enable-cache: false
+            - name: Check the texts of all skills
+              run: |
+                  uv python install 3.13
+                  UV_PYTHON=$(uv python find --managed-python 3.13)
+                  export UV_PYTHON
+                  uv run .github/scripts/test_check_skill_texts.py
+                  uv run .github/scripts/check_skill_texts.py
 
     check:
         name: ${{ matrix.skill }}

@@ -40,7 +40,7 @@ A `Host` header whose port is not the WebUI's own gets a 401, so a tunnel needs 
 Where the box's WebUI answers only the box itself:
 
 ```powershell
-uv run scripts/qbt_remote_add.py <ssh alias> <folder of .torrent files> <WebUI port on the box>
+uv run "<skill dir>/scripts/qbt_remote_add.py" <ssh alias> <folder of .torrent files> <WebUI port on the box>
 ```
 
 Done when it exits 0: it counts a torrent only once the box lists it. The port is in the box's `qBittorrent.conf`. For a WebUI that the tailnet can reach, pass `base="http://<tailnet name>:<port>"` to `add_qbt_torrents`.

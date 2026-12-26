@@ -7,6 +7,8 @@ description: "Look up a recording or release: dates, venue, credits, MBID or Dis
 
 **A lookup ends at the first source that answers it.** A page that gives the date and the venue from the booklet is the answer: MusicBrainz has nothing to add to it.
 
+`<skill dir>` is the folder that holds this file.
+
 | Task                                                                                                   | Follow                                          |
 | ------------------------------------------------------------------------------------------------------ | ----------------------------------------------- |
 | One fact: date and venue, credits, label, catalogue number, edition, track list, cover                 | [routing.md](references/routing.md)             |

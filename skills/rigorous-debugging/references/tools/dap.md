@@ -14,7 +14,7 @@ Debuggers already speak the Debug Adapter Protocol (DAP), structured JSON over s
 `dap.mjs` is a REPL: a debug session lives long, so run it as a background process, write one command per line to its stdin, and watch its stdout. Every execution-control answer prints one line starting `STOP:`, so a watcher on that prefix wakes you at a breakpoint hit instead of polling.
 
 ```
-bun <skill>/scripts/dap.mjs
+bun "<skill dir>/scripts/dap.mjs"
 ```
 
 | Command                                                  | Effect                                                                                                                          |
@@ -76,4 +76,4 @@ quit
 
 ## Tests
 
-[dap.test.ts](../../scripts/dap.test.ts) drives the client against [fixture-adapter.mjs](../../scripts/fixture-adapter.mjs), a deterministic fake adapter: `bun test <skill>/scripts/dap.test.ts`.
+[dap.test.ts](../../scripts/dap.test.ts) drives the client against [fixture-adapter.mjs](../../scripts/fixture-adapter.mjs), a deterministic fake adapter. After a change to the client, made in a clone of the repository, run the clone's `dap.test.ts` with `bun test`.

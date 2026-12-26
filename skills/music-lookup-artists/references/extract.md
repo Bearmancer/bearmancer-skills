@@ -2,7 +2,7 @@
 
 Both come from one release's credits. Choose the release with [routing.md](routing.md), then save it:
 
-- **MusicBrainz:** `uv run scripts/mb_release.py --json release.json <id>`. In that file, the tracks (`media[].tracks[]`, and `pregap` and `data-tracks` where a disc has them) have the _composer_ in the track's `artist-credit` and the _performers_ in `recording.artist-credit`; each credit has `name`, as credited, and `artist` with `id`, `type` and `disambiguation`. A recording's `relations` say who conducted, sang or played.
+- **MusicBrainz:** `uv run "<skill dir>/scripts/mb_release.py" --json release.json <id>`. In that file, the tracks (`media[].tracks[]`, and `pregap` and `data-tracks` where a disc has them) have the _composer_ in the track's `artist-credit` and the _performers_ in `recording.artist-credit`; each credit has `name`, as credited, and `artist` with `id`, `type` and `disambiguation`. A recording's `relations` say who conducted, sang or played.
 - **Discogs,** when MusicBrainz has no entry: the release page. The main artists are performers.
 
 A box is long. Work through the file with a short script, not by eye.

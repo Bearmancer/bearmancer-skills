@@ -6,7 +6,7 @@ browser. Everything here was learned from failures — each rule names its trap.
 ## Run order (the biggest loss was deferring the fill)
 
 Research → payload JSON → **fill and read back immediately** → confirm → submit →
-verify. Skill edits, retros, git and memory notes happen after the post, never
+verify. Pull requests to this skill, retros, git and memory notes happen after the post, never
 before. Do not ask about defaults, ratifying the skill, or anything else between
 payload and fill.
 
@@ -70,7 +70,7 @@ for (let i = 0; i < 80; i++) {
 
 ## One-call stage (tested live on both sites, 58-artist box)
 
-`make_bundle.py payload.json bundle.json` → serve the bundle on its own port (one
+`uv run "<skill dir>/scripts/make_bundle.py" payload.json bundle.json`, then serve the bundle on its own port (one
 server per site) → one `execute` per site:
 
 ```js

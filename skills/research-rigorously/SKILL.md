@@ -7,7 +7,7 @@ description: "Research published to a site with every claim cited: fact-checks, 
 
 Follow these steps for each research run. The script `rr` checks every fact, quote and page, and calls no model. You and fresh Haiku helpers do the reading, the writing and the checking. The design record and the maintainer rules are in [`references/design.md`](references/design.md).
 
-`rr` means `uv run <skill dir>/rr.py`, with no flags. `<skill dir>` is the folder that holds this file. This skill holds no key. `rr` reaches Exa and Tavily through the Hub, which the `web-mcp-routing` skill says how to install. When `curl.exe http://127.0.0.1:8787/check` gets no answer, pass `--launcher` the path of `rotate.py` in the `mcp-key-rotation` skill folder, wherever a command below shows `[--launcher <rotate.py>]`. `rr --help` and `rr <command> --help` list every command and flag. `rr selfcheck` runs every offline check.
+`rr` means `uv run "<skill dir>/rr.py"`, with no flags. `<skill dir>` is the folder that holds this file. This skill holds no key. `rr` reaches Exa and Tavily through the Hub, which the `web-mcp-routing` skill says how to install. When `curl.exe http://127.0.0.1:8787/check` gets no answer, pass `--launcher` the path of `rotate.py` in the `mcp-key-rotation` skill folder, wherever a command below shows `[--launcher <rotate.py>]`. `rr --help` and `rr <command> --help` list every command and flag. `rr selfcheck` runs every offline check.
 
 Publishing and removal need a site clone whose root holds `build.py` and `dprint.json`, and `dprint` on PATH. The site's `build.py` writes its home index, and `rr` formats each page with the clone's `dprint` config before it commits it.
 
@@ -131,7 +131,7 @@ With the Hub, run the command as it is: it needs no key. A `[Hub <code>]` line i
 Without the Hub, run every Exa call through the launcher. Write out the command line of the `mcp-key-rotation` skill's "Commands and client entry line", with its `<python>` and `<key-rotation dir>` filled in, for example:
 
 ```text
-<python> -I <key-rotation dir>/rotate.py run exa -- uv run <skill dir>/rr.py exa answer "<query>"
+<python> -I <key-rotation dir>/rotate.py run exa -- uv run "<skill dir>/rr.py" exa answer "<query>"
 ```
 
 Start an Exa agent run with the Exa server's agent tool, which `web-mcp-routing` names. Stop or cancel it with `rr exa agent`, the same way.

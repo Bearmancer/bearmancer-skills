@@ -3,8 +3,8 @@
 `curate.py` does this in two runs. The plan joins each file to its chapter in `tags.json`: `T<tt>-<cc> - …` is chapter `cc` of `title <tt>.mkv`, a bare `NN - …` is chapter NN of the one title that has it, and a file that is a title of one chapter (`A1_t00.mkv`, …) is that chapter. Titles of one chapter that follow each other can be the movements of one work.
 
 ```powershell
-uv run scripts/curate.py plan '<folder>' --out '<records>\<disc>\plan.json' --work-in '<staging>\<disc>' --publish-to '<library>\Classical\<disc folder>' --spoken-to '<spoken>\Extras\<person>'
-uv run scripts/curate.py merge '<records>\<disc>\plan.json' --approved-by '<who said yes>' --delete-sources
+uv run "<skill dir>/scripts/curate.py" plan '<folder>' --out '<records>\<disc>\plan.json' --work-in '<staging>\<disc>' --publish-to '<library>\Classical\<disc folder>' --spoken-to '<spoken>\Extras\<person>'
+uv run "<skill dir>/scripts/curate.py" merge '<records>\<disc>\plan.json' --approved-by '<who said yes>' --delete-sources
 ```
 
 1. **Read the plan with the user:** each work's name and chapters, every `MISSING`, the flags, where each file goes, and what is `in no work`. `UNCLASSIFIED` and `VIOLATION` lines make it unusable.

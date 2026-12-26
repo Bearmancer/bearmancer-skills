@@ -30,7 +30,7 @@ These rules hold for both languages.
 
 ## 3. Check
 
-Run the playbook's check on what you wrote. Done when it is clean, or when each finding left has its reason in the report.
+Run the playbook's check on what you wrote; `<skill dir>` in its commands is the folder that holds this file. Done when it is clean, or when each finding left has its reason in the report.
 
 ## 4. Report
 
