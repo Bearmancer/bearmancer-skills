@@ -159,7 +159,7 @@ def _remove(site_root, layout, site_url, dry_run, force, fetch, sleep):
 			print(f"the removal is still live: the revert was refused: {exc}\nSettle that in {site_root}, then run rr remove again: it tests the site again, and reverts if it still fails.")
 			return 1
 		marker.unlink(missing_ok=True)
-		print("the publish was reverted on master")
+		print("the publish was reverted on main")
 		return 1
 	shutil.rmtree(layout.root, ignore_errors=True)
 	marker.unlink(missing_ok=True)

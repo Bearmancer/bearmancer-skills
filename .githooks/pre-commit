@@ -2,7 +2,7 @@
 # /// script
 # requires-python = ">=3.13"
 # ///
-"""Raise the plugin version when a commit leaves skills/ changed and the version not above origin/master's.
+"""Raise the plugin version when a commit leaves skills/ changed and the version not above origin/main's.
 
 Claude keeps its installed copy until the version rises. Adding or removing a skill raises the middle part,
 any other change the last.
@@ -27,13 +27,13 @@ def version(manifest: str) -> tuple[int, ...]:
 
 def main() -> None:
 	os.chdir(git("rev-parse", "--show-toplevel"))
-	# While master is being merged in, its own changes must not count as this branch's.
+	# While main is being merged in, its own changes must not count as this branch's.
 	merging = Path(git("rev-parse", "--git-path", "MERGE_HEAD")).exists()
-	base = git("merge-base", "origin/master", "HEAD", *(["MERGE_HEAD"] if merging else []))
+	base = git("merge-base", "origin/main", "HEAD", *(["MERGE_HEAD"] if merging else []))
 	changes = git("diff", "--cached", "--no-renames", "--name-status", base, "--", "skills").splitlines()
 	if not changes:
 		return
-	major, minor, patch = version(git("show", f"origin/master:{MANIFEST}"))
+	major, minor, patch = version(git("show", f"origin/main:{MANIFEST}"))
 	skill_added_or_removed = any(line[0] in "AD" and line.endswith("/SKILL.md") for line in changes)
 	wanted = (major, minor + 1, 0) if skill_added_or_removed else (major, minor, patch + 1)
 	if version(git("show", f":{MANIFEST}")) >= wanted:

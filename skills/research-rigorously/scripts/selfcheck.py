@@ -1322,7 +1322,7 @@ def stand_in(data, indent=b"\t"):
 
 
 def ref(repo):
-	return (repo / "refs" / "heads" / "master").read_text(encoding="utf-8").strip()
+	return (repo / "refs" / "heads" / "main").read_text(encoding="utf-8").strip()
 
 
 def _clone_of(e, name):
@@ -1330,7 +1330,7 @@ def _clone_of(e, name):
 	if not tree.exists():
 		git(e.tmp, "clone", "-q", "-c", "core.autocrlf=false", "-c", "user.name=bot", "-c", "user.email=bot@site.test", "-c", "maintenance.auto=false", str(e.remote), str(tree))
 	else:
-		git(tree, "pull", "-q", "origin", "master")
+		git(tree, "pull", "-q", "origin", "main")
 	return tree
 
 
@@ -1340,7 +1340,7 @@ def elsewhere(e, message, change):
 	change(tree)
 	git(tree, "add", "-A")
 	git(tree, "commit", "-q", "-m", message)
-	git(tree, "push", "-q", "origin", "master")
+	git(tree, "push", "-q", "origin", "main")
 
 
 def bot(e):
@@ -1355,7 +1355,7 @@ def bot(e):
 
 
 def green(e):
-	"""What the site's CI asks of master: the build is not stale, and formatting changes no page."""
+	"""What the site's CI asks of main: the build is not stale, and formatting changes no page."""
 	tree = _clone_of(e, "ci")
 	code, said = build_here(tree, "build.py", "--check")
 	assert code == 0, said
@@ -1366,13 +1366,13 @@ def green(e):
 
 @functools.cache
 def _site_template():
-	"""A bare remote and its clone on master, built once and copied for each run."""
+	"""A bare remote and its clone on main, built once and copied for each run."""
 	if _SHARED:
 		return _SHARED[0]
 	root = Path(tempfile.mkdtemp(prefix="rr-selfcheck-site-"))
 	atexit.register(shutil.rmtree, root, onexc=_writable)
-	git(root, "init", "-q", "--bare", "-b", "master", "remote.git")
-	git(root, "init", "-q", "-b", "master", "site")
+	git(root, "init", "-q", "--bare", "-b", "main", "remote.git")
+	git(root, "init", "-q", "-b", "main", "site")
 	clone = root / "site"
 	# Upkeep is one more program after each commit, fetch and push, and starting programs is what takes the time.
 	quiet = (("maintenance.auto", "false"), ("gc.auto", "0"), ("receive.autogc", "false"))
@@ -1387,7 +1387,7 @@ def _site_template():
 	assert build_here(clone, "build.py")[0] == 0
 	git(clone, "add", "-A")
 	git(clone, "commit", "-q", "-m", "A site")
-	git(clone, "push", "-q", "origin", "master")
+	git(clone, "push", "-q", "origin", "main")
 	return root
 
 
@@ -1464,7 +1464,7 @@ def two_chapters(mode="learn"):
 
 
 class Sandbox:
-	"""A run under a temp state root, against a temp site whose live host serves the remote's master."""
+	"""A run under a temp state root, against a temp site whose live host serves the remote's main."""
 
 	def __init__(self, tmp, plan=None, replies=None, web=None, programs=None):
 		self.tmp = Path(tmp)
@@ -1484,7 +1484,7 @@ class Sandbox:
 		return {"http_get": self.web.get, "run_cmd": self.programs.run, "which": self.programs.which}
 
 	def live(self, url, sha=None):
-		"""The remote's master, or the commit `sha`: one program for each state rather than for each page."""
+		"""The remote's main, or the commit `sha`: one program for each state rather than for each page."""
 		if self.live_status:
 			return self.live_status, b""
 		sha = sha or ref(self.remote)
@@ -1550,7 +1550,7 @@ class Sandbox:
 		return body.decode("utf-8") if code == 200 else None
 
 	def commits(self):
-		return git(self.remote, "log", "--format=%s", "master").splitlines()
+		return git(self.remote, "log", "--format=%s", "main").splitlines()
 
 
 @contextlib.contextmanager
@@ -1645,7 +1645,7 @@ def _():
 	with temp() as tmp:
 		e = verify_sandbox(tmp).ready()
 		assert e.publish() == cli.DONE, e.out
-		[name] = git(e.remote, "ls-tree", "--name-only", "master", "answers/").splitlines()
+		[name] = git(e.remote, "ls-tree", "--name-only", "main", "answers/").splitlines()
 		assert re.fullmatch(r"answers/verify-transistors-\d{4}-\d\d-\d\d\.html", name), name
 		page = e.page(name)
 		for wanted in ('<meta name="robots" content="noindex">', "<h1>Transistors</h1>", "The device has two terminals.", "st-untrue", "02:10", COUNT_WORDS, "The count is three terminals.", "The moon is made of iron.", "4 claims were checked: 1 is true, 1 is untrue and 2 are not settled."):
@@ -1959,13 +1959,13 @@ def _():
 	with sandbox() as e:
 		e.ready()
 		e.live_status = 500
-		assert e.publish() == cli.FAILED and "reverted on master" in e.out and "rr resume --topic transistors" in e.out and "unchanged pages need no helper" in e.out, e.out
+		assert e.publish() == cli.FAILED and "reverted on main" in e.out and "rr resume --topic transistors" in e.out and "unchanged pages need no helper" in e.out, e.out
 		e.live_status = None
 		assert e.page(LESSON) is None and len(e.commits()) == 3 and e.commits()[0].startswith('Revert "Publish learn transistors')
 		assert e.rr("resume", "--crashed", "1", "research") == cli.FAILED and "waits for no helper" in e.out, "an action on a reverted run is not a republish"
 		assert e.rr("resume") == cli.DONE, e.out
 		assert "A gate controls the current." in e.page(LESSON) and len(e.commits()) == 4 and not e.layout.root.exists()
-		assert git(e.remote, "diff", "master~2", "master") == "", "the same pages, to the byte"
+		assert git(e.remote, "diff", "main~2", "main") == "", "the same pages, to the byte"
 
 
 @check("ship.the-report-names-what-the-owner-must-know")
@@ -2049,7 +2049,7 @@ def _():
 		assert asked["check"][0] == {"c2": [("c2.1", "contradicts"), ("c2.2", "supports")]}, asked
 		assert asked["recheck"] == ({"c5": [("c5.1", "contradicts")]}, ["i3", "i4"]), "a new claim is asked about, a confirmed one is not, and an item whose quotes changed is judged again"
 		assert e.publish() == cli.DONE, e.out
-		[name] = git(e.remote, "ls-tree", "--name-only", "master", "answers/").splitlines()
+		[name] = git(e.remote, "ls-tree", "--name-only", "main", "answers/").splitlines()
 		page = e.page(name)
 		assert "5 claims were checked: 2 are true, 1 is untrue and 2 are not settled." in page and "The count is three terminals." in page, page
 		assert "A lab built it." not in page and GATE_WORDS not in page, "a claim that is true after all loses its explanation, and a quote that takes no side is no evidence"
@@ -2294,7 +2294,7 @@ def _():
 				assert build_here(e.clone, "build.py")[0] == 0
 				git(e.clone, "add", "--", "answers/answer-other.html", "index.html", "assets/course-index.js")
 				git(e.clone, "commit", "-q", "-m", "Publish answer other")
-				git(e.clone, "push", "-q", "origin", "master")
+				git(e.clone, "push", "-q", "origin", "main")
 			return e.live(url)
 
 		assert e.publish(live=busy) == cli.DONE, e.out
@@ -2312,7 +2312,7 @@ def _():
 			(e.clone / rel).write_text("<h1>Old</h1>", encoding="utf-8")
 		git(e.clone, "add", "--", *old)
 		git(e.clone, "commit", "-q", "-m", "Older pages")
-		git(e.clone, "push", "-q", "origin", "master")
+		git(e.clone, "push", "-q", "origin", "main")
 		e.plan = run_plan()
 		e.ready()
 		assert e.publish() == cli.DONE, e.out
@@ -2325,7 +2325,7 @@ def _():
 		(e.clone / "transistors" / "reference" / "glossary.html").write_text("<h1>Glossary</h1>", encoding="utf-8")
 		git(e.clone, "add", "--", "transistors")
 		git(e.clone, "commit", "-q", "-m", "A glossary")
-		git(e.clone, "push", "-q", "origin", "master")
+		git(e.clone, "push", "-q", "origin", "main")
 		e.ready()
 		assert e.publish() == cli.DONE and "deleted from the site: transistors/reference/glossary.html" in e.out, e.out
 		assert "index-extras" not in e.page("transistors/index.html")
@@ -2510,7 +2510,7 @@ def owner_commits(e):
 	(e.clone / "owner.txt").write_text("mine", encoding="utf-8")
 	git(e.clone, "add", "owner.txt")
 	git(e.clone, "commit", "-q", "-m", "Mine", "--", "owner.txt")
-	git(e.clone, "push", "-q", "origin", "master")
+	git(e.clone, "push", "-q", "origin", "main")
 
 
 def recovers(operation, meanwhile, before, after):
@@ -2655,7 +2655,7 @@ def _():
 		draft.unlink()
 		(e.clone / "build.py").write_text("import sys\nsys.exit('broken link: kant.html -> gone.html')\n", encoding="utf-8")
 		git(e.clone, "commit", "-q", "-m", "A broken build", "--", "build.py")
-		git(e.clone, "push", "-q", "origin", "master")
+		git(e.clone, "push", "-q", "origin", "main")
 		why = refusal(tmp)
 		assert "broken link: kant.html -> gone.html" in why and "build.py" in why, why
 		assert status(e) == "" and e.commits()[0] == "A broken build", (status(e), e.commits())

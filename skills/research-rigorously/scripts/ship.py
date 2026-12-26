@@ -1,6 +1,6 @@
 """Publishing: the gate, the pages, the commit and the live test (`rr publish`, and `rr resume` after it).
 
-The commit is found on master by its subject, so a run killed after the push goes on at the live test.
+The commit is found on main by its subject, so a run killed after the push goes on at the live test.
 A run whose live test failed reads every source again and publishes again. A run whose pages are live
 deletes its own state.
 """
@@ -368,7 +368,7 @@ def _live(run, publisher, commit, record, get, sleep):
 			_print_urls(record["site_url"], record["pages"])
 			print(f"Settle that in {root}, then run `rr resume --topic {run.layout.topic}`: it tests the pages again, and reverts them if they still fail.")
 			return cli.FAILED
-		print(f"the publish was reverted on master. `rr resume --topic {run.layout.topic}` checks every source again and publishes again; unchanged pages need no helper.")
+		print(f"the publish was reverted on main. `rr resume --topic {run.layout.topic}` checks every source again and publishes again; unchanged pages need no helper.")
 		return cli.FAILED
 	workspace.write_json(run.layout.published, {**record, "live": True})
 	for rel in deleted:
