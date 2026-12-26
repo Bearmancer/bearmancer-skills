@@ -120,7 +120,7 @@ def run_python(cwd, *args):
 
 
 def run_build(root):
-	"""The site's own generator writes the home index, then proves what the site's CI asks of master."""
+	"""The site's own generator writes the home index, then proves what the site's CI asks of main."""
 	for check in ((), ("--check",)):
 		code, said = run_python(root, "build.py", *check)
 		if code:
@@ -171,9 +171,9 @@ def _ok(cwd, *args):
 
 
 class GitPublisher:
-	"""Publishes by writing the run's pages into the clone on `master`.
+	"""Publishes by writing the run's pages into the clone on `main`.
 
-	The clone must be on `master`, hold no commit of the owner's that origin lacks, be clean in the
+	The clone must be on `main`, hold no commit of the owner's that origin lacks, be clean in the
 	paths the publish writes, and is fast-forwarded before anything is written. The paths are committed
 	by name, never `-A`, so unrelated work stays untouched. A publish, a removal and a revert are each
 	journalled before they write, so that what a kill leaves is undone without touching anything else.
@@ -212,11 +212,11 @@ class GitPublisher:
 	def _names(self, sha, *filters):
 		return self._g("diff-tree", "-r", "--no-commit-id", "--name-only", *filters, sha).splitlines()
 
-	def _require_master(self):
+	def _require_main(self):
 		"""Return HEAD."""
 		git_dir, head, branch = self._g("rev-parse", "--absolute-git-dir", "HEAD", "--abbrev-ref", "HEAD").splitlines()
-		if branch != "master":
-			raise PublishError(f"the site clone is on {branch!r}, not 'master': check out master in {self.main_root} before publishing")
+		if branch != "main":
+			raise PublishError(f"the site clone is on {branch!r}, not 'main': check out main in {self.main_root} before publishing")
 		self.git_dir = Path(git_dir)
 		return head
 
@@ -235,7 +235,7 @@ class GitPublisher:
 			raise PublishError("the site clone has a revert, cherry-pick or merge in progress; finish or abort it first")
 
 	def _require_level(self, own=None):
-		"""Pushing master sends every commit on it: refuse any but `own`."""
+		"""Pushing main sends every commit on it: refuse any but `own`."""
 		if not self.has_remote:
 			return
 		ahead = [line.split(" ", 1) for line in self._g("log", "--format=%H %h %s", "FETCH_HEAD..HEAD").splitlines()]
@@ -244,7 +244,7 @@ class GitPublisher:
 
 	def _fetch(self):
 		if self.has_remote:
-			self._g("fetch", "-q", self.remote, "master")
+			self._g("fetch", "-q", self.remote, "main")
 
 	def _merge(self):
 		"""Fast-forward to what was fetched, where that is anything new. Return the commit fetched, which
@@ -319,15 +319,15 @@ class GitPublisher:
 
 	def recover(self):
 		with file_lock(self.lock_path, timeout=self.lock_timeout):
-			self._require_master()
+			self._require_main()
 			self._recover()
 
 	def sync(self):
 		"""Fast-forward the clone to origin and check that it can be published to."""
 		with file_lock(self.lock_path, timeout=self.lock_timeout):
-			head = self._require_master()
+			head = self._require_main()
 			# Asked first: most of the time the clone is level, and nothing need move.
-			if self.has_remote and not self._g("ls-remote", self.remote, "refs/heads/master").startswith(head):
+			if self.has_remote and not self._g("ls-remote", self.remote, "refs/heads/main").startswith(head):
 				self._recover()
 				self._fetch()
 				self._merge()
@@ -339,7 +339,7 @@ class GitPublisher:
 		A revert quotes the subject, so the newest commit of either kind says which of the two stands.
 		"""
 		with file_lock(self.lock_path, timeout=self.lock_timeout):
-			self._require_master()
+			self._require_main()
 			self._recover()
 			self._fetch()
 			tips = ["HEAD", "FETCH_HEAD"] if self.has_remote else ["HEAD"]
@@ -351,8 +351,8 @@ class GitPublisher:
 				self._require_level(sha if found else None)
 				self._merge()
 				if found and self.has_remote:
-					self._g("push", "-q", self.remote, "master")
-			return PublishResult(sha=sha, base=self._g("rev-parse", f"{sha}^"), branch="master", pushed=self.has_remote) if found else None
+					self._g("push", "-q", self.remote, "main")
+			return PublishResult(sha=sha, base=self._g("rev-parse", f"{sha}^"), branch="main", pushed=self.has_remote) if found else None
 
 	def deleted_in(self, sha):
 		return self._names(sha, "--diff-filter=D")
@@ -373,11 +373,11 @@ class GitPublisher:
 		sha = self.head()
 		if self.has_remote:
 			try:
-				self._g("push", "-q", self.remote, "master")
+				self._g("push", "-q", self.remote, "main")
 			except PublishError:
 				if not self._on_remote(sha):
 					raise
-		return PublishResult(sha=sha, base=base, branch="master", pushed=self.has_remote)
+		return PublishResult(sha=sha, base=base, branch="main", pushed=self.has_remote)
 
 	def _write(self, files, note):
 		"""Journal `files` (site path -> bytes, None to delete), then write them."""
@@ -403,7 +403,7 @@ class GitPublisher:
 		"""Write what `writes()` returns, formatted, once the clone is current; rebuild the home index,
 		commit and push."""
 		with file_lock(self.lock_path, timeout=self.lock_timeout):
-			self._require_master()
+			self._require_main()
 			self._recover()
 			self._fetch()
 			self._require_level()

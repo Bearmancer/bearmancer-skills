@@ -15,7 +15,7 @@ Exit codes: `0` done. `1` failed: the reason is printed, and a missing program o
 
 1. **Read the input.** For a video, article or file the owner gave, run `rr read <input> [--launcher <rotate.py>]`. It saves the text and prints its length and each section as `line N: heading`. Done when it exits 0. A source it cannot read goes back to the owner.
 2. **Plan, and get the owner's yes.** Propose the mode, title, home-page subject, rule set, chapters, what each chapter covers, the terms each explains, and the helper count, three per chapter. A chapter expected to pass about 600 words is split when planned, except in recommend mode. Write the plan as JSON, as [Plan](#plan) describes. Done when the owner approves it.
-3. **Start.** Run `rr start --plan <file> [--launcher <rotate.py>] --site-root <site clone>`. The site clone is a git clone of the site's repo on master. `rr start` fast-forwards it to origin, and exits 1 with `the site clone is not ready: <reason>` when it cannot, or when it cannot be published to. A plan that is not ready exits 1 and lists each problem: fix the file and start again. A topic that already has a run goes on with `rr resume`; to start it over, delete its folder under the state root.
+3. **Start.** Run `rr start --plan <file> [--launcher <rotate.py>] --site-root <site clone>`. The site clone is a git clone of the site's repo on main. `rr start` fast-forwards it to origin, and exits 1 with `the site clone is not ready: <reason>` when it cannot, or when it cannot be published to. A plan that is not ready exits 1 and lists each problem: fix the file and start again. A topic that already has a run goes on with `rr resume`; to start it over, delete its folder under the state root.
 4. **Launch the helpers the printed lines name.** Each chapter line names its step, its helper, its brief and its reply file. Start the helpers side by side across chapters:
    - `start a fresh Haiku <role> with the brief at <brief>`: start a fresh Haiku subagent and give it only the brief's path. It writes its reply file and stops.
    - `send its second-looker` or `send its checker`: continue that helper with SendMessage, so it keeps its context. If it is gone, start a fresh Haiku one with the brief's path.
@@ -30,7 +30,7 @@ Exit codes: `0` done. `1` failed: the reason is printed, and a missing program o
 
    The owner chooses. You do not.
 7. **Handle a crash or a bad reply.** When a helper crashed or is gone, run `rr resume --topic <slug> --crashed <n> <step>`, with the chapter number and the step that the printed line names, such as `research`, `check` or `reread2`. A report for any other step is refused and counts for nothing. The next resume starts a fresh helper for that step. A bad reply, including one that is neither UTF-8 nor marked UTF-16, or has the wrong JSON shape, goes back to its helper once (step 4). A second crash in one step, or a second bad reply, makes the chapter stuck (step 6).
-8. **Publish.** Run `rr publish --topic <slug>`. It reads each cited web page again, matches each quote on whole words, looks up each DOI in Crossref, formats the pages, runs the site's `build.py`, commits to master and tests the live pages. A commit that lands on top of it, such as one from the site's formatter, does not fail the test. Done when it exits 0 and prints the live URLs. Publishing replaces every existing page of the topic, whatever mode published it. A successful publish deletes the run's saved files, so `rr resume` and `rr publish` then find no run.
+8. **Publish.** Run `rr publish --topic <slug>`. It reads each cited web page again, matches each quote on whole words, looks up each DOI in Crossref, formats the pages, runs the site's `build.py`, commits to main and tests the live pages. A commit that lands on top of it, such as one from the site's formatter, does not fail the test. Done when it exits 0 and prints the live URLs. Publishing replaces every existing page of the topic, whatever mode published it. A successful publish deletes the run's saved files, so `rr resume` and `rr publish` then find no run.
    - Exit 3: publishing waits. It names the page and the reason, and removes nothing. Publish again later. Pass `--drop-source <url>` only on the owner's word: it drops every quote from that source, and the chapter is checked again.
    - Exit 1 after a live test: the publish was reverted. `rr resume --topic <slug>` reads every source again and publishes. Unchanged pages need no helper; a source that changed can send its chapter back to one.
    - Exit 1 with `the pages are still up: the revert was refused: <reason>`: the pages that failed the live test are public. Tell the owner the problems, the URLs and the reason at once. When the reason is settled, `rr resume --topic <slug>` tests the pages again and reverts them if they still fail.
@@ -40,7 +40,7 @@ Exit codes: `0` done. `1` failed: the reason is printed, and a missing program o
      - The clone has no `build.py` or `dprint.json`, or `dprint` is not on PATH. Tell the owner what is missing.
      - `the site's build.py refused the pages`, with its message, or `dprint could not format <page>`. The clone is restored. Tell the owner the message.
      - Commits that are not on origin and are not this publish's own. Pushing would send them. Ask the owner to push them or remove them.
-     - The clone is not on master, or a revert, merge or cherry-pick is in progress. Ask the owner to check out master, or to finish or abort the operation.
+     - The clone is not on main, or a revert, merge or cherry-pick is in progress. Ask the owner to check out main, or to finish or abort the operation.
    - `error: <topic> is already being published or removed by another rr`: wait for that process to finish, then run again.
 9. **Report.** Pass on the live URLs and each line that `rr publish` printed. Each line, and what to tell the owner:
    - `published:` with the URLs, or `<topic> is published:` for a run that is already live: the result.
@@ -53,7 +53,7 @@ Exit codes: `0` done. `1` failed: the reason is printed, and a missing program o
    - `not covered by Crossref: <DOI> (<url>)`: Crossref holds no record of the DOI.
    - `chapter N: <k> helper(s) lost to a crash, <m> retry(ies)`: the run's counts.
    - `publishing waits: <url>: <reason>`, then `Nothing is removed`: exit 3. The owner chooses between publishing again and dropping a source.
-   - `the live test failed after <n> attempt(s):` and its indented problems: exit 1. Then `the publish was reverted on master`, or `the pages are still up` with the URLs: act as step 8 says.
+   - `the live test failed after <n> attempt(s):` and its indented problems: exit 1. Then `the publish was reverted on main`, or `the pages are still up` with the URLs: act as step 8 says.
    - `error: publish failed: <reason>` and `error: no cited quote comes from <url>`: exit 1. Give the reason, as step 8 says.
    - The chapter lines of `rr resume` (`stuck at`, `send its ...`): a chapter that publishing holds. Ask the owner or send the helpers, as steps 4 to 6 say.
 
