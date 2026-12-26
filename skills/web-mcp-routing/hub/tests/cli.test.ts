@@ -82,15 +82,15 @@ test("stop holds the Hub off also when none runs", async () => {
 }, 30_000);
 
 test("a Hub that stop cannot prove to be the keeper's goes on, and nothing is held off", async () => {
-	const { command, hub, home, hold } = await running();
-	const { pid } = await hub();
+	const { command, pid, home, hold } = await running();
+	const before = pid();
 	rmSync(stateOf(home));
 
 	const { code, stderr } = await command("stop");
 
 	expect(code).toBe(1);
 	expect(stderr).toContain("still answers");
-	expect((await hub()).pid).toBe(pid);
+	expect(pid()).toBe(before);
 	expect(existsSync(hold)).toBe(false);
 }, 30_000);
 

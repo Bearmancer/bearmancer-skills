@@ -1,13 +1,23 @@
-# Registers the one scheduled task that runs the keeper, at the owner's log on and every minute, starts it, or removes
-# it. The task runs the launcher in this folder. This script runs no keeper itself, so that a terminal run as
+# Registers the one scheduled task that runs the keeper, at the owner's log on and every minute, and starts it; removes
+# it; or waits until no check of it runs. The task runs the launcher in this folder. This script runs no keeper itself, so that a terminal run as
 # administrator starts no Hub that a plain keeper could not stop.
-param([string]$Name = 'WebDataHub', [switch]$Remove)
+param([string]$Name = 'WebDataHub', [switch]$Remove, [switch]$Wait)
 $ErrorActionPreference = 'Stop'
 
 if ($Remove) {
 	Unregister-ScheduledTask -TaskName $Name -Confirm:$false
 	# The name under which toast.ps1 sends the notifications.
 	Remove-Item 'HKCU:\Software\Classes\AppUserModelId\WebDataHub' -Recurse -ErrorAction SilentlyContinue
+	return
+}
+
+if ($Wait) {
+	# The task ends a check of its own after five minutes.
+	$until = (Get-Date).AddMinutes(6)
+	while ((Get-ScheduledTask -TaskName $Name -ErrorAction SilentlyContinue).State -eq 'Running') {
+		if ((Get-Date) -ge $until) { throw "the check of the task $Name does not end" }
+		Start-Sleep -Milliseconds 200
+	}
 	return
 }
 

@@ -1,5 +1,6 @@
 // The keeper: one short check, which the scheduled task (task.ps1) runs at log on and every minute, by launch.js. It
-// ends with 0 when it has done its check to the end and shown every notification, and else with 1.
+// ends with 0 when it has done its check to the end and shown every notification, and else with 2. Bun ends with 1 when
+// it cannot run the keeper, which launch.js then tells the owner.
 //
 // It and the Hub run from the installed files, the folder it is in, which an update replaces while they run. The Hub is
 // restarted on files that differ from its own once they are the same at two checks in a row and no call runs.
@@ -292,12 +293,12 @@ try {
 	if (untold) noteFailure(untold);
 	else delete state.failed;
 	save();
-	process.exit(untold ? 1 : 0);
+	process.exit(untold ? 2 : 0);
 } catch (error) {
 	// The task's window is hidden: without this line a keeper that always fails would say nothing.
 	noteFailure(error as Error);
 	await tellOfFailedCheck();
 	await tellOfUnsaved();
 	save();
-	process.exit(1);
+	process.exit(2);
 }
