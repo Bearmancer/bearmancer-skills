@@ -38,7 +38,7 @@ function launcherRig() {
 			await launcher.exited;
 		},
 		shown: () => read(shown).split("\n").filter(Boolean),
-		/** Holds the Hub off as `web-data-hub stop` did this long ago. */
+		/** Holds the Hub off as `key-rotator stop` did this long ago. */
 		held(ago: number) {
 			mkdirSync(folder, { recursive: true });
 			writeFileSync(join(folder, "keeper.hold"), "");
@@ -64,7 +64,7 @@ for (const [when, ago] of [["90 minutes old", 90 * MINUTE], ["from after now", -
 
 		expect(await launch(0)).toBe(0);
 
-		expect((await hub()).name).toBe("web-data-hub");
+		expect((await hub()).name).toBe("key-rotator");
 	});
 }
 

@@ -2,12 +2,12 @@
 import { appendFileSync } from "node:fs";
 import { log } from "./log";
 import { config } from "./settings";
-import { COMMAND_MS, powershell } from "./windows";
+import { COMMAND_MS, runScript } from "./windows";
 
 /** Throws when the notification could not be shown, so that the keeper does not take the owner to have been told. */
 export async function notify(text: string) {
 	if (config.notifyFile) return appendFileSync(config.notifyFile, `${JSON.stringify(text)}\n`);
-	const toast = Bun.spawn([...powershell, "-ExecutionPolicy", "Bypass", "-File", config.toastScript], {
+	const toast = Bun.spawn(runScript(config.toastScript), {
 		env: { ...process.env, HUB_TOAST: text },
 		stdin: "ignore",
 		stdout: "pipe",

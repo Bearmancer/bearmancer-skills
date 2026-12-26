@@ -74,7 +74,7 @@ The app's entry for a server says which program holds its keys.
 The Hub (`hub/`) is one background program that passes the calls to the six servers here on to them. It runs on Windows and needs Bun. Below, `<skill dir>` is the folder of this file. Each of these changes the PC, so do it only when the user asks:
 
 - **Start it for good:** `bun "<skill dir>/hub/cli.ts" start` registers a scheduled task that keeps the Hub running while the user is logged on, and returns once the Hub answers.
-- **Hold it off, as while bun is updated:** `bun "<skill dir>/hub/cli.ts" stop` stops it at once, cutting off the calls that run, until the next `start`, for 90 minutes at most. It fails, and holds nothing off, when it cannot stop the Hub.
+- **Hold it off, as while bun is updated:** `bun "<skill dir>/hub/cli.ts" stop` stops it at once, cutting off the calls that run, until the next `start`, or for as long as `HOLD_MS` in [`hub/launch.js`](hub/launch.js) says. It fails, and holds nothing off, when it cannot stop the Hub.
 - **Take the task away:** `bun "<skill dir>/hub/cli.ts" remove` leaves a running Hub alone.
 
 These leave the PC as it is:

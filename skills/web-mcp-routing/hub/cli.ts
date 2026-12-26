@@ -1,13 +1,13 @@
 #!/usr/bin/env bun
-// The command `web-data-hub`, by which the owner, or a program of the owner's that updates bun or this one, runs the
+// The command `key-rotator`, by which the owner, or a program of the owner's that updates bun or this one, runs the
 // Hub, holds it off for a while or takes it away. task.ps1 does what concerns the scheduled task.
 import { rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { folder } from "./log";
 import { config } from "./settings";
-import { holderOf, powershell, processOf } from "./windows";
+import { listenerOn, runScript } from "./windows";
 
-const usage = `Usage: web-data-hub <command>
+const usage = `Usage: key-rotator <command>
 
   start   register the scheduled task that keeps the Hub running, and wait until the Hub answers
   stop    stop the Hub, cutting off the calls that run, and hold it off until the next start, for 90 minutes at most
@@ -16,24 +16,23 @@ const usage = `Usage: web-data-hub <command>
 /** launch.js runs no keeper while this file is there and younger than its HOLD_MS. */
 const hold = join(folder, "keeper.hold");
 
-function task(...args: string[]): number {
-	const script = [...powershell, "-ExecutionPolicy", "Bypass", "-File", join(import.meta.dir, "task.ps1"), ...args];
-	const { exitCode } = Bun.spawnSync(script, { stdio: ["ignore", "inherit", "inherit"] });
-	return exitCode ?? 1; // no code of its own: it was ended from outside
+/** Not waited for in one piece, as `spawnSync` would: `stop` must hear of Ctrl+C meanwhile. */
+function task(...args: string[]): Promise<number> {
+	const script = runScript(join(import.meta.dir, "task.ps1"), ...args);
+	return Bun.spawn(script, { stdio: ["ignore", "inherit", "inherit"] }).exited;
 }
 
 /** The process on the port, unless it is another program's. One that cannot be looked into may be a Hub that runs
  *  elevated. */
 function hubOnPort(): number | undefined {
-	const holder = holderOf(config.port);
-	const program = holder ? processOf(holder) : undefined;
-	return program && (program.sameProgram || !program.started) ? holder : undefined;
+	const found = listenerOn(config.port);
+	return found && (found.sameProgram || !found.started) ? found.pid : undefined;
 }
 
 /** Stops the Hub on record as the keeper does, once no keeper runs that would start another. False when one goes on. */
 async function stopHub(): Promise<boolean> {
 	console.log("Waiting until no check of the Hub runs");
-	if (task("-Wait")) return false; // it has said why
+	if (await task("-Wait")) return false; // it has said why
 	// Loaded only now, as it reads the record of the last check when it loads.
 	const { forget, stillThere, stop } = await import("./keeper-hub");
 	const { state } = await import("./keeper-state");
@@ -48,20 +47,31 @@ async function stopHub(): Promise<boolean> {
 	return true;
 }
 
+/** What ends a command from outside: Ctrl+C, Ctrl+Break and a terminal that is closed. */
+const interrupts = ["SIGINT", "SIGBREAK", "SIGHUP"] as const;
+
 const commands = new Map<string, () => number | Promise<number>>([
 	["start", () => {
 		rmSync(hold, { force: true });
 		return task();
 	}],
 	["stop", async () => {
+		// A Hub that goes on needs its keeper.
+		const letGo = () => rmSync(hold, { force: true });
+		for (const interrupt of interrupts) {
+			process.on(interrupt, () => {
+				letGo();
+				console.error("Interrupted: the Hub is not held off.");
+				process.exit(1);
+			});
+		}
 		// Never empty: writing nothing over an old one might leave its old time.
 		writeFileSync(hold, new Date().toISOString());
 		let stopped = false;
 		try {
 			stopped = await stopHub();
 		} finally {
-			// A Hub that goes on needs its keeper.
-			if (!stopped) rmSync(hold, { force: true });
+			if (!stopped) letGo();
 		}
 		return stopped ? 0 : 1;
 	}],

@@ -1,6 +1,6 @@
 // The keeper moves the Hub to what is installed, with the real Hub in a throwaway home folder and a stand-in service.
 import { expect, onTestFinished, test } from "bun:test";
-import { readdirSync, rmSync } from "node:fs";
+import { readdirSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { versionOf } from "../version";
 import { hubEnded, kept, MINUTE, setState, T, updateRig } from "./keeper-harness";
@@ -57,6 +57,19 @@ test("the Hub runs from the installed files, and once started it needs none of t
 	expect(own.filter((entry) => !entry.isFile() || !/\.(json|log)$/.test(entry.name))).toEqual([]);
 });
 
+test("what Bun notes in the installed folder at every commit is no update", async () => {
+	const { start, installed, tick, pid, log } = updateRig();
+	writeFileSync(join(installed, ".bun-tag"), "1111111111111111111111111111111111111111");
+	await start();
+	const first = pid();
+
+	writeFileSync(join(installed, ".bun-tag"), "2222222222222222222222222222222222222222");
+	for (const minute of [1, 2, 3]) await tick(minute);
+
+	expect(pid()).toBe(first!);
+	expect(log()).not.toContain("restarting");
+});
+
 test("an update takes over once the files are the same at two checks in a row", async () => {
 	const { start, tick, change, hub, notices } = updateRig();
 	const { version: old } = await start();
@@ -111,6 +124,7 @@ test("an installed folder without its Hub, as in the middle of an install, is le
 	await tick(2);
 	expect(pid()).toBe(first!);
 	expect(log()).not.toContain("failed");
+	expect(log().match(/the installed files cannot be read/g)).toHaveLength(1);
 	expect(notices()).toEqual([]);
 	install();
 	const next = change("says.ts");

@@ -17,6 +17,7 @@ Batches (beta) send `Exa-Beta: batches-2026-06-06`; `--requests` is a JSON array
 """
 
 import argparse
+import http.client
 import json
 import os
 import re
@@ -70,17 +71,21 @@ def call(op, method, path, body=None, headers=None):
 		req_headers["Content-Type"] = "application/json"
 	req = urllib.request.Request(base + path, data=data, method=method, headers=req_headers)
 	try:
-		with opener.open(req, timeout=60) as resp:
-			return _body(resp.read())
-	except urllib.error.HTTPError as exc:
-		raise ExaError(op, exc.code, _error_message(_body(exc.read()))) from None
-	except (urllib.error.URLError, TimeoutError, OSError) as exc:
+		try:
+			with opener.open(req, timeout=60) as resp:
+				return _body(resp.read())
+		except urllib.error.HTTPError as exc:
+			raise ExaError(op, exc.code, _error_message(_body(exc.read()))) from None
+	except (OSError, http.client.HTTPException) as exc:  # a reply cut off midway is only the second
 		reason = getattr(exc, "reason", exc)
 		why = _one_line(str(reason))
-		if not key and not hub.answers(hub.ADDRESS):
-			# A refused connection sent nothing. A Hub that ended during the call leaves no word of whether Exa ran it.
-			ran = "" if isinstance(reason, ConnectionRefusedError) else ". The call may already have run: repeat it only if that is safe"
-			why = f"no Hub answers at {hub.ADDRESS} ({why}) and {KEY_ENV} is unset: run this through the mcp-key-rotation launcher{ran}"
+		if not key:
+			if not hub.answers(hub.ADDRESS):
+				why = f"no Hub answers at {hub.ADDRESS} ({why}) and {KEY_ENV} is unset: run this through the mcp-key-rotation launcher"
+			# A refused connection sent nothing. A Hub that ended during the call leaves no word of whether Exa ran it, and
+			# may be back by now.
+			if not isinstance(reason, ConnectionRefusedError):
+				why += ". The call may already have run: repeat it only if that is safe"
 		raise ExaError(op, "-", why) from None
 
 
