@@ -1397,7 +1397,7 @@ def main():
 	sys.stdout.reconfigure(encoding="utf-8")
 	tmp = Path(tempfile.mkdtemp(prefix="github-create-")).resolve()
 	shard, shards = map(int, os.environ.get("CHECK_SHARD", "1/1").split("/"))
-	chosen = [c for c in CASES if "".join(sys.argv[1:2]) in c[0]][shard - 1::shards]
+	chosen = [c for c in CASES if "".join(sys.argv[1:2]) in c[0]][shard - 1 :: shards]
 	failed = []
 	with ThreadPoolExecutor(max_workers=os.cpu_count()) as pool:
 		for (name, _), why in zip(chosen, pool.map(lambda c: verdict(tmp, *c), enumerate(chosen)), strict=True):
