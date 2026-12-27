@@ -73,7 +73,9 @@ jobs:
                     fi
                     picked=$(jq -c --arg files "$files" --argjson all "$all" \
                         '($files | split("\n") | map(capture("^skills/(?<s>[^/]+)/").s)) as $changed | map(select($all or (.skill | IN($changed[]))))
-                        | map(. as $row | if .shards then range(1; .shards + 1) as $i | $row + {shard: "\($i)/\($row.shards)"} else $row end)' <<<"$table")
+                        | map(. as $row | if .shards then range(1; .shards + 1) as $i | $row + {shard: "\($i)/\($row.shards)"} else $row end)
+                        # The longest jobs start first: not every job gets a runner at once.
+                        | sort_by(.shards == null and .skill != "ps-wizard")' <<<"$table")
                     jq -r '.[] | "\(.skill) \(.shard // "")"' <<<"$picked"
                     echo "skills=$picked" >> "$GITHUB_OUTPUT"
             -   uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
