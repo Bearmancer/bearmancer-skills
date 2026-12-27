@@ -47,7 +47,9 @@ jobs:
             -   name: Download the config and plugins
                 run: for wait in 5 20 60; do dprint install && exit 0; sleep $wait; done; dprint install
             -   run: dprint fmt
+            # main changes through pull requests alone, so there the next step fails instead.
             -   name: Commit the formatting
+                if: github.ref_name != github.event.repository.default_branch
                 run: |
                     if ! git diff --quiet -- . ':!.github/workflows'; then
                         git config user.name "github-actions[bot]"
@@ -55,8 +57,8 @@ jobs:
                         git commit -m "style: dprint fmt" -- . ':!.github/workflows'
                         git push
                     fi
-            # This job's token may not push workflow files, so the job prints their formatting and fails.
-            -   name: Fail on unformatted workflow files
+            # Prints what is left: anything on main, and workflow files, which this job's token may not push.
+            -   name: Fail on unformatted files
                 run: git diff --exit-code
             -   name: Fail on anything that skips formatting
                 run: |
