@@ -20,8 +20,8 @@ A tube page hides its video behind a chain of **hops**: page → embed → manif
 
 | Site                                      | Route                                                                                                                                    |
 | ----------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
-| `javcc.me`, or a videplay embed elsewhere | `bun "<skill dir>/scripts/videplay-dl.mjs" <javcc.me page URL, or the embed URL> <new folder> [max segments]`                              |
-| `missav.ws`                               | `uv run "<skill dir>/scripts/missav-dl.py" <page URL> <new folder> [max segments] [height]`, after `uv pip install curl_cffi` once         |
+| `javcc.me`, or a videplay embed elsewhere | `bun "<skill dir>/scripts/videplay-dl.mjs" <javcc.me page URL, or the embed URL> <new folder> [max segments]`                            |
+| `missav.ws`                               | `uv run "<skill dir>/scripts/missav-dl.py" <page URL> <new folder> [max segments] [height]`, after `uv pip install curl_cffi` once       |
 | `bestjavporn.com`                         | [Server-encrypted player](references/browser-capture.md#server-encrypted-players). The same film on `javcc.me` is the shorter way to it. |
 
 For a proof, set max segments to 3; `0`, or leaving it out, means all. Each script writes `stream.ts`, and `stream.mp4` when ffmpeg is present.

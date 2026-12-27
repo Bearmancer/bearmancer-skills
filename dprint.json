@@ -37,7 +37,12 @@
 		"**/*.html",
 		"**/*.jsx",
 		"**/*.tsx",
-		"**/*.sh"
+		"**/*.sh",
+		"**/*.less",
+		"**/*.vue",
+		"**/*.svelte",
+		"**/*.svg",
+		"**/*.bash"
 	],
 	"excludes": [
 		"**/*-lock.json",
