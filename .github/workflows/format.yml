@@ -1,9 +1,11 @@
+# Every repository formats with this workflow and with dprint.json, each pinned to one commit of this repository.
 name: format
 
 on:
     push:
         branches:
             -   "**"
+    workflow_call:
 
 permissions:
     contents: write

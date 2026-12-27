@@ -6,6 +6,7 @@ Agent skills, one folder each in `skills/`. The repo root is also the Claude plu
 
 - Run a skill's selfcheck in full, never a subset.
 - After any `bunx skills` operation, check every pin in the lock file it writes with `git cat-file -e`, and run long `bunx skills` jobs only when nothing will interrupt them: an interrupted run writes pins from a transient clone.
+- `dprint.json` and `.github/workflows/format.yml` format every repository. After a change to either, update the commit each repository pins in its own two files, and the SHA-256 in its `dprint.json`.
 
 ## Where things go
 
