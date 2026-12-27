@@ -1,7 +1,8 @@
 name: checks
 
 # Runs the checks of the skills a pull request changes, or of every skill on a dispatch or an edit to this file.
-# The texts of all skills are checked every time.
+# The texts of all skills are checked every time. A row with "shards" runs as that many jobs, each given a slice
+# of the checks as CHECK_SHARD, so that together they run every one.
 on:
     workflow_dispatch:
     pull_request:
@@ -22,7 +23,7 @@ jobs:
         outputs:
             skills: ${{ steps.pick.outputs.skills }}
         steps:
-            -   uses: actions/checkout@v7
+            -   uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
             -   id: pick
                 name: Pick the skills to check
                 shell: bash
@@ -39,17 +40,17 @@ jobs:
                         {"skill": "catalog-search", "nopython": true, "bun": true, "run": "bun skills/catalog-search/scripts/selfcheck.mjs"},
                         {"skill": "code-modernization", "setup": "uv tool install ruff@0.17.8", "run": "uv run skills/code-modernization/scripts/selfcheck.py"},
                         {"skill": "complaints-and-escalations", "setup": "uv pip install reportlab", "run": "uv run skills/complaints-and-escalations/tests/run_tests.py"},
-                        {"skill": "decision-form", "setup": "uv pip install playwright", "run": "uv run skills/decision-form/scripts/selfcheck.py"},
-                        {"skill": "dvd-concert-curation", "setup": "choco install ffmpeg mkvtoolnix --yes --no-progress && cygpath -w \"$PROGRAMFILES/MKVToolNix\" >> \"$GITHUB_PATH\"", "run": "uv run skills/dvd-concert-curation/scripts/selfcheck.py"},
+                        {"skill": "decision-form", "shards": 2, "setup": "uv pip install playwright", "run": "uv run skills/decision-form/scripts/selfcheck.py"},
+                        {"skill": "dvd-concert-curation", "shards": 2, "ffmpeg": true, "setup": "choco install mkvtoolnix --yes --no-progress && cygpath -w \"$PROGRAMFILES/MKVToolNix\" >> \"$GITHUB_PATH\"", "run": "uv run skills/dvd-concert-curation/scripts/selfcheck.py"},
                         {"skill": "embed-video-dl", "bun": true, "ffmpeg": true, "setup": "uv pip install curl_cffi", "run": "uv run skills/embed-video-dl/scripts/selfcheck.py"},
                         {"skill": "fast-tests", "setup": "uv pip install pytest pytest-xdist", "run": "uv run skills/fast-tests/scripts/selfcheck.py"},
                         {"skill": "file-tracker-request", "run": "uv run skills/file-tracker-request/scripts/test_build_payload.py"},
-                        {"skill": "github-create", "setup": "uv pip install ruamel.yaml", "run": "uv run skills/github-create/scripts/selfcheck.py"},
+                        {"skill": "github-create", "shards": 2, "setup": "uv pip install ruamel.yaml", "run": "uv run skills/github-create/scripts/selfcheck.py"},
                         {"skill": "language", "setup": "uv pip install httpx", "run": "uv run skills/language/scripts/selfcheck.py"},
                         {"skill": "lyric-romanizer", "run": "uv run skills/lyric-romanizer/scripts/selfcheck.py"},
                         {"skill": "music-lookup-artists", "run": "uv run skills/music-lookup-artists/scripts/selfcheck.py"},
                         {"skill": "ps-wizard", "nopython": true, "run": "pwsh -NoProfile -File skills/ps-wizard/scripts/selfcheck.ps1"},
-                        {"skill": "research-rigorously", "run": "uv run skills/research-rigorously/rr.py selfcheck"},
+                        {"skill": "research-rigorously", "shards": 4, "run": "uv run skills/research-rigorously/rr.py selfcheck"},
                         {"skill": "rigorous-debugging", "nopython": true, "bun": true, "run": "bun test ./skills/rigorous-debugging/scripts/dap.test.ts"},
                         {"skill": "subtitle-triage", "ffmpeg": true, "run": "uv run skills/subtitle-triage/scripts/selfcheck.py"}
                     ]
@@ -70,8 +71,11 @@ jobs:
                         grep -qx '.github/workflows/checks.yml' <<<"$files" || all=false
                     fi
                     picked=$(jq -c --arg files "$files" --argjson all "$all" \
-                        '($files | split("\n") | map(capture("^skills/(?<s>[^/]+)/").s)) as $changed | map(select($all or (.skill | IN($changed[]))))' <<<"$table")
-                    jq -r '.[].skill' <<<"$picked"
+                        '($files | split("\n") | map(capture("^skills/(?<s>[^/]+)/").s)) as $changed | map(select($all or (.skill | IN($changed[]))))
+                        | map(. as $row | if .shards then range(1; .shards + 1) as $i | $row + {shard: "\($i)/\($row.shards)"} else $row end)
+                        # The longest jobs start first: not every job gets a runner at once.
+                        | sort_by(.shards == null and .skill != "ps-wizard")' <<<"$table")
+                    jq -r '.[] | "\(.skill) \(.shard // "")"' <<<"$picked"
                     echo "skills=$picked" >> "$GITHUB_OUTPUT"
             -   uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
                 with:
@@ -85,7 +89,7 @@ jobs:
                     uv run .github/scripts/check_skill_texts.py
 
     check:
-        name: ${{ matrix.skill }}
+        name: ${{ matrix.skill }} ${{ matrix.shard }}
         needs: pick
         if: needs.pick.outputs.skills != '[]'
         runs-on: windows-latest
@@ -98,7 +102,7 @@ jobs:
             run:
                 shell: bash
         steps:
-            -   uses: actions/checkout@v7
+            -   uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
             -   uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
                 if: "!matrix.nopython"
                 with:
@@ -125,4 +129,6 @@ jobs:
                 if: matrix.setup
                 run: ${{ matrix.setup }}
             -   name: Run the full check
+                env:
+                    CHECK_SHARD: ${{ matrix.shard || '1/1' }}
                 run: ${{ matrix.run }}
