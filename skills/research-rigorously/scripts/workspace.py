@@ -75,7 +75,7 @@ def read_json(path, default=None):
 
 
 def write_json(path, value):
-	_atomic_write(path, json.dumps(value, indent=1, ensure_ascii=False) + "\n")
+	_atomic_write(path, json.dumps(value, indent="\t", ensure_ascii=False) + "\n")
 
 
 def _atomic_write(path, data):

@@ -80,7 +80,7 @@ def main(argv):
 		"videoTsFolders": sum(1 for _ in folder.rglob("VIDEO_TS")),
 		"mkvFiles": sum(p.suffix.lower() == ".mkv" for p in files),
 	}
-	print(json.dumps(snap, ensure_ascii=False, indent=1))
+	print(json.dumps(snap, ensure_ascii=False, indent="\t"))
 	found = reasons(snap, "--allow-contended" in argv)
 	for why in found:
 		print("NOT READY: " + why)

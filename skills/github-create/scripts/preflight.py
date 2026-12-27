@@ -127,18 +127,18 @@ def refuse(message):
 # floats without a dot), so GitHub's files parse as they did under pyyaml.
 YAML11_PATTERNS = {
 	"tag:yaml.org,2002:bool": r"""^(?:yes|Yes|YES|no|No|NO
-        |true|True|TRUE|false|False|FALSE
-        |on|On|ON|off|Off|OFF)$""",
+	|true|True|TRUE|false|False|FALSE
+	|on|On|ON|off|Off|OFF)$""",
 	"tag:yaml.org,2002:float": r"""^(?:[-+]?(?:[0-9][0-9_]*)\.[0-9_]*(?:[eE][-+][0-9]+)?
-        |\.[0-9][0-9_]*(?:[eE][-+][0-9]+)?
-        |[-+]?[0-9][0-9_]*(?::[0-5]?[0-9])+\.[0-9_]*
-        |[-+]?\.(?:inf|Inf|INF)
-        |\.(?:nan|NaN|NAN))$""",
+	|\.[0-9][0-9_]*(?:[eE][-+][0-9]+)?
+	|[-+]?[0-9][0-9_]*(?::[0-5]?[0-9])+\.[0-9_]*
+	|[-+]?\.(?:inf|Inf|INF)
+	|\.(?:nan|NaN|NAN))$""",
 	"tag:yaml.org,2002:int": r"""^(?:[-+]?0b[0-1_]+
-        |[-+]?0[0-7_]+
-        |[-+]?(?:0|[1-9][0-9_]*)
-        |[-+]?0x[0-9a-fA-F_]+
-        |[-+]?[1-9][0-9_]*(?::[0-5]?[0-9])+)$""",
+	|[-+]?0[0-7_]+
+	|[-+]?(?:0|[1-9][0-9_]*)
+	|[-+]?0x[0-9a-fA-F_]+
+	|[-+]?[1-9][0-9_]*(?::[0-5]?[0-9])+)$""",
 }
 
 
@@ -764,7 +764,7 @@ def history(clone, paths):
 	if not git(clone, "config", "--default", "", "--get", "remote.origin.partialclonefilter").strip():
 		print("history: the clone already holds every version")
 		return
-	fetch = ["git", "-C", str(clone), "-c", "fetch.negotiationAlgorithm=noop", "fetch", "-q", "origin", "--no-tags", "--no-write-fetch-head", "--recurse-submodules=no", "--filter=blob:none", "--stdin"]  # fmt: skip
+	fetch = ["git", "-C", str(clone), "-c", "fetch.negotiationAlgorithm=noop", "fetch", "-q", "origin", "--no-tags", "--no-write-fetch-head", "--recurse-submodules=no", "--filter=blob:none", "--stdin"]
 	# Bytes, because git reads the carriage return of a Windows line ending as part of the name.
 	res = subprocess.run(fetch, input="".join(f"{sha}\n" for sha in sorted(wanted)).encode(), capture_output=True, timeout=300)
 	if res.returncode != 0:
@@ -858,7 +858,7 @@ def workflow_detail(path):
 		for step in job.get("steps") or []:
 			what = one_line(step["run"])[:160] if "run" in step else f"uses {one_line(step.get('uses'))}"
 			steps.append(f"{one_line(step['name'])}: {what}" if step.get("name") else what)
-		out.append(f"  - job `{one_line(key)}` runs-on {one_line(job.get('runs-on'))} needs {one_line(job.get('needs') or '-')}: " + " | ".join(steps))
+		out.append(f"\t- job `{one_line(key)}` runs-on {one_line(job.get('runs-on'))} needs {one_line(job.get('needs') or '-')}: " + " | ".join(steps))
 	return out
 
 

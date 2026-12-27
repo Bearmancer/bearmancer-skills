@@ -36,14 +36,14 @@ Scripts run as `uv run "<skill dir>/scripts/<name>"`, where `<skill dir>` is the
 3. **Research.** `tags.json`, in the folder of the rips, says what each chapter is; the music-lookup-artists skill fills it. It comes before file names and the web. Nobody edits it by hand, apart from what [filing.md](references/filing.md) names. _Done when_ every chapter of every title has an entry, or a flag for the user.
 4. **Plan** by the shape of the rip, with names from [naming.md](references/naming.md):
 
-   | The folder holds                                                         | Read                                                                                    |
-   | ------------------------------------------------------------------------ | --------------------------------------------------------------------------------------- |
-   | Whole-disc or whole-title files                                          | [cut.md](references/cut.md)                                                             |
-   | One file per movement                                                    | [merge.md](references/merge.md)                                                         |
-   | Both                                                                     | [cut.md](references/cut.md): one cut has no joins, and the movement files go as `clips` |
-   | Finished works, and beside them their source, their disc or `_tNN` clips | [cut.md](references/cut.md#finished-works)                                              |
+	| The folder holds                                                         | Read                                                                                    |
+	| ------------------------------------------------------------------------ | --------------------------------------------------------------------------------------- |
+	| Whole-disc or whole-title files                                          | [cut.md](references/cut.md)                                                             |
+	| One file per movement                                                    | [merge.md](references/merge.md)                                                         |
+	| Both                                                                     | [cut.md](references/cut.md): one cut has no joins, and the movement files go as `clips` |
+	| Finished works, and beside them their source, their disc or `_tNN` clips | [cut.md](references/cut.md#finished-works)                                              |
 
-   _Done when_ every chapter is in one work, every bonus has its place in [filing.md](references/filing.md), and the user has settled each open question.
+	_Done when_ every chapter is in one work, every bonus has its place in [filing.md](references/filing.md), and the user has settled each open question.
 
 5. **Run it.** When it stops, read [checks.md](references/checks.md) before you touch anything. _Done when_ the last line is `FOLDER PASS`.
 6. **Close.** Put scans that stayed beside the disc into `Scans\` of its library folder, and set the flags of [filing.md](references/filing.md) in the `tags.json` there. Then run `namecheck.py` on every folder that held the disc's files and still exists, `namecheck.py --library` on `<library>\Classical` or `<library>\Pop`, `filings.py`, and `closecheck.py` on the files and sizes that you name in the tracker. Record the user's decisions there. _Done when_ `closecheck.py` exits 0 and the others find nothing in this disc's folders and no more than before elsewhere.

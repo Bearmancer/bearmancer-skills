@@ -4,11 +4,11 @@ Use the `ScheduledTasks` cmdlets, which work from PowerShell 7; nothing here nee
 
 ```powershell
 $task = @{
-    TaskName  = '<name>'
-    Action    = New-ScheduledTaskAction -Execute (Join-Path $PSHOME 'pwsh.exe') -Argument '-NoProfile -ExecutionPolicy Bypass -File "<script>"' -WorkingDirectory '<folder>'
-    Trigger   = New-ScheduledTaskTrigger -Daily -At '09:00'
-    Settings  = New-ScheduledTaskSettingsSet -StartWhenAvailable -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries -ExecutionTimeLimit ([timespan]::Zero)
-    Principal = New-ScheduledTaskPrincipal -UserId ([Security.Principal.WindowsIdentity]::GetCurrent().Name) -LogonType Interactive -RunLevel Limited
+	TaskName  = '<name>'
+	Action    = New-ScheduledTaskAction -Execute (Join-Path $PSHOME 'pwsh.exe') -Argument '-NoProfile -ExecutionPolicy Bypass -File "<script>"' -WorkingDirectory '<folder>'
+	Trigger   = New-ScheduledTaskTrigger -Daily -At '09:00'
+	Settings  = New-ScheduledTaskSettingsSet -StartWhenAvailable -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries -ExecutionTimeLimit ([timespan]::Zero)
+	Principal = New-ScheduledTaskPrincipal -UserId ([Security.Principal.WindowsIdentity]::GetCurrent().Name) -LogonType Interactive -RunLevel Limited
 }
 Register-ScheduledTask @task
 ```

@@ -11,8 +11,8 @@ import sys
 
 RULES = r"""
 Get-NetFirewallPortFilter | Where-Object LocalPort -contains '%s' | Get-NetFirewallRule |
-    Where-Object { $_.Enabled -eq 'True' -and $_.Direction -eq 'Inbound' } |
-    ForEach-Object { '{0}: {1} from {2}' -f $_.Action, $_.DisplayName, (($_ | Get-NetFirewallAddressFilter).RemoteAddress -join ', ') }
+	Where-Object { $_.Enabled -eq 'True' -and $_.Direction -eq 'Inbound' } |
+	ForEach-Object { '{0}: {1} from {2}' -f $_.Action, $_.DisplayName, (($_ | Get-NetFirewallAddressFilter).RemoteAddress -join ', ') }
 """
 
 

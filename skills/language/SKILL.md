@@ -40,8 +40,8 @@ An entry's page is `https://en.wiktionary.org/wiki/<word>`. Where two sources di
 1. **Run** the word alone. Each line is a candidate, its tags (parts of speech with the commonest first, `syn`, and `f:` for uses per million words) and its Wiktionary etymology.
 2. **Pick** up to 20 that fit the sense and part of speech asked. Return fewer rather than a loose associate (`demanding` for "urge"), and take a phrase only when a phrase was asked. For "obscure" or "archaic", start from the low `f:` and keep the words that their Wiktionary or Etymonline page marks archaic or obsolete. Age is no guide: `like` and `want` are Old English. Run the picks that hold `[…]` once more, as one typed list, which prints them whole.
 3. **Date** each pick: read `https://www.etymonline.com/word/<word>` through the `web-mcp-routing` skill, since the site answers a plain client with a 403. Take the date given for the sense and part of speech asked, which may not be the first on the page. Give each word one status:
-   - `dated: Etymonline`
-   - `undated: Wiktionary only`, and why: page not read, no entry, or no date for this sense.
+	- `dated: Etymonline`
+	- `undated: Wiktionary only`, and why: page not read, no entry, or no date for this sense.
 4. **Order** the dated words: those marked archaic first, then the rest, each group oldest first. The undated follow.
 5. **Write** each word on one line: date, status and lineage, oldest stage first. Condense the lineage from the etymology that matches the sense (`[Etymology 2]`), without its markup and cross-references.
 

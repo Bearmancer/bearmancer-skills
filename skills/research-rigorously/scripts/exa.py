@@ -1,8 +1,8 @@
 """`rr exa`: the Exa calls the MCP server does not make.
 
-  rr exa answer <query>
-  rr exa batch start --requests <JSON array|@file> [--metadata <JSON object|@file>] | status <id> | cancel <id>
-  rr exa agent stop|cancel <run_id>
+	rr exa answer <query>
+	rr exa batch start --requests <JSON array|@file> [--metadata <JSON object|@file>] | status <id> | cancel <id>
+	rr exa agent stop|cancel <run_id>
 
 The call goes through the Hub of the `web-mcp-routing` skill, which holds the keys.
 On a non-2xx reply it prints `exa <op> error (<status>): <message>` to stderr and exits 1; `<message>` is the

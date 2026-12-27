@@ -66,9 +66,7 @@ def runner(work, mirror):
 	def run(*command):
 		# Through a file, because the server that OpenCode leaves running could hold a pipe open.
 		with tempfile.TemporaryFile() as file:
-			code = subprocess.run(
-				command, cwd=home, env=env, stdin=subprocess.DEVNULL, stdout=file, timeout=120, check=False
-			).returncode
+			code = subprocess.run(command, cwd=home, env=env, stdin=subprocess.DEVNULL, stdout=file, timeout=120, check=False).returncode
 			file.seek(0)
 			output = file.read().decode()
 		if code:
@@ -169,9 +167,7 @@ def main():
 		for app in (claude, opencode):
 			folder, skills = app.installed()
 			wrong = wrong_skills(skills, expected)
-			wrong = wrong or git(
-				"-c", "core.fileMode=false", f"--work-tree={folder}", "status", "--porcelain", "--", "skills"
-			)
+			wrong = wrong or git("-c", "core.fileMode=false", f"--work-tree={folder}", "status", "--porcelain", "--", "skills")
 			if wrong:
 				sys.exit(f"{app.name}, in {folder}:\n{wrong}")
 			print(f"{app.name} lists the {len(skills)} skills of {after} from {folder}")

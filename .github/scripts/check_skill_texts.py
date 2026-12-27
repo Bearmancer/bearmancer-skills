@@ -5,9 +5,9 @@ Usage: uv run .github/scripts/check_skill_texts.py [repository root]
 Reads each skill's SKILL.md and the Markdown files under its references folder. Two rules:
 
 - A command that runs or loads a file under scripts/ names it from <skill dir>, in quotes, as the folder's path may
-  hold a space and Git Bash drops the backslashes of an unquoted one. Code is a command when an interpreter
-  or a loader comes before the script, when it starts with the script and an argument follows, or when the script starts
-  a line of a fenced block. A script's path alone, in inline code or in a link, is a mention and passes.
+	hold a space and Git Bash drops the backslashes of an unquoted one. Code is a command when an interpreter
+	or a loader comes before the script, when it starts with the script and an argument follows, or when the script starts
+	a line of a fenced block. A script's path alone, in inline code or in a link, is a mention and passes.
 - No text names a folder that an app installs skills or plugins into.
 """
 

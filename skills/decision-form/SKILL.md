@@ -16,18 +16,18 @@ A page of open choices that the user answers by clicking, served from the PC to 
 3. **Read Fibery into `fibery.json`** in the same folder, as [below](#fibery). Read it live in every round: an old file or a row typed from memory shows the user a state that is gone.
 4. **Serve** the form:
 
-   ```powershell
-   & "<skill dir>/scripts/host.ps1" up -Form "<folder>"
-   ```
+	```powershell
+	& "<skill dir>/scripts/host.ps1" up -Form "<folder>"
+	```
 
-   It names each fault in the two files, and you fix the file. Otherwise it prints the form link and the gist link: give the user both, then stop and wait. After any edit to either file, run it again.
+	It names each fault in the two files, and you fix the file. Otherwise it prints the form link and the gist link: give the user both, then stop and wait. After any edit to either file, run it again.
 5. **Read the answers** when the user says they are done:
 
-   ```powershell
-   uv run "<skill dir>/scripts/form.py" read "<folder>"
-   ```
+	```powershell
+	uv run "<skill dir>/scripts/form.py" read "<folder>"
+	```
 
-   It prints the ticks, the notes and the ids still open, and saves `answers.json`. Take them as [below](#answers). Done when every question has an answer you can act on, or is in the next round: a new folder that holds only the open items.
+	It prints the ticks, the notes and the ids still open, and saves `answers.json`. Take them as [below](#answers). Done when every question has an answer you can act on, or is in the next round: a new folder that holds only the open items.
 6. **Close** with `& "<skill dir>/scripts/host.ps1" down`. The gist stays.
 
 ## Questions

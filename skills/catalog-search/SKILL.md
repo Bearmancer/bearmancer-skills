@@ -36,20 +36,20 @@ An empty body, a loading shell or a gate is a failed fetch, not a zero. Report a
 2. **Learn the layers:** maker, label, series, tag. A maker page also lists other labels' releases, so filter to the label. A code gives the release order across all genres, so it tells you the era and not the category. Done when a work page confirms each layer that you will filter on.
 
 3. **Choose the space for each facet,** with the facet table in `sources.md`.
-   - A facet that the site has as a tag: intersect tags. This comes first when the request names facets rather than a trope.
-   - Read tag labels in the catalog's own language. A translated menu hides tags behind loose words.
-   - A facet with no tag there exists only as title or blurb text: query it as text, intersect by hand, and call those hits inferred. A missing tag is a fact about that taxonomy, not about the works.
-   - A trope is setting, surprise, reluctance and pacing, and tags carry only the setting. Query the _rarest_ clause plus the setting, and read the rest off titles and blurbs: each common clause you add costs recall.
-   - A clause that scores zero as text is still open. Look for it in a genre-tagged or scene-level source, and call the switch an inference until that source confirms it.
+	- A facet that the site has as a tag: intersect tags. This comes first when the request names facets rather than a trope.
+	- Read tag labels in the catalog's own language. A translated menu hides tags behind loose words.
+	- A facet with no tag there exists only as title or blurb text: query it as text, intersect by hand, and call those hits inferred. A missing tag is a fact about that taxonomy, not about the works.
+	- A trope is setting, surprise, reluctance and pacing, and tags carry only the setting. Query the _rarest_ clause plus the setting, and read the rest off titles and blurbs: each common clause you add costs recall.
+	- A clause that scores zero as text is still open. Look for it in a genre-tagged or scene-level source, and call the switch an inference until that source confirms it.
 
-   Unknown vocabulary comes from the region itself: split 100 of its titles into words, keep the modifiers in at least 60% of them, add the adjectives of its reviews, and translate the clause list into the catalog's language. Done when every necessary facet has a tag id, a text query, or a named source still to try.
+	Unknown vocabulary comes from the region itself: split 100 of its titles into words, keep the modifiers in at least 60% of them, add the adjectives of its reviews, and translate the clause list into the catalog's language. Done when every necessary facet has a tag id, a text query, or a named source still to try.
 
 4. **Match and calibrate.** A match has at least two necessary facets and no negative; in a plain tag mix it has every facet that the request names. Compilations, best-of sets, long-runtime boxes and VR are negatives unless the request asks for them. Then test the query:
-   - It finds the held-out pair unnamed, and at least one series and several one-offs.
-   - A negative control, a series with the setting but not the arc, stays out.
-   - You have opened and rated 20 new hits.
+	- It finds the held-out pair unnamed, and at least one series and several one-offs.
+	- A negative control, a series with the setting but not the arc, stays out.
+	- You have opened and rated 20 new hits.
 
-   All hits from one maker means too narrow; hits that share only the setting mean too broad. A match from a single credit database is a _candidate_, never "found", until you have also searched a release-date source for the last six months: those databases lag, so a newer work that fits can be missing from them. Done when all three tests hold, or the report says which does not.
+	All hits from one maker means too narrow; hits that share only the setting mean too broad. A match from a single credit database is a _candidate_, never "found", until you have also searched a release-date source for the last six months: those databases lag, so a newer work that fits can be missing from them. Done when all three tests hold, or the report says which does not.
 
 5. **Crawl** from each match one hop at a time: series, label, maker, personnel. Those are the strong edges; tags and co-cast are weak and come last. A series with one entry is a one-off: keep its title pattern, not the series. Done when a full round over the strong edges adds no match, or the report names the edges not walked.
 

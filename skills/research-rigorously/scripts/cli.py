@@ -1,22 +1,22 @@
 """The `rr` command, run as `uv run <skill dir>/rr.py <command> ...`.
 
-  read <input>                                 read a video, article or file the owner gave, save its text
-  start --plan <file> --site-root <clone> [--site-url <url>]
-  resume --topic <slug> [--crashed <n> <step> | --retry <n> | --drop-chapter <n> | --drop-term <term>]
-  publish --topic <slug> [--drop-source <url>]
-  remove --site-root <clone> --topic <slug> [--site-url <url>] [--dry-run] [--force]
-  urlaudit <url>... | -f <file>                check that each URL resolves to real content
-  exa (answer|batch|agent) ...                 the paid Exa calls
-  selfcheck [--list] [-k <part of a name>]     every offline check
-  live-test                                    read a refused page, a PDF and a video without captions for real (never in CI)
+	read <input>                                 read a video, article or file the owner gave, save its text
+	start --plan <file> --site-root <clone> [--site-url <url>]
+	resume --topic <slug> [--crashed <n> <step> | --retry <n> | --drop-chapter <n> | --drop-term <term>]
+	publish --topic <slug> [--drop-source <url>]
+	remove --site-root <clone> --topic <slug> [--site-url <url>] [--dry-run] [--force]
+	urlaudit <url>... | -f <file>                check that each URL resolves to real content
+	exa (answer|batch|agent) ...                 the paid Exa calls
+	selfcheck [--list] [-k <part of a name>]     every offline check
+	live-test                                    read a refused page, a PDF and a video without captions for real (never in CI)
 
 `--state-root <dir>` (default ~/.rigor) goes with read, start, resume, publish and remove.
 
 Exit codes:
-  0  done
-  1  failed: the reason is printed, and a missing program or setting is named
-  2  the command line is wrong
-  3  waiting: for a helper's reply, or for the owner's choice
+	0  done
+	1  failed: the reason is printed, and a missing program or setting is named
+	2  the command line is wrong
+	3  waiting: for a helper's reply, or for the owner's choice
 """
 
 import argparse

@@ -1,14 +1,14 @@
 #Requires -Version 7.0
 <#
 .SYNOPSIS
-    Checks a wizard's text, and the module beside it, against every rule of the skill that text can show.
+	Checks a wizard's text, and the module beside it, against every rule of the skill that text can show.
 .DESCRIPTION
-    Prints one PASS, FAIL or SKIP line per check and exits 1 when any check
-    fails. It reads both and never runs the wizard.
+	Prints one PASS, FAIL or SKIP line per check and exits 1 when any check
+	fails. It reads both and never runs the wizard.
 .PARAMETER Path
-    The wizard to check.
+	The wizard to check.
 .EXAMPLE
-    pwsh -File verify-wizard.ps1 -Path C:\path\to\wizard.ps1
+	pwsh -File verify-wizard.ps1 -Path C:\path\to\wizard.ps1
 #>
 [CmdletBinding()]
 param([Parameter(Mandatory)][string]$Path)

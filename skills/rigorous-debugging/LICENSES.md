@@ -31,9 +31,9 @@ Notice of modification: the material derived from oh-my-openagent's `debugging` 
 Portions of this software are licensed as follows:
 
 - All third party components incorporated into the oh-my-opencode Software are licensed under the original license
-  provided by the owner of the applicable component.
+	provided by the owner of the applicable component.
 - Content outside of the above mentioned files or restrictions is available under the "Sustainable Use
-  License" as defined below.
+	License" as defined below.
 
 ### Sustainable Use License
 

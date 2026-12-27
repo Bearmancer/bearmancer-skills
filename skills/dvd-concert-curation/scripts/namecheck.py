@@ -9,7 +9,7 @@ uv run namecheck.py [--library] <folder> [<folder> ...]
 - A path over 240 characters.
 - A folder that holds only images, unless its name says art (Scans, Booklet, ...).
 - A folder directly under a given one that has a tags.json and doesn't start with its recording years. With --library
-  (for a genre folder of the library), every such folder with content.
+	(for a genre folder of the library), every such folder with content.
 
 Exit 0 = clean, 1 = findings, 2 = a folder does not exist.
 """

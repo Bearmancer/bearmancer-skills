@@ -68,7 +68,7 @@ def main():
 	}
 
 	if args.json:
-		print(json.dumps(report, indent=2))
+		print(json.dumps(report, indent="\t"))
 		return
 
 	print(f"# CI Status for {args.repo}#{args.pr} ({data.get('title')})")

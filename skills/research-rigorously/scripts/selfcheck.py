@@ -1292,7 +1292,7 @@ def entry(page):
 found = [{**entry(p), "chapters": [entry(c) for c in sorted(p.parent.glob("lessons/*.html"))]} for p in sorted(ROOT.glob("[!.]*/index.html"))]
 found += [entry(p) for p in sorted(ROOT.glob("answers/*.html")) if meta(p, "robots") != "noindex"]
 rows = "".join(f'<p>{f["subject"]}: <a href="{f["href"]}">{html.escape(f["label"])}</a></p>\n' for f in found)
-outputs = {"index.html": f"<h1>Index</h1>\n<!-- made by build.py -->\n{rows}", "assets/course-index.js": "window.COURSE_INDEX = " + json.dumps(found, indent=1) + ";\n"}
+outputs = {"index.html": f"<h1>Index</h1>\n<!-- made by build.py -->\n{rows}", "assets/course-index.js": "window.COURSE_INDEX = " + json.dumps(found, indent="\t") + ";\n"}
 stale = [rel for rel, text in outputs.items() if not (ROOT / rel).is_file() or read(ROOT / rel) != text]
 if "--check" in sys.argv:
 	problems = [f"stale: {rel}" for rel in stale]
