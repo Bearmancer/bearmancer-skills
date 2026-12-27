@@ -626,7 +626,8 @@ if __name__ == "__main__":
 		name, store, *args = sys.argv[2:]
 		print(stand_in(name, args, sys.stdin.buffer.read().decode("utf-8") if "--input" in args else None, store))
 		raise SystemExit
-	chosen = [name for name, _ in CASES if "".join(sys.argv[1:2]) in name]
+	shard, shards = map(int, os.environ.get("CHECK_SHARD", "1/1").split("/"))
+	chosen = [name for name, _ in CASES if "".join(sys.argv[1:2]) in name][shard - 1 :: shards]
 	# Cases swap globals of form.py, so they run side by side in processes, never in threads.
 	with ProcessPoolExecutor(min(4, os.cpu_count() or 1)) as pool:
 		failed = [f"{name}: {why}" for name, why in zip(chosen, pool.map(verdict, chosen), strict=True) if why]

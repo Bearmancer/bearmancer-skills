@@ -1035,7 +1035,8 @@ def _():
 
 
 def run(list_only, substr):
-	chosen = [(name, fn) for name, fn in CHECKS if substr in name]
+	shard, shards = map(int, os.environ.get("CHECK_SHARD", "1/1").split("/"))
+	chosen = [(name, fn) for name, fn in CHECKS if substr in name][shard - 1 :: shards]
 	if list_only:
 		print("\n".join(name for name, _ in chosen))
 		return 0
