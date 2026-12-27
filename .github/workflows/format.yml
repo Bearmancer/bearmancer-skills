@@ -1,4 +1,4 @@
-# Every repository formats with this workflow and with dprint.json, each pinned to one commit of this repository.
+# The other repositories call this workflow and extend dprint.json, both pinned to one commit of this repository.
 name: format
 
 on:
