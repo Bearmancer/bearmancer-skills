@@ -27,6 +27,8 @@ jobs:
                     echo "86871d5d944a9bd8d8827226ccf9620aa02c8e8165f98c1e6199a301ebb6e44b  $RUNNER_TEMP/dprint.zip" | sha256sum -c
                     unzip -q "$RUNNER_TEMP/dprint.zip" -d "$RUNNER_TEMP/dprint"
                     echo "$RUNNER_TEMP/dprint" >> "$GITHUB_PATH"
+            -   name: Download the config and plugins
+                run: for wait in 5 20 60; do dprint install && exit 0; sleep $wait; done; dprint install
             -   run: dprint fmt
             -   name: Commit the formatting
                 run: |

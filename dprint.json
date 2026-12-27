@@ -53,8 +53,6 @@
 		"npm:@dprint/markdown@0.23.2",
 		"npm:@dprint/toml@0.8.0",
 		"npm:@dprint/csharpier@0.3.2",
-		"npm:@dprint/csharpier@0.3.2",
-		"npm:@dprint/csharpier@0.3.2",
 		"npm:@dprint/ruff@0.8.5",
 		"npm:dprint-plugin-yaml@0.6.0",
 		"npm:dprint-plugin-pwsh@0.2.0",
