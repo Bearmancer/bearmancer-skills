@@ -13,8 +13,8 @@ from html.parser import HTMLParser
 import httpx
 
 USAGE = """usage: language.py "<word or phrase>"            the word and its Datamuse candidates
-       language.py "<word>, <word>, ..."         only those words
-       language.py --attest "<word or phrase>"   passages that use it"""
+	language.py "<word>, <word>, ..."         only those words
+	language.py --attest "<word or phrase>"   passages that use it"""
 AGENT = {"User-Agent": "language-skill/1.0"}
 WIKTIONARY = "https://en.wiktionary.org/w/api.php"
 BATCH, CANDIDATE_CUT = 21, 600

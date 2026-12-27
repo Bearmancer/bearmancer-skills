@@ -4,7 +4,7 @@ Flags: OK, BROKEN (dead, redirect-to-root, soft 404, network error), JS? (script
 (401/403/429/503, a robot-check page or a paywall). Re-check BLOCKED and JS? with the web tools the `web-mcp-routing`
 skill routes; BGG answers 403 to bots, so its links need that.
 
-  rr urlaudit <url>... | -f file.md      exit 1 when any URL is not OK
+	rr urlaudit <url>... | -f file.md      exit 1 when any URL is not OK
 """
 
 import argparse

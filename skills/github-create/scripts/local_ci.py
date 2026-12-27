@@ -1,7 +1,7 @@
 """
 local_ci.py: run the Linux jobs of a repo's own pull-request workflows here, in Docker, with nektos/act.
 
-  local_ci.py <clone> [--workflow <file>]... [--job <id>] [--minutes 20]
+	local_ci.py <clone> [--workflow <file>]... [--job <id>] [--minutes 20]
 
 It prints one line per job: PASS, FAIL or NOT RUN with the reason. act itself exits 0 when it skips a job, and it can run
 the Windows half of a mixed job on Linux and call it a success, so only a job whose runner has a Linux image here counts.

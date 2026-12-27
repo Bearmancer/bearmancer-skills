@@ -13,16 +13,16 @@ Take the mode from the request, and `scene_any` when it does not say. Name the m
 
 ```text
 for each work:
-  compilation: EXCLUDE, listed apart
-  scenes unknown, a scene with someone unnamed, or a scene with no female performer: HOLD
-  scene_any:
-    a scene where every performer is natural: KEEP
-    else a scene with no fake performer (so someone in it is unknown): HOLD
-    else: ELIMINATE
-  cast_all:
-    a natural performer: KEEP
-    else an unknown performer: HOLD
-    else: ELIMINATE
+	compilation: EXCLUDE, listed apart
+	scenes unknown, a scene with someone unnamed, or a scene with no female performer: HOLD
+	scene_any:
+		a scene where every performer is natural: KEEP
+		else a scene with no fake performer (so someone in it is unknown): HOLD
+		else: ELIMINATE
+	cast_all:
+		a natural performer: KEEP
+		else an unknown performer: HOLD
+		else: ELIMINATE
 ```
 
 Under `scene_any`, flag every work that has a scene with both kinds for review, whatever its verdict.

@@ -159,7 +159,7 @@ def prepare(folder):
 def read(folder):
 	form = load(folder)
 	answers = current(form, saved(gist_id(folder))[0])
-	(folder / "answers.json").write_text(json.dumps(answers, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+	(folder / "answers.json").write_text(json.dumps(answers, indent="\t", ensure_ascii=False) + "\n", encoding="utf-8")
 	for question in [*form["questions"], {"id": "else", "title": "Anything else"}]:
 		if answer := answers.get(question["id"]):
 			print(f"[{question['id']}] {question['title']}")
@@ -218,7 +218,7 @@ def serve(folder, port):
 				return self.reply(400, f"bad answers: {error}".encode(), "text/plain")
 
 			def push():
-				content = json.dumps(kept, indent=2, ensure_ascii=False)
+				content = json.dumps(kept, indent="\t", ensure_ascii=False)
 				body = json.dumps({"files": {"answers.json": {"content": content}}})
 				version = json.loads(run("gh", "api", f"gists/{gist}", "-X", "PATCH", "--input", "-", body=body))["updated_at"]
 				return {"msg": f"Saved to gist: {len(kept.keys() - {'else'})} answered", "version": version}

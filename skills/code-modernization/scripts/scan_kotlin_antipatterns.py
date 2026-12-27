@@ -1,16 +1,16 @@
 """Scan Kotlin sources and build files for superseded forms, and print the replacement for each.
 
-  uv run scan_kotlin_antipatterns.py PATH [PATH...] [--target VERSION] [--min-severity LEVEL] [--include-experimental]
-                                     [--strict] [--json]
-  uv run scan_kotlin_antipatterns.py --list-rules [--target VERSION]
+	uv run scan_kotlin_antipatterns.py PATH [PATH...] [--target VERSION] [--min-severity LEVEL] [--include-experimental]
+		[--strict] [--json]
+	uv run scan_kotlin_antipatterns.py --list-rules [--target VERSION]
 
 --target is the project's Kotlin version; without it, the newest release the rules were checked against. Severity on it:
 
-  error      does not compile, or fails the build
-  warn       compiles with a deprecation warning
-  upcoming   silent on the target, a warning or an error in a later version
-  modernize  valid, superseded by a stable form that the target already has
-  info       needs judgement; shown with --min-severity info
+	error      does not compile, or fails the build
+	warn       compiles with a deprecation warning
+	upcoming   silent on the target, a warning or an error in a later version
+	modernize  valid, superseded by a stable form that the target already has
+	info       needs judgement; shown with --min-severity info
 
 A form whose replacement is still experimental is reported only with --include-experimental.
 
@@ -295,7 +295,7 @@ for f, source in sources.items():
 shown = [x for x in findings if LEVELS.index(x["severity"]) >= LEVELS.index(args.min_severity)]
 shown.sort(key=lambda x: (-LEVELS.index(x["severity"]), x["file"], x["line"]))
 if args.json:
-	print(json.dumps(shown, indent=2, ensure_ascii=False))
+	print(json.dumps(shown, indent="\t", ensure_ascii=False))
 else:
 	for x in shown:
 		note = x["later"] if x["severity"] == "upcoming" else f"since {x['since']}{f', {x["later"]}' if x['later'] else ''}"

@@ -43,7 +43,7 @@ Use a scope function only where it removes lines. Prefer default and named argum
 
 ```kotlin
 val city: StateFlow<String>
-    field = MutableStateFlow("")
+	field = MutableStateFlow("")
 
 fun update(name: String) { city.value = name }
 ```

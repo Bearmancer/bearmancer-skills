@@ -12,10 +12,10 @@ function Assert-RunStarted {
 
 <#
 .SYNOPSIS
-    Appends a timestamped line to this run's wizard.log.
+	Appends a timestamped line to this run's wizard.log.
 .DESCRIPTION
-    Never throws, because the failure handler logs through it and a logging
-    error must not replace the error being reported. Never pass a secret value.
+	Never throws, because the failure handler logs through it and a logging
+	error must not replace the error being reported. Never pass a secret value.
 #>
 function Write-WizardLog {
 	[CmdletBinding()]
@@ -29,9 +29,9 @@ function Write-WizardLog {
 
 <#
 .SYNOPSIS
-    Prints one short status line for a person watching, and logs it.
+	Prints one short status line for a person watching, and logs it.
 .PARAMETER Level
-    Info (white), Step (cyan), Ok (green), Warn (yellow) or Fail (red).
+	Info (white), Step (cyan), Ok (green), Warn (yellow) or Fail (red).
 #>
 function Write-WizardStatus {
 	[Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSAvoidUsingWriteHost', '', Justification = 'Colored status lines for a person watching the run; the log carries the detail.')]
@@ -96,15 +96,15 @@ function Hide-Secret([string]$Text) {
 
 <#
 .SYNOPSIS
-    Returns the full environment record as text lines: the default for every long or unattended run.
+	Returns the full environment record as text lines: the default for every long or unattended run.
 .DESCRIPTION
-    Covers PowerShell and OS versions, user and elevation, PID and parent chain,
-    cwd, execution policies, cultures, console encodings, loaded modules, PATH
-    one entry per line, every environment variable, and fixed-drive free space.
-    Start-WizardRun logs it; any other script can write it to a log of its own.
-    Masking goes by shape: a variable whose name reads like a secret, a password
-    in a URL, a secret-named option on a command line. A secret in any other
-    form is recorded as it is.
+	Covers PowerShell and OS versions, user and elevation, PID and parent chain,
+	cwd, execution policies, cultures, console encodings, loaded modules, PATH
+	one entry per line, every environment variable, and fixed-drive free space.
+	Start-WizardRun logs it; any other script can write it to a log of its own.
+	Masking goes by shape: a variable whose name reads like a secret, a password
+	in a URL, a secret-named option on a command line. A secret in any other
+	form is recorded as it is.
 #>
 function Get-WizardEnvironmentRecord {
 	[CmdletBinding()]
@@ -150,16 +150,16 @@ function Get-WizardEnvironmentRecord {
 
 <#
 .SYNOPSIS
-    Starts a run: run folder, wizard.log, transcript, QuickEdit off.
+	Starts a run: run folder, wizard.log, transcript, QuickEdit off.
 .DESCRIPTION
-    Each run writes only into Desktop\ps-wizard\<wizard name>\<timestamp>\
-    (wizard.log, transcript.log, output\, backup\), so files from an earlier
-    run can never satisfy this run's checks.
+	Each run writes only into Desktop\ps-wizard\<wizard name>\<timestamp>\
+	(wizard.log, transcript.log, output\, backup\), so files from an earlier
+	run can never satisfy this run's checks.
 .PARAMETER ScriptPath
-    The wizard's own path; defaults to the calling script.
+	The wizard's own path; defaults to the calling script.
 .PARAMETER Unattended
-    Skips the closing 'Press ENTER' hold in Stop-WizardRun, so a run started
-    without a person at the keyboard (an elevated lane launcher) exits on its own.
+	Skips the closing 'Press ENTER' hold in Stop-WizardRun, so a run started
+	without a person at the keyboard (an elevated lane launcher) exits on its own.
 #>
 function Start-WizardRun {
 	[Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSAvoidUsingWriteHost', '', Justification = 'The environment record goes to the transcript as well as wizard.log.')]
@@ -213,12 +213,12 @@ function Start-WizardRun {
 
 <#
 .SYNOPSIS
-    Ends a run: restores the console, stops the transcript, and keeps a window a
-    person is watching open until ENTER. Call it in finally.
+	Ends a run: restores the console, stops the transcript, and keeps a window a
+	person is watching open until ENTER. Call it in finally.
 .DESCRIPTION
-    The closing hold needs a console with a real keyboard. A run started with
-    -Unattended, one in session 0, and one with redirected input or output, as
-    when an agent launches it, end at once.
+	The closing hold needs a console with a real keyboard. A run started with
+	-Unattended, one in session 0, and one with redirected input or output, as
+	when an agent launches it, end at once.
 #>
 function Stop-WizardRun {
 	[CmdletBinding(SupportsShouldProcess)]
@@ -234,7 +234,7 @@ function Stop-WizardRun {
 
 <#
 .SYNOPSIS
-    Announces the next step as "Step n of m: name".
+	Announces the next step as "Step n of m: name".
 #>
 function Invoke-WizardStep {
 	[CmdletBinding()]
@@ -246,10 +246,10 @@ function Invoke-WizardStep {
 
 <#
 .SYNOPSIS
-    Stops the run before step 1 when a required path is missing, the Desktop drive is short of space, or the run was started by an app that it changes.
+	Stops the run before step 1 when a required path is missing, the Desktop drive is short of space, or the run was started by an app that it changes.
 .PARAMETER NotUnder
-    Process names, such as those of an app whose config the wizard deletes or
-    rewrites. The run stops when one of them is an ancestor of this process.
+	Process names, such as those of an app whose config the wizard deletes or
+	rewrites. The run stops when one of them is an ancestor of this process.
 #>
 function Assert-WizardPrerequisite {
 	[CmdletBinding()]
@@ -272,11 +272,11 @@ function Assert-WizardPrerequisite {
 
 <#
 .SYNOPSIS
-    Pauses for a hands-on step only a person can do, optionally opening a web page first.
+	Pauses for a hands-on step only a person can do, optionally opening a web page first.
 .DESCRIPTION
-    Use it for an action in another program, or, with a -Prompt that says so, for
-    the go-ahead before a step that cannot be undone. Keys typed earlier are
-    discarded, so a stray ENTER cannot skip it.
+	Use it for an action in another program, or, with a -Prompt that says so, for
+	the go-ahead before a step that cannot be undone. Keys typed earlier are
+	discarded, so a stray ENTER cannot skip it.
 #>
 function Wait-HumanAction {
 	[CmdletBinding()]
@@ -296,9 +296,9 @@ function Wait-HumanAction {
 
 <#
 .SYNOPSIS
-    Asks a person to type a value that is not secret; ENTER keeps -Current.
+	Asks a person to type a value that is not secret; ENTER keeps -Current.
 .DESCRIPTION
-    The value is returned, never printed or logged.
+	The value is returned, never printed or logged.
 #>
 function Read-PlainValue {
 	[CmdletBinding()]
@@ -316,14 +316,14 @@ function Read-PlainValue {
 
 <#
 .SYNOPSIS
-    Asks a person to type a secret; returns a SecureString.
+	Asks a person to type a secret; returns a SecureString.
 .DESCRIPTION
-    Read-Host -AsSecureString echoes only '*', and the typed value lives only in
-    the returned SecureString. It never reaches the screen, wizard.log, the
-    transcript or command history; only -Name is recorded. Pass the result to
-    Write-PersistedValue, which converts it to text only for the instant of the
-    write. An empty entry returns $null when -AllowEmpty is set (keep the
-    current secret), and throws otherwise.
+	Read-Host -AsSecureString echoes only '*', and the typed value lives only in
+	the returned SecureString. It never reaches the screen, wizard.log, the
+	transcript or command history; only -Name is recorded. Pass the result to
+	Write-PersistedValue, which converts it to text only for the instant of the
+	write. An empty entry returns $null when -AllowEmpty is set (keep the
+	current secret), and throws otherwise.
 #>
 function Read-SecretValue {
 	[CmdletBinding()]
@@ -347,11 +347,11 @@ function Read-SecretValue {
 
 <#
 .SYNOPSIS
-    Reads the value currently stored for -Key, or $null when there is none.
+	Reads the value currently stored for -Key, or $null when there is none.
 .DESCRIPTION
-    A read that fails throws, so it never passes for "no value". Environment
-    reads the User value first and then Machine, the order a new process sees,
-    except for PATH, where a new process joins the two.
+	A read that fails throws, so it never passes for "no value". Environment
+	reads the User value first and then Machine, the order a new process sees,
+	except for PATH, where a new process joins the two.
 #>
 function Get-ExistingValue {
 	[CmdletBinding()]
@@ -372,15 +372,15 @@ function Get-ExistingValue {
 
 <#
 .SYNOPSIS
-    Writes one value to a User env var, a registry value, or a KEY=VALUE line in a file.
+	Writes one value to a User env var, a registry value, or a KEY=VALUE line in a file.
 .DESCRIPTION
-    A Registry write keeps the type that the value already has, except that a
-    number replaces text as a number. A new value is a DWORD ([int]), a QWORD
-    ([long]) or a string. -Value may be a SecureString from Read-SecretValue: it is converted to text
-    only for the write, and the value is never logged. Environment writes use
-    [Environment]::SetEnvironmentVariable (never setx). A File write replaces the
-    KEY= line where it stands or appends one, and keeps the file's line endings
-    and encoding. A file that is neither UTF-8 nor marked as UTF-16 is refused.
+	A Registry write keeps the type that the value already has, except that a
+	number replaces text as a number. A new value is a DWORD ([int]), a QWORD
+	([long]) or a string. -Value may be a SecureString from Read-SecretValue: it is converted to text
+	only for the write, and the value is never logged. Environment writes use
+	[Environment]::SetEnvironmentVariable (never setx). A File write replaces the
+	KEY= line where it stands or appends one, and keeps the file's line endings
+	and encoding. A file that is neither UTF-8 nor marked as UTF-16 is refused.
 #>
 function Write-PersistedValue {
 	[CmdletBinding(SupportsShouldProcess)]
@@ -432,13 +432,13 @@ function Write-PersistedValue {
 
 <#
 .SYNOPSIS
-    Force-closes running apps that block the task.
+	Force-closes running apps that block the task.
 .DESCRIPTION
-    Closing an app can lose unsaved work, so the run's caller decides before the
-    run: pass -NoUnsavedWork for processes that hold no user data (updaters,
-    tray agents), or -AllowUnsavedWorkLoss once the owner has agreed. Without
-    either, a running blocker stops the run. So does a blocker that this wizard
-    itself runs under, since closing it would end the run halfway.
+	Closing an app can lose unsaved work, so the run's caller decides before the
+	run: pass -NoUnsavedWork for processes that hold no user data (updaters,
+	tray agents), or -AllowUnsavedWorkLoss once the owner has agreed. Without
+	either, a running blocker stops the run. So does a blocker that this wizard
+	itself runs under, since closing it would end the run halfway.
 #>
 function Close-BlockingProcess {
 	[CmdletBinding(SupportsShouldProcess)]
@@ -464,13 +464,13 @@ function Close-BlockingProcess {
 
 <#
 .SYNOPSIS
-    Copies the paths this run will change into the run's backup folder; returns that folder.
+	Copies the paths this run will change into the run's backup folder; returns that folder.
 .DESCRIPTION
-    Back up only what a step writes. A missing source is reported and skipped.
-    Registry keys (HKCU:\..., HKLM:\...) are exported with reg.exe to a .reg file;
-    file-system paths are copied. Of two sources with the same name, the later
-    one goes into a numbered subfolder; wizard.log says where each went. Any copy
-    or export failure throws.
+	Back up only what a step writes. A missing source is reported and skipped.
+	Registry keys (HKCU:\..., HKLM:\...) are exported with reg.exe to a .reg file;
+	file-system paths are copied. Of two sources with the same name, the later
+	one goes into a numbered subfolder; wizard.log says where each went. Any copy
+	or export failure throws.
 #>
 function Invoke-QuickBackup {
 	[CmdletBinding()]
@@ -499,15 +499,15 @@ function Invoke-QuickBackup {
 
 <#
 .SYNOPSIS
-    Runs a program with a timeout; returns ExitCode and, with -CaptureOutput, Output.
+	Runs a program with a timeout; returns ExitCode and, with -CaptureOutput, Output.
 .DESCRIPTION
-    Use instead of Start-Process -Wait, which has no timeout and does not set an
-    exit code. It throws only when the program cannot start or passes its limit:
-    test ExitCode yourself. Pass absolute paths: the child starts in -WorkingDirectory, or in
-    the current folder when that is on the file system. Each argument is passed
-    separately, so spaces and quotes need no escaping, except for a .cmd or .bat,
-    which cmd parses again. When a program ends but a child it left running still
-    holds its output, Output has what arrived until then.
+	Use instead of Start-Process -Wait, which has no timeout and does not set an
+	exit code. It throws only when the program cannot start or passes its limit:
+	test ExitCode yourself. Pass absolute paths: the child starts in -WorkingDirectory, or in
+	the current folder when that is on the file system. Each argument is passed
+	separately, so spaces and quotes need no escaping, except for a .cmd or .bat,
+	which cmd parses again. When a program ends but a child it left running still
+	holds its output, Output has what arrived until then.
 #>
 function Invoke-NativeProcess {
 	[CmdletBinding()]
@@ -540,12 +540,12 @@ function Invoke-NativeProcess {
 
 <#
 .SYNOPSIS
-    Returns a Windows optional feature's state ('Enabled', 'Disabled', ...) via dism.exe.
+	Returns a Windows optional feature's state ('Enabled', 'Disabled', ...) via dism.exe.
 .DESCRIPTION
-    The DISM cmdlets fail in the packaged pwsh 7 (Microsoft Store, .msixbundle);
-    dism.exe works from any host.
-    Throws when dism fails or prints no state, so a failed query is never read as
-    "not installed".
+	The DISM cmdlets fail in the packaged pwsh 7 (Microsoft Store, .msixbundle);
+	dism.exe works from any host.
+	Throws when dism fails or prints no state, so a failed query is never read as
+	"not installed".
 #>
 function Get-OptionalFeatureState {
 	[CmdletBinding()]
@@ -559,7 +559,7 @@ function Get-OptionalFeatureState {
 
 <#
 .SYNOPSIS
-    Disables a Windows optional feature via dism.exe; returns $true when a restart is needed.
+	Disables a Windows optional feature via dism.exe; returns $true when a restart is needed.
 #>
 function Disable-OptionalFeature {
 	[CmdletBinding(SupportsShouldProcess)]
@@ -573,11 +573,11 @@ function Disable-OptionalFeature {
 
 <#
 .SYNOPSIS
-    Records software this run installed, so a failed run can uninstall it.
+	Records software this run installed, so a failed run can uninstall it.
 .DESCRIPTION
-    Call it right after an install that ended well, and only when the program was
-    not there before the run: a rollback would remove the owner's own copy. Only an error that stops the run uninstalls,
-    newest first; a failed goal check does not.
+	Call it right after an install that ended well, and only when the program was
+	not there before the run: a rollback would remove the owner's own copy. Only an error that stops the run uninstalls,
+	newest first; a failed goal check does not.
 #>
 function Register-InstalledSoftware {
 	[CmdletBinding()]
@@ -627,11 +627,11 @@ function Uninstall-RunSoftware {
 
 <#
 .SYNOPSIS
-    Runs one goal check and records pass or fail; never stops the other checks.
+	Runs one goal check and records pass or fail; never stops the other checks.
 .DESCRIPTION
-    Passes only when the block's last output is exactly $true, so it must prove
-    the goal state ('Disabled'), not the absence of a bad one (-ne 'Enabled'),
-    which a failed query also satisfies. Compute everything inside the block.
+	Passes only when the block's last output is exactly $true, so it must prove
+	the goal state ('Disabled'), not the absence of a bad one (-ne 'Enabled'),
+	which a failed query also satisfies. Compute everything inside the block.
 #>
 function Test-WizardGoal {
 	[CmdletBinding()]
@@ -655,7 +655,7 @@ function Test-WizardGoal {
 
 <#
 .SYNOPSIS
-    Records something a person must still do by hand; it is listed in the summary.
+	Records something a person must still do by hand; it is listed in the summary.
 #>
 function Add-ManualFollowUp {
 	[CmdletBinding()]
@@ -675,7 +675,7 @@ function Write-RunSummary {
 
 <#
 .SYNOPSIS
-    Prints the summary and returns the exit code: 0 only when at least one check ran and all passed.
+	Prints the summary and returns the exit code: 0 only when at least one check ran and all passed.
 #>
 function Complete-WizardRun {
 	[CmdletBinding()]
@@ -693,7 +693,7 @@ function Complete-WizardRun {
 
 <#
 .SYNOPSIS
-    Handles an error that stopped the run: logs it with its stack, uninstalls what the run installed, prints the summary, returns exit code 1.
+	Handles an error that stopped the run: logs it with its stack, uninstalls what the run installed, prints the summary, returns exit code 1.
 #>
 function Complete-WizardFailure {
 	[CmdletBinding()]

@@ -2,7 +2,7 @@
 #Requires -RunAsAdministrator
 <#
 .SYNOPSIS
-    Opens a wizard in a visible elevated window on the logged-on user's desktop, from any Windows session, and proves the window is visible.
+	Opens a wizard in a visible elevated window on the logged-on user's desktop, from any Windows session, and proves the window is visible.
 #>
 [Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSAvoidUsingWriteHost', '', Justification = 'Console launcher.')]
 param([Parameter(Mandatory)][string]$Path)
@@ -26,7 +26,7 @@ $native = Add-Type -PassThru -Name Win -Namespace OpenWizard -MemberDefinition '
 $window = $native::GetConsoleWindow()
 [void]$native::SetForegroundWindow($window)
 $state = [ordered]@{ pid = $PID; session = (Get-Process -Id $PID).SessionId; visible = $native::IsWindowVisible($window); exit = $null; screen = '' }
-$state | ConvertTo-Json | Set-Content -LiteralPath '__REPORT__.new'
+$state | ConvertTo-Json -Compress | Set-Content -LiteralPath '__REPORT__.new'
 Move-Item -LiteralPath '__REPORT__.new' -Destination '__REPORT__'
 & (Join-Path $PSHOME 'pwsh.exe') -NoProfile -ExecutionPolicy Bypass -File '__WIZARD__'
 $state.exit = $LASTEXITCODE
@@ -36,7 +36,7 @@ if ($state.exit) {
 	$rows = $ui.GetBufferContents([Management.Automation.Host.Rectangle]::new(0, [math]::Max(0, $last - 15), $ui.BufferSize.Width - 1, $last))
 	$state.screen = (0..($rows.GetLength(0) - 1) | ForEach-Object { $y = $_; (-join (0..($rows.GetLength(1) - 1) | ForEach-Object { $rows[$y, $_].Character })).TrimEnd() }) -join "`n"
 }
-if (Test-Path -LiteralPath '__REPORT__') { $state | ConvertTo-Json | Set-Content -LiteralPath '__REPORT__.new'; Move-Item -LiteralPath '__REPORT__.new' -Destination '__REPORT__' -Force }
+if (Test-Path -LiteralPath '__REPORT__') { $state | ConvertTo-Json -Compress | Set-Content -LiteralPath '__REPORT__.new'; Move-Item -LiteralPath '__REPORT__.new' -Destination '__REPORT__' -Force }
 exit $state.exit
 '@.Replace('__REPORT__', $report.Replace("'", "''")).Replace('__WIZARD__', $wizard.Replace("'", "''"))
 $encoded = [Convert]::ToBase64String([Text.Encoding]::Unicode.GetBytes($body))

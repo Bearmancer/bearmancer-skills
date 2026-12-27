@@ -1,10 +1,10 @@
 """
 workspace.py: the run directory of the github-create skill, from the first read of a repo's rules to the guarded delete.
 
-  open <owner>/<repo>...     a run directory per repo, with only the files that can hold a rule: seconds on any repo
-  index <dir>...             the rest of the clone and its CodeGraph index
-  tree <dir> <name>          a git worktree for one issue or PR, with an index of its own copied from the base clone's
-  close <dir>...             delete the run directory, unless it holds work that is not on GitHub
+	open <owner>/<repo>...     a run directory per repo, with only the files that can hold a rule: seconds on any repo
+	index <dir>...             the rest of the clone and its CodeGraph index
+	tree <dir> <name>          a git worktree for one issue or PR, with an index of its own copied from the base clone's
+	close <dir>...             delete the run directory, unless it holds work that is not on GitHub
 
 A run directory holds `repo` (the base clone), one folder per `tree`, `notes`, `ledgers`, and the drafts: every `.md` file
 directly in it is a text that has not been posted yet, and `close` keeps the folder for it.

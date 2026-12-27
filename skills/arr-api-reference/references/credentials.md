@@ -12,8 +12,8 @@ Open only the file of the service you need, read its values into the process, an
 	```powershell
 	$secrets = @{}
 	Get-Content "$HOME\.secrets\Sonarr.env" | Where-Object { $_ -match '^\s*[^#=\s][^=]*=' } | ForEach-Object {
-	    $k, $v = $_ -split '=', 2
-	    $secrets[$k.Trim()] = $v.Trim()
+		$k, $v = $_ -split '=', 2
+		$secrets[$k.Trim()] = $v.Trim()
 	}
 	```
 

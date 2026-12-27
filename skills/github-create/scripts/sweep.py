@@ -211,7 +211,7 @@ def main():
 	report["warnings"] = warnings
 
 	if args.json:
-		output_str = json.dumps(report, indent=2)
+		output_str = json.dumps(report, indent="\t")
 		if args.out:
 			Path(args.out).write_text(output_str, encoding="utf-8")
 		else:

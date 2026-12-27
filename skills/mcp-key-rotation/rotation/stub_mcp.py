@@ -4,11 +4,11 @@ The probe reads the vendor variable named by the `vendors.json` beside the packa
 one set in its environment holds its key, and `FP` is that key's 12-hex fingerprint. `STUB_BEHAVE` names a JSON file read
 at every message: `{"<fp>": {...}, "*": {...}}`, the entry of its own fingerprint else `*` else `{}`. Fields:
 
-  start        `exit`: exit code 3 at the first message, without answering (a server that refuses to start on its key);
-               `error-init`: answer `initialize` with a JSON-RPC error and every later request too (a bridge that stays up).
-  delay        seconds to wait before that exit.
-  text         the text of a flagged reply.
-  grandchild   true: start a sleeping grandchild at launch and log its pid (tree-kill cases).
+	start        `exit`: exit code 3 at the first message, without answering (a server that refuses to start on its key);
+		`error-init`: answer `initialize` with a JSON-RPC error and every later request too (a bridge that stays up).
+	delay        seconds to wait before that exit.
+	text         the text of a flagged reply.
+	grandchild   true: start a sleeping grandchild at launch and log its pid (tree-kill cases).
 
 A `tools/call` is steered by its `query` argument: `ok` (default) answers `ok fp=<fp>`; `flag` answers an `isError` result
 carrying `text`; `rpc` a JSON-RPC error carrying `text`; `page` a plain result whose text mentions 401 and credits;

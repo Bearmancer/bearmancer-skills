@@ -31,14 +31,14 @@ Import-Module "$PSScriptRoot\PsWizard.psm1" -Force
 
 $code = 1
 try {
-    Start-WizardRun -Title '<procedure>' -Steps 3
-    Assert-WizardPrerequisite -Path @('<a path the job needs>')
-    Invoke-WizardStep 'Back up'
-    Invoke-QuickBackup -Path @('<only what a step writes>')
-    Invoke-WizardStep '<step>'
-    Invoke-WizardStep 'Verify'
-    Test-WizardGoal '<goal>' { (Get-ExistingValue -Key '<key>' -Sink Environment) -eq '<value>' }
-    $code = Complete-WizardRun
+	Start-WizardRun -Title '<procedure>' -Steps 3
+	Assert-WizardPrerequisite -Path @('<a path the job needs>')
+	Invoke-WizardStep 'Back up'
+	Invoke-QuickBackup -Path @('<only what a step writes>')
+	Invoke-WizardStep '<step>'
+	Invoke-WizardStep 'Verify'
+	Test-WizardGoal '<goal>' { (Get-ExistingValue -Key '<key>' -Sink Environment) -eq '<value>' }
+	$code = Complete-WizardRun
 }
 catch { $code = Complete-WizardFailure $_ }
 finally { Stop-WizardRun }
@@ -91,7 +91,7 @@ A long job, or one that nobody watches after the UAC prompt, starts with `Start-
 	$acl = [Security.AccessControl.DirectorySecurity]::new()
 	$acl.SetAccessRuleProtection($true, $false)
 	foreach ($sid in [Security.Principal.WindowsIdentity]::GetCurrent().User.Value, 'S-1-5-18', 'S-1-5-32-544') {
-	    $acl.AddAccessRule([Security.AccessControl.FileSystemAccessRule]::new([Security.Principal.SecurityIdentifier]$sid, 'FullControl', 'ContainerInherit, ObjectInherit', 'None', 'Allow'))
+		$acl.AddAccessRule([Security.AccessControl.FileSystemAccessRule]::new([Security.Principal.SecurityIdentifier]$sid, 'FullControl', 'ContainerInherit, ObjectInherit', 'None', 'Allow'))
 	}
 	Set-Acl -LiteralPath <dir> -AclObject $acl
 	icacls "<dir>\*" /reset /T

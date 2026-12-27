@@ -2,8 +2,7 @@
 name: complaints-and-escalations
 description: "Indian consumer complaints: refund demands and escalation letters, as PDF, to a company, grievance or nodal officer, regulator, CPGRAMS, ombudsman, Consumer Commission or police. Use when a company cheats or will not refund. Not B2B or contracts."
 license: CC-BY-4.0
-metadata:
-    author: Lance
+metadata: { author: Lance }
 ---
 
 # Complaints and escalations

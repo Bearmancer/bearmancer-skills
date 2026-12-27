@@ -66,6 +66,6 @@ def build(plan, step, job, reply_path):
 	role = role_of(step)
 	parts = [f"# {role.capitalize()} brief", *(f"## {name}\n\n{sections()[name]}" for name in _sections_of(plan["mode"], step))]
 	parts += _extras(plan, role)
-	parts.append("## The job\n\n```json\n" + json.dumps(job, indent=1, ensure_ascii=False) + "\n```")
+	parts.append("## The job\n\n```json\n" + json.dumps(job, indent="\t", ensure_ascii=False) + "\n```")
 	parts.append(f"Write your reply to: {reply_path}")
 	return "\n\n".join(parts) + "\n"

@@ -24,7 +24,7 @@ An existing-thread search, one shared setup, then two pipelines in order.
 
 	```powershell
 	foreach ($kind in 'issue', 'pr') {
-	  gh api -X GET search/issues -f "q=repo:<owner>/<repo> is:$kind terminal (freezes OR hangs OR unresponsive)" -F advanced_search=true -F per_page=100 --jq '.items[] | [.number, .state, .title] | @tsv'
+		gh api -X GET search/issues -f "q=repo:<owner>/<repo> is:$kind terminal (freezes OR hangs OR unresponsive)" -F advanced_search=true -F per_page=100 --jq '.items[] | [.number, .state, .title] | @tsv'
 	}
 	```
 

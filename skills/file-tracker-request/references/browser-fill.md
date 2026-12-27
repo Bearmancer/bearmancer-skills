@@ -79,10 +79,10 @@ await tools.browse.wait_for({ tab: t.tab, selector: "form#request_form #categori
 await tools.browse.eval({
 	tab: t.tab,
 	expression: `(async()=>{
-  const b = await (await fetch('http://127.0.0.1:${port}/payload')).json();
-  const n = document.createElement('pre'); n.id='__payload'; n.style.display='none';
-  n.textContent = JSON.stringify(b.payload); document.body.appendChild(n);
-  const s = document.createElement('script'); s.textContent = b.code; document.head.appendChild(s);
+	const b = await (await fetch('http://127.0.0.1:${port}/payload')).json();
+	const n = document.createElement('pre'); n.id='__payload'; n.style.display='none';
+	n.textContent = JSON.stringify(b.payload); document.body.appendChild(n);
+	const s = document.createElement('script'); s.textContent = b.code; document.head.appendChild(s);
 })()`,
 });
 // poll #__fill_result as above; require ok:true, then confirm, then click #button

@@ -5,22 +5,22 @@ request is never hand-assembled. A spec that breaks a rule exits 2 with every
 problem listed; nothing is written.
 
 Usage:
-  uv run build_payload.py <spec.json> <out_dir> [--sites red,ops]
+	uv run build_payload.py <spec.json> <out_dir> [--sites red,ops]
 
 The spec is one album object or a list of them (a batch). Album keys:
-  title, label, catno, year, discs            required
-  artists   [{"name": "...", "role": "conductor|composer|main|guest|..."}]
-  tags      ["classical"] — the default and normally the whole string. Never
-            artist or composer names as tags (people go in artists rows), and
-            never "live" (RED rewrites it to delete.this.tag, OPS drops it).
-            Any spelling is normalized to lowercase dot-joined tags.
-  image     HTTPS cover URL; image_ops overrides it for OPS (Discogs is refused there)
-  release   album | anthology | live            default album
-  bounty_mb / bounty_gb                         default: disc-count tier
-  overview  lines above Contents (string)
-  contents  the Contents block (from format_contents.py), required
-  sources   list of source URLs, first one is the "Can be downloaded from" line
-  download  overrides the "Can be downloaded from" URL
+	title, label, catno, year, discs            required
+	artists   [{"name": "...", "role": "conductor|composer|main|guest|..."}]
+	tags      ["classical"] — the default and normally the whole string. Never
+		artist or composer names as tags (people go in artists rows), and
+		never "live" (RED rewrites it to delete.this.tag, OPS drops it).
+		Any spelling is normalized to lowercase dot-joined tags.
+	image     HTTPS cover URL; image_ops overrides it for OPS (Discogs is refused there)
+	release   album | anthology | live            default album
+	bounty_mb / bounty_gb                         default: disc-count tier
+	overview  lines above Contents (string)
+	contents  the Contents block (from format_contents.py), required
+	sources   list of source URLs, first one is the "Can be downloaded from" line
+	download  overrides the "Can be downloaded from" URL
 
 Writes <out_dir>/<catno>.<site>.json per album and site, ready for make_bundle.py.
 """
@@ -175,7 +175,7 @@ def main():
 		for site in args.sites.split(","):
 			p = payload(a, site)
 			path = out / f"{a['catno']}.{site}.json"
-			path.write_text(json.dumps(p, ensure_ascii=False, indent=1), encoding="utf-8")
+			path.write_text(json.dumps(p, ensure_ascii=False, indent="\t"), encoding="utf-8")
 			print(f"{path.name}: {len(p['artists'])} artists, tags={p['tags']}, bytes={p['bounty']['bytes']}")
 
 
