@@ -3038,7 +3038,8 @@ def main(argv=None):
 	ap.add_argument("--list", action="store_true")
 	ap.add_argument("-k", dest="only", default="", help="run the checks whose name holds this")
 	args = ap.parse_args(argv)
-	rows = [name for name, _fn in CHECKS if args.only in name]
+	shard, shards = map(int, os.environ.get("CHECK_SHARD", "1/1").split("/"))
+	rows = [name for name, _fn in CHECKS if args.only in name][shard - 1::shards]
 	if args.list:
 		print("\n".join(rows))
 		return 0

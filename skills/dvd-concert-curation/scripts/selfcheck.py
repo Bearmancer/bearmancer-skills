@@ -15,9 +15,10 @@ def run(test):
 	return test, subprocess.run([sys.executable, str(test)], capture_output=True, text=True, encoding="utf-8", errors="replace", env={**os.environ, "PYTHONUTF8": "1"})
 
 
+shard, shards = map(int, os.environ.get("CHECK_SHARD", "1/1").split("/"))
 failed = []
 with ThreadPoolExecutor() as pool:
-	for test, r in pool.map(run, sorted(Path(__file__).parent.glob("test_*.py"))):
+	for test, r in pool.map(run, sorted(Path(__file__).parent.glob("test_*.py"))[shard - 1::shards]):
 		print(f"{'FAIL' if r.returncode else 'pass'}  {test.name}", flush=True)
 		if r.returncode:
 			failed.append(test.name)
