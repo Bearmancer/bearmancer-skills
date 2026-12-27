@@ -24,7 +24,8 @@
 		"indentStyle": "tab"
 	},
 	"csharpier": {
-		"lineWidth": 100
+		"lineWidth": 100,
+		"includeGenerated": true
 	},
 	"shfmt": {
 		"associations": [

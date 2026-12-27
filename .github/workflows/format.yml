@@ -32,13 +32,19 @@ jobs:
             -   run: dprint fmt
             -   name: Commit the formatting
                 run: |
-                    git restore .github/workflows
-                    if ! git diff --quiet; then
+                    if ! git diff --quiet -- . ':!.github/workflows'; then
                         git config user.name "github-actions[bot]"
                         git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-                        git commit -am "style: dprint fmt"
+                        git commit -m "style: dprint fmt" -- . ':!.github/workflows'
                         git push
                     fi
+            # This job's token may not push workflow files, so the job prints their formatting and fails.
+            -   name: Fail on unformatted workflow files
+                run: git diff --exit-code
+            -   name: Fail on anything that skips formatting
+                run: |
+                    if git grep -nIE '(dprint|csharpier|prettier|malva|markup-fmt|pretty-yaml)[-]ignore|(fmt|yapf)[:] *(off|skip|disable)'; then exit 1; fi
+                    if git grep -nE '"(includes|excludes)"' -- '*dprint.json*'; then exit 1; fi
             -   name: Fail on space indentation
                 run: |
                     if git grep -nIP '^\t* [ \t]*\S' -- ':!*.yml' ':!*.yaml'; then exit 1; fi

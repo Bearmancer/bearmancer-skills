@@ -97,10 +97,19 @@ class Box:
 	def env(self):
 		drop = {k: v for k, v in os.environ.items() if not k.startswith(("GIT_", "GITHUB_CREATE"))}
 		return drop | {
-			"HOME": str(self.home), "USERPROFILE": str(self.home), "GIT_CONFIG_GLOBAL": str(self.config), "GIT_CONFIG_NOSYSTEM": "1",
-			"TMPDIR": str(self.tmp), "TEMP": str(self.tmp), "TMP": str(self.tmp), "PYTHONIOENCODING": "cp1252", "GIT_EDITOR": "true",
-			"GITHUB_CREATE_STATE_DIR": str(self.root / "state"), "GIT_CEILING_DIRECTORIES": str(self.root), "PYTHONDONTWRITEBYTECODE": "1",
-		}  # fmt: skip
+			"HOME": str(self.home),
+			"USERPROFILE": str(self.home),
+			"GIT_CONFIG_GLOBAL": str(self.config),
+			"GIT_CONFIG_NOSYSTEM": "1",
+			"TMPDIR": str(self.tmp),
+			"TEMP": str(self.tmp),
+			"TMP": str(self.tmp),
+			"PYTHONIOENCODING": "cp1252",
+			"GIT_EDITOR": "true",
+			"GITHUB_CREATE_STATE_DIR": str(self.root / "state"),
+			"GIT_CEILING_DIRECTORIES": str(self.root),
+			"PYTHONDONTWRITEBYTECODE": "1",
+		}
 
 	def git(self, where, *argv, ok=True):
 		res = subprocess.run(["git", "-C", str(where), *argv], capture_output=True, text=True, encoding="utf-8", env=self.env)
