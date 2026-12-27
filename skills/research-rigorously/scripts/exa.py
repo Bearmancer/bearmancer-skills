@@ -1,8 +1,8 @@
 """`rr exa`: the Exa calls the MCP server does not make.
 
-  rr exa answer <query>
-  rr exa batch start --requests <JSON array|@file> [--metadata <JSON object|@file>] | status <id> | cancel <id>
-  rr exa agent stop|cancel <run_id>
+	rr exa answer <query>
+	rr exa batch start --requests <JSON array|@file> [--metadata <JSON object|@file>] | status <id> | cancel <id>
+	rr exa agent stop|cancel <run_id>
 
 With no key in the environment the call goes through the Hub, which holds the keys. Run through the
 `mcp-key-rotation` launcher, which puts the live key into `EXA_API_KEY`, it goes to `BASE` with that key in the

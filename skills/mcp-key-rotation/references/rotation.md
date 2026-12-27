@@ -44,9 +44,9 @@ Otherwise the gate has three steps.
 1. **Flag.** A reply is flagged when it answers a `tools/call` with `isError: true` or a JSON-RPC `error`, or, in script mode, when the program exits non-zero (its stderr counts, and its stdout only when the whole stdout is a JSON object with an `error` key). An unflagged result is never examined, so page text cannot mark a key.
 2. **One usage call.** A flagged error triggers one usage call for the live key, at most once per vendor and fingerprint per `CHECK_INTERVAL` across every process (the stamp file `~/.rigor/checks/<vendor>/<fingerprint>`, shared by the proxy and script mode). A caller that finds a younger stamp makes no call and releases the reply unchanged. The whole read, all sources together, ends within `USAGE_DEADLINE`.
 3. **The reply decides.** Each source in `vendors.json` `usage` is read in file order, one call each. First match wins:
-   - every source answers 401: a `bad_key` mark;
-   - any source answers a non-2xx status other than 402, or a value does not parse: unknown, no mark (`state` shows the source and status in `usage.error`);
-   - every source answers 2xx or 402: a `credit` mark when every source is spent, else no mark. A source is spent when it answers 402 (the vendor refuses the key for want of credit) or its remaining is at or below the vendor's `spent_below`. For Exa this and `spent_reply` are the only automatic spent signals.
+	- every source answers 401: a `bad_key` mark;
+	- any source answers a non-2xx status other than 402, or a value does not parse: unknown, no mark (`state` shows the source and status in `usage.error`);
+	- every source answers 2xx or 402: a `credit` mark when every source is spent, else no mark. A source is spent when it answers 402 (the vendor refuses the key for want of credit) or its remaining is at or below the vendor's `spent_below`. For Exa this and `spent_reply` are the only automatic spent signals.
 
 A source's remaining is the value at its `remaining` path, else `limit - used`. A source with `remaining`, `used` and `limit` all null is an explicit no-balance source (Exa): its 2xx is not an error and never marks the key spent; only a 402 does. Nothing is summed across sources, so Bright Data's dollar balance and free-tier credit count are never mixed. A spent reply that names a future reset sets the mark's `until`. Every `checked` outcome (`bad_key`, `credit`, `none`, `unknown`) is logged once per distinct text and outcome in `~/.rigor/follow.log`.
 

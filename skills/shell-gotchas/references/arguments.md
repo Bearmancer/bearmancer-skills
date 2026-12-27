@@ -26,10 +26,10 @@ print(sys.argv[1:])
 
 - **A `.cmd` shim, no inner quotes** (`az`, `npm.cmd`): PowerShell and Git Bash add double quotes only around an argument with a space. Give it one, or in PowerShell wrap it yourself.
 
-  ```powershell
-  az version --query '"keys(@)[?@==''azure-cli'']"'
-  az version --query "keys(@)[?@ == 'azure-cli']"
-  ```
+	```powershell
+	az version --query '"keys(@)[?@==''azure-cli'']"'
+	az version --query "keys(@)[?@ == 'azure-cli']"
+	```
 
 - **A `.cmd` shim, with inner quotes:** go round it. Pass the value in a file, call the `.exe` that the shim starts, or take the raw output and filter it in PowerShell.
 - **Windows PowerShell 5.1:** write an inner quote as `\"` and an empty argument as `'""'`, or run the command in PowerShell 7, where that `\"` would arrive with its backslash.

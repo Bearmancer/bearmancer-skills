@@ -142,7 +142,7 @@ const answered = (name) => {
 	return isAnswer(r) && r.url === cfg.url(name);
 };
 const save = () => {
-	fs.writeFileSync(`${FILE}.tmp`, JSON.stringify([...rows.values()], null, 1));
+	fs.writeFileSync(`${FILE}.tmp`, JSON.stringify([...rows.values()], null, "\t"));
 	fs.renameSync(`${FILE}.tmp`, FILE);
 };
 

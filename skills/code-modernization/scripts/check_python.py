@@ -1,6 +1,6 @@
 """Check Python files for old forms, common bugs and what the playbook leaves out.
 
-  uv run check_python.py PATH [PATH...] [--target VERSION]
+	uv run check_python.py PATH [PATH...] [--target VERSION]
 
 Runs ruff (`uv tool install ruff`) with the rules of python-check.toml instead of the project's own settings, then looks for
 what ruff has no rule for. --target is the project's Python: syntax that it lacks is an error, and no newer form is suggested.

@@ -24,42 +24,42 @@ Any other tracker: say these notes do not cover it.
 - Bounty is a reward, not a ransom; no steering to a named filler; no bounty trading or favouritism.
 - No unfilling for trivial reasons or on grounds the request does not state. A deleted rule-breaking request keeps no bounty. Same rules on both sites (OPS calls first-line support "FLS").
 - Submitting spends upload credit and cannot be undone by editing. Confirm exactly
-  once: read the finished payload back, get a yes, click Create. Never ask about the
-  settled defaults below.
+	once: read the finished payload back, get a yes, click Create. Never ask about the
+	settled defaults below.
 
 ## Defaults (automatic)
 
 - **Bounty scales with disc count** (owner ruling 2026-11-18): 1 disc → 2 GB; 2–10 →
-  5 GB; 11–20 → 7 GB; over 20 → 10 GB. Bytes = GB × 1024³. The user naming a number
-  overrides the tier. RED: `#amount_box`=<gb>, `#unit`=gb, `Calculate()`. OPS: same
-  number in GiB (`TIERS` in `scripts/build_payload.py` repeats these tiers: change both), fire native `input` on box and unit (jQuery handler; no global to
-  call); hidden `request_tax` reduces the credited bounty.
+	5 GB; 11–20 → 7 GB; over 20 → 10 GB. Bytes = GB × 1024³. The user naming a number
+	overrides the tier. RED: `#amount_box`=<gb>, `#unit`=gb, `Calculate()`. OPS: same
+	number in GiB (`TIERS` in `scripts/build_payload.py` repeats these tiers: change both), fire native `input` on box and unit (jQuery handler; no global to
+	call); hidden `request_tax` reduces the credited bounty.
 - **Classical CD shape:** Music; release type **Anthology (`6` on both sites) for every
-  box set or collection — never Compilation**; **Live album** for a single non-box live
-  release; Album for a single
-  original studio album. **FLAC exclusively**, Lossless, CD. **Log, cue and checksum
-  stay unticked** on both sites — demanding them is more specific than the upload
-  rules; tick only on explicit user request.
+	box set or collection — never Compilation**; **Live album** for a single non-box live
+	release; Album for a single
+	original studio album. **FLAC exclusively**, Lossless, CD. **Log, cue and checksum
+	stay unticked** on both sites — demanding them is more specific than the upload
+	rules; tick only on explicit user request.
 - **Year** = edition release year, not recording dates.
 - **Catalogue number is mandatory** (owner ruling 2026-11-18): it identifies the exact
-  edition; without it a filler cannot tell which pressing to rip. Never post it blank.
-  When the ranked sources have no row, keep going: an allowed label catalogue (`music-lookup-artists/references/exclusions.md`), the retailer listings, the Discogs label page, and the other MCPs (`exa`, `tavily`, `browse`) are all
-  legitimate. A JS-rendered label page returning an empty shell is not "no catalogue":
-  render it through the browser or a scraping MCP. Ask the owner only when every route
-  is exhausted, naming the ones that failed.
+	edition; without it a filler cannot tell which pressing to rip. Never post it blank.
+	When the ranked sources have no row, keep going: an allowed label catalogue (`music-lookup-artists/references/exclusions.md`), the retailer listings, the Discogs label page, and the other MCPs (`exa`, `tavily`, `browse`) are all
+	legitimate. A JS-rendered label page returning an empty shell is not "no catalogue":
+	render it through the browser or a scraping MCP. Ask the owner only when every route
+	is exhausted, naming the ones that failed.
 - **Tags:** `classical` alone (owner ruling 2026-12-05). Never artist or composer
-  names as tags — people belong in the artist rows. Never `live` as a tag: RED
-  rewrites it to `delete.this.tag` and OPS silently drops it. ≤ 200 chars, dots
-  inside multi-word tags, **commas between tags** — Gazelle splits only on commas,
-  so `;` or space joins post one merged tag (`jonathannottexton…`, 50 requests on
-  2026-11-24). `build_payload.py` normalizes and joins them; never type the string
-  by hand. (Supersedes the 2026-11-24 note that free artist tags were accepted —
-  accepted is not wanted.)
+	names as tags — people belong in the artist rows. Never `live` as a tag: RED
+	rewrites it to `delete.this.tag` and OPS silently drops it. ≤ 200 chars, dots
+	inside multi-word tags, **commas between tags** — Gazelle splits only on commas,
+	so `;` or space joins post one merged tag (`jonathannottexton…`, 50 requests on
+	2026-11-24). `build_payload.py` normalizes and joins them; never type the string
+	by hand. (Supersedes the 2026-11-24 note that free artist tags were accepted —
+	accepted is not wanted.)
 - **Image:** HTTPS, verified 200 + image content-type. OPS rejects Discogs URLs
-  ("Please rehost images from discogs.com elsewhere") — rehost to catbox.moe
-  (`curl.exe -F "reqtype=fileupload" -F "fileToUpload=@cover.jpg"
-  https://catbox.moe/user/api.php` → permanent `https://files.catbox.moe/…`, no key)
-  and pass it as `image_ops`; postimages.org also works.
+	("Please rehost images from discogs.com elsewhere") — rehost to catbox.moe
+	(`curl.exe -F "reqtype=fileupload" -F "fileToUpload=@cover.jpg"
+	https://catbox.moe/user/api.php` → permanent `https://files.catbox.moe/…`, no key)
+	and pass it as `image_ops`; postimages.org also works.
 
 ## Research and extraction
 
@@ -94,50 +94,50 @@ opus typos and add any composer the correction introduces to the artist rows.
 ## Procedure
 
 1. Identify tracker; read its reference. **Torrents first, on both sites** (owner
-   ruling 2026-11-18): search `torrents.php?searchstr=<title or conductor>` for an
-   existing rip, and `torrents.php?cataloguenumber=<cat>` for an exact match. Box
-   titles appear under many spellings, so try conductor + label too. A rip already on
-   the tracker means there is nothing to request: report the torrent and stop.
-   **The check is cross-site** (owner ruling 2026-11-19): if _either_ tracker already
-   has the album, do not request it on the other one either. For a multi-volume series,
-   drop every volume present on either site and request only the remainder — the Inbal
-   Exton Bruckner request covers 2/4/7/8 because RED holds 5/6/9, and the Mahler request
-   covers 1/3/4/6 because OPS holds 2/5/7/9/10. A parent box also covers its subsets:
-   RED's Frankfurt complete-symphonies box (1624654) holds Bruckner 1 and 3, so neither
-   was requested.
-   `torrents.php?search=` is **silently ignored** on both sites: it returns the
-   unfiltered newest-torrents list, which reads like hundreds of hits. Only `searchstr`
-   (and the field filters) filter; `requests.php` is the one that takes `search`.
-   A 16-bit FLAC rip ends the job. If the release exists **only as 24-bit FLAC**, the
-   request still goes up — the ask is for the 16-bit CD layer — and the release is
-   logged in a standing `24bit-only.md` inventory (tracker, torrent id, title, label,
-   catalogue, depth, size), one row per such torrent.
+	ruling 2026-11-18): search `torrents.php?searchstr=<title or conductor>` for an
+	existing rip, and `torrents.php?cataloguenumber=<cat>` for an exact match. Box
+	titles appear under many spellings, so try conductor + label too. A rip already on
+	the tracker means there is nothing to request: report the torrent and stop.
+	**The check is cross-site** (owner ruling 2026-11-19): if _either_ tracker already
+	has the album, do not request it on the other one either. For a multi-volume series,
+	drop every volume present on either site and request only the remainder — the Inbal
+	Exton Bruckner request covers 2/4/7/8 because RED holds 5/6/9, and the Mahler request
+	covers 1/3/4/6 because OPS holds 2/5/7/9/10. A parent box also covers its subsets:
+	RED's Frankfurt complete-symphonies box (1624654) holds Bruckner 1 and 3, so neither
+	was requested.
+	`torrents.php?search=` is **silently ignored** on both sites: it returns the
+	unfiltered newest-torrents list, which reads like hundreds of hits. Only `searchstr`
+	(and the field filters) filter; `requests.php` is the one that takes `search`.
+	A 16-bit FLAC rip ends the job. If the release exists **only as 24-bit FLAC**, the
+	request still goes up — the ask is for the 16-bit CD layer — and the release is
+	logged in a standing `24bit-only.md` inventory (tracker, torrent id, title, label,
+	catalogue, depth, size), one row per such torrent.
 2. No torrent → search `requests.php?search=<title>` for an existing request. One
-   already there means **add exactly 1 GB** to its bounty (owner ruling 2026-11-18),
-   never a second request.
+	already there means **add exactly 1 GB** to its bounty (owner ruling 2026-11-18),
+	never a second request.
 3. Neither a torrent nor a request → research via sources; run extraction;
-   cross-check; build description (overview + full work list + source links +
-   barcode). The catalogue number is part of the payload, not an optional extra —
-   settle it before filling anything.
+	cross-check; build description (overview + full work list + source links +
+	barcode). The catalogue number is part of the payload, not an optional extra —
+	settle it before filling anything.
 4. Build the payloads with `uv run "<skill dir>/scripts/build_payload.py" <spec.json> <out_dir>`: one spec
-   (or a list, for a batch) in, lint-clean RED and OPS payloads out. It holds every
-   site code, role, bounty tier, tag rule and the closing block, and exits 2 listing
-   every problem (numeric or non-Latin artist names, conductor-as-composer, missing
-   catalogue number, bad tags, Discogs image for OPS). Never hand-assemble a payload or
-   write an ad-hoc fill script: the 2026-11-24 Nott batch bypassed these scripts and
-   posted artist rows named "1" and merged tags. The site value maps (release types,
-   bitrate codes, media codes) appear in `references/redacted.md`, `references/orpheus.md`
-   and `build_payload.py`: change all three together.
-   Then fill immediately — no skill edits, retros or questions first — per
-   `references/browser-fill.md` (main-world injection, DOM-stashed payload,
-   `make_bundle.py` + `serve_payload.py`). Done when the readback meets that file's completion criterion.
+	(or a list, for a batch) in, lint-clean RED and OPS payloads out. It holds every
+	site code, role, bounty tier, tag rule and the closing block, and exits 2 listing
+	every problem (numeric or non-Latin artist names, conductor-as-composer, missing
+	catalogue number, bad tags, Discogs image for OPS). Never hand-assemble a payload or
+	write an ad-hoc fill script: the 2026-11-24 Nott batch bypassed these scripts and
+	posted artist rows named "1" and merged tags. The site value maps (release types,
+	bitrate codes, media codes) appear in `references/redacted.md`, `references/orpheus.md`
+	and `build_payload.py`: change all three together.
+	Then fill immediately — no skill edits, retros or questions first — per
+	`references/browser-fill.md` (main-world injection, DOM-stashed payload,
+	`make_bundle.py` + `serve_payload.py`). Done when the readback meets that file's completion criterion.
 5. Read the payload back in one compact block — the only confirmation.
 6. On yes: assert `#amount` + button, submit; accept a dialog only if the numbers
-   match (RED fires one ≥ 25 GB; OPS none).
+	match (RED fires one ≥ 25 GB; OPS none).
 7. Verify on the site: redirect to `requests.php?action=view&id=<newid>`, then inject
-   the bundle's `verify` (`scripts/verify_request.js`) and require `ok:true` — it diffs
-   the rendered tag and artist **links** against the payload. In a batch, stop at the
-   first `ok:false`. Kill the payload server afterwards.
+	the bundle's `verify` (`scripts/verify_request.js`) and require `ok:true` — it diffs
+	the rendered tag and artist **links** against the payload. In a batch, stop at the
+	first `ok:false`. Kill the payload server afterwards.
 
 ### Fixing a posted request
 
@@ -153,19 +153,19 @@ A conductor's surname is a starting point, never proof of absence (owner ruling
 2026-11-18). Record terms, pages walked and distinct-group count per site.
 
 - **Walk every page.** Results paginate at 50 groups. Follow `&page=N` until a page
-  adds no new group ids; a page-1 miss means nothing. Measured: `searchstr=Beethoven`
-  on RED fills page 1 and links to page 20+, while `searchstr=Vegh` is 38 groups on one
-  page. Unfollowed pagination links mean you have not searched.
+	adds no new group ids; a page-1 miss means nothing. Measured: `searchstr=Beethoven`
+	on RED fills page 1 and links to page 20+, while `searchstr=Vegh` is 38 groups on one
+	page. Unfollowed pagination links mean you have not searched.
 - **Count group links only**: `torrents.php?id=<n>` and
-  `requests.php?action=view&id=<n>`. Download, `userid` and `torrentid` links inflate
-  the count — OPS `searchstr=Vegh` looks like 134 hits but is 32 groups.
+	`requests.php?action=view&id=<n>`. Download, `userid` and `torrentid` links inflate
+	the count — OPS `searchstr=Vegh` looks like 134 hits but is 32 groups.
 - **A regex that misses `action=view&` returns a false zero on requests.** The first
-  probe of `requests.php?search=Vegh` read 0; the correct pattern found 1. Validate
-  the pattern against a query you know has a hit (e.g. `search=Maazel` → OPS 83111)
-  before trusting any zero.
+	probe of `requests.php?search=Vegh` read 0; the correct pattern found 1. Validate
+	the pattern against a query you know has a hit (e.g. `search=Maazel` → OPS 83111)
+	before trusting any zero.
 - **Surnames collide.** RED `search=Vegh` returns request 204889 "Imrich Végh – Wave
-  Earplug No.4", an electronic artist, not Sándor Végh. Read the titles: a namesake is
-  not your release. Try accented and ASCII spellings both ways.
+	Earplug No.4", an electronic artist, not Sándor Végh. Read the titles: a namesake is
+	not your release. Try accented and ASCII spellings both ways.
 
 ## Artist credit rules (owner ruling 2026-11-19)
 

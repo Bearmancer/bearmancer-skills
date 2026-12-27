@@ -42,12 +42,12 @@ _Done when:_ `preflight latest` exited 0 once in this run, and each repo has a f
 ## 3. Triage each of the account's open PRs
 
 - **Needs update:** an unanswered maintainer review, failing CI on new code, or a merge conflict with the base.
-  1. In `$d/repo`: `git remote add fork <fork-url>` and `git fetch fork <branch>`. Then `workspace tree $d pr-<n> --branch fix-<n> --from fork/<branch>`, and work in `$d/pr-<n>`. A local name of its own avoids a clash when the PR comes from a branch named like the default one. `$d/repo` stays the base that the gate compares with.
-  2. Make the fix under [the executed-fix gate](method.md#the-executed-fix-gate). Resolve conflicts so that the approved intent survives, and rerun any generator the repo requires.
-  3. Finish the rebase, the code, any regenerated assets and the test pass before you push, with [the lease](method.md#the-executed-fix-gate).
-  4. Post one resolution comment with the new SHA, the maintainer's points it addresses, and the local test command with its result. Post no interim updates.
+	1. In `$d/repo`: `git remote add fork <fork-url>` and `git fetch fork <branch>`. Then `workspace tree $d pr-<n> --branch fix-<n> --from fork/<branch>`, and work in `$d/pr-<n>`. A local name of its own avoids a clash when the PR comes from a branch named like the default one. `$d/repo` stays the base that the gate compares with.
+	2. Make the fix under [the executed-fix gate](method.md#the-executed-fix-gate). Resolve conflicts so that the approved intent survives, and rerun any generator the repo requires.
+	3. Finish the rebase, the code, any regenerated assets and the test pass before you push, with [the lease](method.md#the-executed-fix-gate).
+	4. Post one resolution comment with the new SHA, the maintainer's points it addresses, and the local test command with its result. Post no interim updates.
 
-  _Done when:_ the update passed the gate, the fix is pushed and the one comment is posted.
+	_Done when:_ the update passed the gate, the fix is pushed and the one comment is posted.
 - **Awaiting maintainer:** mergeable, clean, CI green or red only where the base commit is too, and every review point answered under the executed-fix gate. Leave it as it is and record it.
 - **Superseded:** the mechanism has landed upstream, or the maintainer closed the underlying issue. Close the PR and cite the upstream commit or PR, then purge its branch in step 4.
 

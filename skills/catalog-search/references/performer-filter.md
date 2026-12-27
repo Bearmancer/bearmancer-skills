@@ -13,16 +13,16 @@ Take the mode from the request, and `scene_any` when it does not say. Name the m
 
 ```text
 for each work:
-  compilation: EXCLUDE, listed apart
-  scenes unknown, a scene with someone unnamed, or a scene with no female performer: HOLD
-  scene_any:
-    a scene where every performer is natural: KEEP
-    else a scene with no fake performer (so someone in it is unknown): HOLD
-    else: ELIMINATE
-  cast_all:
-    a natural performer: KEEP
-    else an unknown performer: HOLD
-    else: ELIMINATE
+	compilation: EXCLUDE, listed apart
+	scenes unknown, a scene with someone unnamed, or a scene with no female performer: HOLD
+	scene_any:
+		a scene where every performer is natural: KEEP
+		else a scene with no fake performer (so someone in it is unknown): HOLD
+		else: ELIMINATE
+	cast_all:
+		a natural performer: KEEP
+		else an unknown performer: HOLD
+		else: ELIMINATE
 ```
 
 Under `scene_any`, flag every work that has a scene with both kinds for review, whatever its verdict.
@@ -39,11 +39,11 @@ On a performer's card, give the most trusted value first and list the others bes
 
 1. **StashDB.** `POST https://stashdb.org/graphql` with the header `ApiKey`, from the user environment variable `STASHDB_API_KEY`:
 
-   ```graphql
-   { searchPerformers(term: "<name>") { performers { id name aliases breast_type cup_size band_size urls { url } } } }
-   ```
+	```graphql
+	{ searchPerformers(term: "<name>") { performers { id name aliases breast_type cup_size band_size urls { url } } } }
+	```
 
-   `breast_type` is `NATURAL`, `FAKE` or `NA`, and `NA` is unknown. Match on an alias or a URL, never on the name alone: a search returns several people. An account needs an invite. Without a key, every query answers `not authorized` with status 200. See whether the variable is there without printing it, `bun -e "console.log(!!process.env.STASHDB_API_KEY)"`: a process that started before it was set answers false until the host is restarted. Then check the key with `{ me { name } }`.
+	`breast_type` is `NATURAL`, `FAKE` or `NA`, and `NA` is unknown. Match on an alias or a URL, never on the name alone: a search returns several people. An account needs an invite. Without a key, every query answers `not authorized` with status 200. See whether the variable is there without printing it, `bun -e "console.log(!!process.env.STASHDB_API_KEY)"`: a process that started before it was set answers false until the host is restarted. Then check the key with `{ me { name } }`.
 
 2. **FreeOnes and Babepedia,** cross-checked by the scripts below. The top of `cups.mjs` says what each status means.
 

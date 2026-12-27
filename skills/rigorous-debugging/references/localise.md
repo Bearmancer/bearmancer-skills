@@ -68,9 +68,9 @@ If an artifact appears during a test run and you do not know which test makes it
 
 ```
 Did the change touch code the test covers?
-  yes -> is the test or the code wrong? Outdated test: update it. Bug: fix the code.
+	yes -> is the test or the code wrong? Outdated test: update it. Bug: fix the code.
 Did the change touch unrelated code?
-  yes -> a side effect: check shared state, imports, globals, fixtures.
+	yes -> a side effect: check shared state, imports, globals, fixtures.
 ```
 
 A test that was already intermittent goes to [flaky.md](flaky.md).
@@ -85,14 +85,14 @@ The build command is the loop: [build-errors.md](build-errors.md).
 
 ```
 "Cannot read property 'x' of undefined" / AttributeError on None
-  -> something is null that should not be: trace where the value comes from, backward.
+	-> something is null that should not be: trace where the value comes from, backward.
 Network error / CORS
-  -> URLs, headers, server CORS config; read the actual request and response.
+	-> URLs, headers, server CORS config; read the actual request and response.
 Render error / blank screen
-  -> error boundary, console, component tree.
+	-> error boundary, console, component tree.
 Wrong behaviour, no error
-  -> instrument the boundaries above and verify the data at each step;
-     suspect a swallowed error (an observability gap).
+	-> instrument the boundaries above and verify the data at each step;
+		suspect a swallowed error (an observability gap).
 ```
 
 ## Silent failures are the usual hiding place

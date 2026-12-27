@@ -64,8 +64,8 @@ What it names without a path lies in `folder`: move clips and `tags.json` there 
 - `clips` go with the sources. Show the user the list first: a clip can be the only copy of a bonus. The title of a clip that goes is a `loss`.
 - `discSource` is the original disc: its `VIDEO_TS` or `BDMV` folder, the folder that holds it, or an `.iso`. Scans and covers beside it stay; its menus go with it.
 - `discTitles` has every title that `disc.py` prints, each with one of two:
-  - `files`: the sources, bonuses or finished works that hold it, a file elsewhere by its full path. All its angles count, each a rip of its own. When they hold less than the disc says, in length or in sound tracks, `short` says why and who accepted it. MakeMKV's messages name what it left out as empty: a sound track, or cells at the end. Fewer subtitles than the disc has are only printed, because it skips the ones that are the same; none at all needs `short`.
-  - `loss`: what it is, and who accepted it. A film that is on the disc twice is a loss the second time.
+	- `files`: the sources, bonuses or finished works that hold it, a file elsewhere by its full path. All its angles count, each a rip of its own. When they hold less than the disc says, in length or in sound tracks, `short` says why and who accepted it. MakeMKV's messages name what it left out as empty: a sound track, or cells at the end. Fewer subtitles than the disc has are only printed, because it skips the ones that are the same; none at all needs `short`.
+	- `loss`: what it is, and who accepted it. A film that is on the disc twice is a loss the second time.
 - `losses`: `[{"source": "A1_t00.mkv", "from": 5300, "to": 5321, "chapters": [6], "why": "<what it is; who accepted it>"}]` gives up a part of a source, in seconds, with the chapters that start in it.
 - `acceptedFaults`: `{"A1_t00.mkv": "<what the run found; who accepted it>"}` lets a rip through that is damaged, has a gap or ends early. Under the disc's name it does so for a table that can't be read, or for what the disc holds beside its titles.
 - `preVerifiedNote`: who checked what stays, when `outputs` is empty.

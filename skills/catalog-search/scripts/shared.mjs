@@ -7,9 +7,9 @@ export const stop = (message) => {
 };
 
 /**
- * The rows of a JSON array file, as UTF-8 with or without a byte order mark. Windows PowerShell saves as ANSI unless
- * told otherwise, which would turn an accented name into another one, so any other encoding stops the run.
- */
+	The rows of a JSON array file, as UTF-8 with or without a byte order mark. Windows PowerShell saves as ANSI unless
+	told otherwise, which would turn an accented name into another one, so any other encoding stops the run.
+*/
 export function readRows(file) {
 	let rows;
 	try {

@@ -2,11 +2,11 @@
 #Requires -RunAsAdministrator
 <#
 .SYNOPSIS
-    Checks the skeleton in SKILL.md, the module, the verifier and open-wizard.ps1. Exits 0 only when every check passes.
+	Checks the skeleton in SKILL.md, the module, the verifier and open-wizard.ps1. Exits 0 only when every check passes.
 .DESCRIPTION
-    Opens wizards from session 0, where a background agent host runs, and types
-    into the visible one: a synthetic secret, never a real one. Needs a logged-on
-    desktop. Leave the window that it opens alone.
+	Opens wizards from session 0, where a background agent host runs, and types
+	into the visible one: a synthetic secret, never a real one. Needs a logged-on
+	desktop. Leave the window that it opens alone.
 #>
 [Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSAvoidUsingWriteHost', '', Justification = 'Console check.')]
 param()
@@ -369,7 +369,7 @@ Invoke-WizardStep 'Type'
 			@{ wait = 'Plain value'; type = "plain-typed-value`r" }
 			@{ wait = 'Secret value'; type = "$secret`r" }
 			@{ wait = 'Press ENTER to close'; type = "`r" }
-		) | ConvertTo-Json | Set-Content -LiteralPath $planFile
+		) | ConvertTo-Json -Compress | Set-Content -LiteralPath $planFile
 		$window = Get-Process -Id $id
 		$hand = Start-Process $pwsh -ArgumentList '-NoProfile', '-File', "`"$typistFile`"", '-Id', $id, '-Plan', "`"$planFile`"" -PassThru -WindowStyle Hidden
 		if (-not $hand.WaitForExit(90000)) { $hand.Kill() }

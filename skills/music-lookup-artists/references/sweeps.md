@@ -4,12 +4,12 @@ The sites in `sites.md` are the floor, never the boundary (owner's rule). A swee
 
 1. **Base list.** MusicBrainz first: `toolbox audio lookup --work <mbid or title> --artist <name>`, or `--batch` with one release query a line. For all that an artist recorded, search `artist:"<name>"`; a search returns 100 matches at most, so at 100 split it by `label:` or `date:`. Then Discogs, then box reviews on MusicWeb and classical.net for what a box claims to hold. Done when every matched row is read, not the first page alone.
 2. **Media kinds.** Look for each of these, whatever the request says:
-   - studio, live, radio broadcast, television or platform broadcast
-   - video: DVD, Blu-ray, VHS, LaserDisc and VHD, of every region, Japan's too
-   - digital-only releases, through their Discogs or MusicBrainz entries
-   - bootlegs and unofficial issues: a Discogs unofficial entry or a marketplace listing is evidence, a forum post is a lead
+	- studio, live, radio broadcast, television or platform broadcast
+	- video: DVD, Blu-ray, VHS, LaserDisc and VHD, of every region, Japan's too
+	- digital-only releases, through their Discogs or MusicBrainz entries
+	- bootlegs and unofficial issues: a Discogs unofficial entry or a marketplace listing is evidence, a forum post is a lead
 
-   Done when each kind has a row, or a zero that names the routes tried.
+	Done when each kind has a row, or a zero that names the routes tried.
 3. **Scavenge** beyond the listed sites: new domains, sources in other languages, label catalogues, broadcast archives, marketplaces, national libraries, the catalogues of video platforms. Done when a round over these brings no new recording.
 4. **Japan,** which is a first source and no fallback: the section below. Done when every label of the roster has been searched.
 5. **Merge.** One row is one performance: trace each issue to its session, and give a reissue no row of its own. Every row has ensemble, date and source, or `not found` with the ledger.

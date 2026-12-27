@@ -23,9 +23,9 @@ FIND = r"""
 [Console]::OutputEncoding = [Text.Encoding]::UTF8
 $exe = Get-Process EmbyServer -ErrorAction Ignore | Select-Object -First 1 -ExpandProperty Path
 if (-not $exe) {
-    $exe = Get-ChildItem "$env:APPDATA\Microsoft\Windows\Start Menu\Programs", "$env:ProgramData\Microsoft\Windows\Start Menu\Programs" -Recurse -Filter '*Emby*.lnk' -ErrorAction Ignore |
-        ForEach-Object { (New-Object -ComObject WScript.Shell).CreateShortcut($_.FullName).TargetPath } |
-        Where-Object { $_ -match '\\system\\Emby\w*\.exe$' -and (Test-Path $_) } | Select-Object -First 1
+	$exe = Get-ChildItem "$env:APPDATA\Microsoft\Windows\Start Menu\Programs", "$env:ProgramData\Microsoft\Windows\Start Menu\Programs" -Recurse -Filter '*Emby*.lnk' -ErrorAction Ignore |
+		ForEach-Object { (New-Object -ComObject WScript.Shell).CreateShortcut($_.FullName).TargetPath } |
+		Where-Object { $_ -match '\\system\\Emby\w*\.exe$' -and (Test-Path $_) } | Select-Object -First 1
 }
 $exe
 """

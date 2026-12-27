@@ -20,7 +20,7 @@ A program with no service starts from `HKCU:\Software\Microsoft\Windows\CurrentV
 
 ```powershell
 Get-NetTCPConnection -State Listen | ForEach-Object {
-    [pscustomobject]@{ App = (Get-Process -Id $_.OwningProcess -ErrorAction Ignore).ProcessName; Address = $_.LocalAddress; Port = $_.LocalPort }
+	[pscustomobject]@{ App = (Get-Process -Id $_.OwningProcess -ErrorAction Ignore).ProcessName; Address = $_.LocalAddress; Port = $_.LocalPort }
 } | Where-Object App -match 'arr|SABnzbd|qbittorrent|Emby|python' | Sort-Object App, Port -Unique
 ```
 
@@ -33,7 +33,7 @@ $port = @{}; Get-NetFirewallPortFilter | ForEach-Object { $port[$_.InstanceID] =
 $from = @{}; Get-NetFirewallAddressFilter | ForEach-Object { $from[$_.InstanceID] = $_.RemoteAddress -join ',' }
 $program = @{}; Get-NetFirewallApplicationFilter | ForEach-Object { $program[$_.InstanceID] = $_.Program }
 Get-NetFirewallRule -Enabled True -Direction Inbound | ForEach-Object {
-    [pscustomobject]@{ Rule = $_.DisplayName; Action = $_.Action; Port = $port[$_.InstanceID]; From = $from[$_.InstanceID]; Program = $program[$_.InstanceID] }
+	[pscustomobject]@{ Rule = $_.DisplayName; Action = $_.Action; Port = $port[$_.InstanceID]; From = $from[$_.InstanceID]; Program = $program[$_.InstanceID] }
 } | Where-Object { "$($_.Rule) $($_.Program)" -match 'arr|NzbDrone|SABnzbd|qbt|qBittorrent|Emby|Tailscale' -or $_.Port -match '<port>|<port>' } | Format-List
 ```
 

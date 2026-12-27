@@ -28,7 +28,7 @@ def apply(root, journal, write):
 		old = path.read_bytes()
 		with journal.open("a", encoding="utf-8") as log:
 			log.write(json.dumps({"path": str(path), "old": old.decode("utf-8"), "time": datetime.now().isoformat()}, ensure_ascii=False) + "\n")
-		text = json.dumps(data | {"disc": want}, indent=2, ensure_ascii=False)
+		text = json.dumps(data | {"disc": want}, indent="\t", ensure_ascii=False)
 		path.write_bytes((text + "\n").encode("utf-8"))
 
 

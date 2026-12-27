@@ -353,7 +353,7 @@ def main():
 	plan = make_plan(folder, *places, args.research, args.songs)
 	show_plan(plan)
 	args.out.parent.mkdir(parents=True, exist_ok=True)
-	args.out.write_text(json.dumps(plan, ensure_ascii=False, indent=1), encoding="utf-8")
+	args.out.write_text(json.dumps(plan, ensure_ascii=False, indent="\t"), encoding="utf-8")
 	print(f"\nplan written: {args.out}")
 	return int(bool(plan["violations"] or plan["unclassified"] or not plan["outputs"]))
 

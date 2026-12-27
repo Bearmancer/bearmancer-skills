@@ -578,7 +578,7 @@ def cmd_next(vendor):
 	if live is not None:
 		until = utcnow() + timedelta(days=MARK_DAYS)
 		write_mark(vendor, live.fp, "credit", until)
-	print(json.dumps({"vendor": vendor, "from": key_json(live), "to": key_json(resolve(vendor)), "resets": iso(until) if until else None}, indent=2))
+	print(json.dumps({"vendor": vendor, "from": key_json(live), "to": key_json(resolve(vendor)), "resets": iso(until) if until else None}, indent="\t"))
 	return 0
 
 
@@ -732,7 +732,7 @@ def cmd_state(vendor):
 	vendors = load_vendors()
 	names = [vendor] if vendor else sorted(vendors)
 	report = {"vendors": {name: state_vendor(name, vendors[name]) for name in names}, "apps": check_apps(names)}
-	print(json.dumps(report, indent=2))
+	print(json.dumps(report, indent="\t"))
 	return 0
 
 

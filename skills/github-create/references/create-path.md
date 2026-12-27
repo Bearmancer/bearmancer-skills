@@ -22,13 +22,13 @@ An existing-thread search, one shared setup, then two pipelines in order.
 2. **Search its issues and PRs by concept** in three phrasings (symptom, mechanism, capability): `gh search issues --repo <owner>/<repo> --include-prs --limit 100 <words>`. Pass the words unquoted, because `gh` searches a quoted phrase as an exact match. Leave `--state` out, because the default covers open and closed.
 3. **Search once more with alternative words.** A thread has to hold every word of a phrasing, so a duplicate in other words stays hidden. Keep one or two words that any report would use, and give the rest as alternatives:
 
-   ```powershell
-   foreach ($kind in 'issue', 'pr') {
-     gh api -X GET search/issues -f "q=repo:<owner>/<repo> is:$kind terminal (freezes OR hangs OR unresponsive)" -F advanced_search=true -F per_page=100 --jq '.items[] | [.number, .state, .title] | @tsv'
-   }
-   ```
+	```powershell
+	foreach ($kind in 'issue', 'pr') {
+		gh api -X GET search/issues -f "q=repo:<owner>/<repo> is:$kind terminal (freezes OR hangs OR unresponsive)" -F advanced_search=true -F per_page=100 --jq '.items[] | [.number, .state, .title] | @tsv'
+	}
+	```
 
-   A search takes at most five `AND`, `OR` and `NOT`. Run all searches one after another: GitHub blocks an account that sends many at once. An error is no answer: wait a minute and repeat that search.
+	A search takes at most five `AND`, `OR` and `NOT`. Run all searches one after another: GitHub blocks an account that sends many at once. An error is no answer: wait a minute and repeat that search.
 4. **Open every candidate thread in full,** comments included ([Read in full](method.md#read-in-full-primary-sources-only)).
 
 Any working `gh` does here; the latest-release rule starts at step 1.
@@ -81,11 +81,11 @@ _Done when:_ a minimal repro goes red (for a feature, its observed failure is ca
 1. Draft `$d/issue.md` on the repo's template or form, else on the [Issue](bodies.md#issue) or [Feature issue](bodies.md#feature-issue) layout, and write the [ledger](bodies.md#counterfactual-ledger) to `$d/ledgers/issue.md`.
 2. Check it:
 
-   ```powershell
-   preflight check "$d/repo" issue --body "$d/issue.md" --ledger "$d/ledgers/issue.md" --title '<title>' --ai-policy <class>
-   ```
+	```powershell
+	preflight check "$d/repo" issue --body "$d/issue.md" --ledger "$d/ledgers/issue.md" --title '<title>' --ai-policy <class>
+	```
 
-   Add `--disclosure '<text>'` for the class `disclose`, and `--template <name>` when the repo has several.
+	Add `--disclosure '<text>'` for the class `disclose`, and `--template <name>` when the repo has several.
 3. Run the [URL audit](bodies.md#url-audit).
 
 Exit 1 lists violations: fix them and check again. The same violation three rounds running: file nothing and report it. Exit 3 is a refusal (AI policy, blank issues disabled, no template chosen, or a policy file that cannot be read): file nothing and report the printed reason.
@@ -139,16 +139,16 @@ _Done when:_ the draft has all of these.
 
 1. Record the base commit's checks, so that a failure that was already there is not read as the PR's:
 
-   ```powershell
-   gh api --paginate "repos/<owner>/<repo>/commits/<sha>/check-runs" --jq '.check_runs[] | {name,status,conclusion}'
-   gh api --paginate "repos/<owner>/<repo>/commits/<sha>/status" --jq '.statuses[] | {context,state}'
-   ```
+	```powershell
+	gh api --paginate "repos/<owner>/<repo>/commits/<sha>/check-runs" --jq '.check_runs[] | {name,status,conclusion}'
+	gh api --paginate "repos/<owner>/<repo>/commits/<sha>/status" --jq '.statuses[] | {context,state}'
+	```
 
 2. Check the body, with the flags and exit codes of [step 5](#5-draft-and-check-the-issue), then run the [URL audit](bodies.md#url-audit):
 
-   ```powershell
-   preflight check "$d/repo" pr --body "$d/pr.md" --ledger "$d/ledgers/pr.md" --title '<title>' --ai-policy <class> --base origin/HEAD
-   ```
+	```powershell
+	preflight check "$d/repo" pr --body "$d/pr.md" --ledger "$d/ledgers/pr.md" --title '<title>' --ai-policy <class> --base origin/HEAD
+	```
 3. `git push -u <remote> <branch>`, where the remote is `fork` or, with WRITE, `origin`.
 4. `gh pr create --repo <owner>/<repo> --base <default> --head <head> --title '<title>' --body-file "$d/pr.md"`. The head is `<fork user>:<branch>` or, with WRITE, the bare `<branch>`, because `gh` does not accept an organization there.
 5. [Link the issue to its PR](method.md#link-the-issue-to-its-pr).

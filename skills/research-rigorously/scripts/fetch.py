@@ -326,7 +326,7 @@ class Reader:
 
 	def save(self, record):
 		self.store.mkdir(parents=True, exist_ok=True)
-		_atomic_write(self.store / f"{key_of(record['source'])}.json", json.dumps(record, indent=1))
+		_atomic_write(self.store / f"{key_of(record['source'])}.json", json.dumps(record, indent="\t"))
 
 	def page(self, source):
 		"""What was saved for a source; nothing is read."""
