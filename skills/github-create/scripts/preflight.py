@@ -764,7 +764,7 @@ def history(clone, paths):
 	if not git(clone, "config", "--default", "", "--get", "remote.origin.partialclonefilter").strip():
 		print("history: the clone already holds every version")
 		return
-	fetch = ["git", "-C", str(clone), "-c", "fetch.negotiationAlgorithm=noop", "fetch", "-q", "origin", "--no-tags", "--no-write-fetch-head", "--recurse-submodules=no", "--filter=blob:none", "--stdin"]  # fmt: skip
+	fetch = ["git", "-C", str(clone), "-c", "fetch.negotiationAlgorithm=noop", "fetch", "-q", "origin", "--no-tags", "--no-write-fetch-head", "--recurse-submodules=no", "--filter=blob:none", "--stdin"]
 	# Bytes, because git reads the carriage return of a Windows line ending as part of the name.
 	res = subprocess.run(fetch, input="".join(f"{sha}\n" for sha in sorted(wanted)).encode(), capture_output=True, timeout=300)
 	if res.returncode != 0:
