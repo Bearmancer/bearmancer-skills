@@ -13,11 +13,11 @@ The sheet holds each different line of the song once, in the order sung: romaniz
 
 1. **Dedupe.** Save one song's lyrics as pasted to a UTF-8 file in the session scratchpad (`%TEMP%` when there is none) and run
 
-   ```
-   uv run "<skill dir>/scripts/dedupe_lyrics.py" "<absolute path of the file>"
-   ```
+	```
+	uv run "<skill dir>/scripts/dedupe_lyrics.py" "<absolute path of the file>"
+	```
 
-   It prints each line once. On stderr it names each line it dropped that was not written the same, and each it kept that may be a label: put back any that is a lyric of its own. Then clear what is not sung from the rest: credits (singer, writer, album), section labels, and repeat marks such as `(x2)`. Songs are deduped apart: a line that two songs share belongs in both. Done when every line on stderr is judged and every line left is a lyric.
+	It prints each line once. On stderr it names each line it dropped that was not written the same, and each it kept that may be a label: put back any that is a lyric of its own. Then clear what is not sung from the rest: credits (singer, writer, album), section labels, and repeat marks such as `(x2)`. Songs are deduped apart: a line that two songs share belongs in both. Done when every line on stderr is judged and every line left is a lyric.
 
 2. **Romanize** each line by its language's section of [`references/romanization.md`](references/romanization.md), and that section only. A line already in Latin script goes by the last section there.
 3. **Dedupe by ear.** Drop the later of two lines that are the same words in another spelling or accent. Judge by the native script too, since romanizing makes different words look alike (他 and 她 are both `ta`); in doubt, keep both.

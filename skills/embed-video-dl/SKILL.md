@@ -73,22 +73,22 @@ Done when you hold a manifest or `.mp4` URL and the snippet it came from.
 2. **It is not DRM:** `yt-dlp -g <manifest>` prints the best variant's playlist, on two lines when the audio is separate, or an error that says `DRM protected`. A printed URL does not rule DRM out: fetch it and read its `#EXT-X-KEY` line. Go on with no such line, or with `METHOD=AES-128` and no `KEYFORMAT` or `KEYFORMAT="identity"`. An `skd://` key or any other `KEYFORMAT` is DRM: stop. `yt-dlp --simulate` passes some DRM streams, so it does not settle this. For any other method, see [the limits](references/downloaders.md#limits-that-cost-time).
 3. **Its segments are video:** probe the first segment of that playlist:
 
-   ```
-   ffprobe -v error -show_entries stream=codec_name -of csv=p=0 <segment URL>
-   ```
+	```
+	ffprobe -v error -show_entries stream=codec_name -of csv=p=0 <segment URL>
+	```
 
-   An image codec such as `png` means [disguised segments](references/downloaders.md#disguised-segments), which yt-dlp saves as an unplayable file with exit code 0. With an `#EXT-X-KEY` or `#EXT-X-MAP` line, one segment cannot be probed alone: rely on the proof.
+	An image codec such as `png` means [disguised segments](references/downloaders.md#disguised-segments), which yt-dlp saves as an unplayable file with exit code 0. With an `#EXT-X-KEY` or `#EXT-X-MAP` line, one segment cannot be probed alone: rely on the proof.
 4. **yt-dlp accepts it:** `yt-dlp --simulate <manifest>` passes.
 
 ## 4. Download
 
 - **HLS**, plain or with an AES-128 key the playlist links to; yt-dlp fetches the key itself:
 
-  ```
-  yt-dlp -N 4 --abort-on-unavailable-fragments -o "<new folder>/<name>.%(ext)s" <manifest>
-  ```
+	```
+	yt-dlp -N 4 --abort-on-unavailable-fragments -o "<new folder>/<name>.%(ext)s" <manifest>
+	```
 
-  Without the abort option, yt-dlp skips a segment it cannot fetch and still exits 0. A segment that keeps failing usually means an expired token: extract again.
+	Without the abort option, yt-dlp skips a segment it cannot fetch and still exits 0. A segment that keeps failing usually means an expired token: extract again.
 - **MP4:** `yt-dlp <url>`, or `aria2c`.
 - **Anything else** (a key you hold, a 403, disguised segments): [downloaders.md](references/downloaders.md).
 

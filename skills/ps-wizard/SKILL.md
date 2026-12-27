@@ -87,17 +87,17 @@ A long job, or one that nobody watches after the UAC prompt, starts with `Start-
 - **Reserve a port only while it is free.** On a port in use, `netsh int ipv4 add excludedportrange` exits 1 with "being used by another process". Look first: `Get-NetTCPConnection -LocalPort <port>`.
 - **A tool that says its folder is not private** found another account in the folder's access list; the Bailian CLI's `~/.bailian` and `~/.bailian/oauth` are one example, where `MuseSandboxUsers` or an account that no longer exists is enough. Read the error, look with `icacls <dir>`, and change that folder only: give it a new list, then reset what is in it. `icacls` refuses the whole change when a listed account no longer exists, and with `/grant ...(OI)(CI)F /T` it leaves the files with an empty list that nobody can read.
 
-  ```powershell
-  $acl = [Security.AccessControl.DirectorySecurity]::new()
-  $acl.SetAccessRuleProtection($true, $false)
-  foreach ($sid in [Security.Principal.WindowsIdentity]::GetCurrent().User.Value, 'S-1-5-18', 'S-1-5-32-544') {
-      $acl.AddAccessRule([Security.AccessControl.FileSystemAccessRule]::new([Security.Principal.SecurityIdentifier]$sid, 'FullControl', 'ContainerInherit, ObjectInherit', 'None', 'Allow'))
-  }
-  Set-Acl -LiteralPath <dir> -AclObject $acl
-  icacls "<dir>\*" /reset /T
-  ```
+	```powershell
+	$acl = [Security.AccessControl.DirectorySecurity]::new()
+	$acl.SetAccessRuleProtection($true, $false)
+	foreach ($sid in [Security.Principal.WindowsIdentity]::GetCurrent().User.Value, 'S-1-5-18', 'S-1-5-32-544') {
+	    $acl.AddAccessRule([Security.AccessControl.FileSystemAccessRule]::new([Security.Principal.SecurityIdentifier]$sid, 'FullControl', 'ContainerInherit, ObjectInherit', 'None', 'Allow'))
+	}
+	Set-Acl -LiteralPath <dir> -AclObject $acl
+	icacls "<dir>\*" /reset /T
+	```
 
-  That leaves you, SYSTEM and Administrators.
+	That leaves you, SYSTEM and Administrators.
 
 - **Removing an Appx app of one user is a step for the owner:** `Wait-HumanAction` with `-Url ms-settings:appsfeatures`. Check it by the app's file or uninstall entry, not `Get-AppxPackage`, which some packaged versions of PowerShell cannot run.
 - **Scheduled tasks:** read [windows-task-scheduler.md](references/windows-task-scheduler.md) first.

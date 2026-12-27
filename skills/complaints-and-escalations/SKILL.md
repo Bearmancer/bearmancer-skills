@@ -80,14 +80,14 @@ State the verdict and its reasons in chat, and record them in `case.md` with the
 2. Check the letter against the case. Every fact has an exhibit; facts, dates and amounts match `case.md` and every other filing; each section and each case was read in full; the relief is one amount with its calculation and one date; in a company letter, no sentence threatens, alleges a crime or concedes a point; the addressee is the officer phase 2 found; the enclosures match the exhibit numbers.
 3. Render it. `<skill dir>` is the folder that holds this file:
 
-   ```powershell
-   uv run "<skill dir>/scripts/build_letter.py" <letter.md>
-   ```
+	```powershell
+	uv run "<skill dir>/scripts/build_letter.py" <letter.md>
+	```
 
-   Add `police` as a second argument for a police or Magistrate complaint. Fix every line it reports and rerun until it prints `ok <pdf path>`. A failed run falls into one of these:
-   - **A rejected line:** fix the letter, never the checks. Reserving the right to go to the appellate authority, the regulator, an ombudsman or the Consumer Commission passes; naming the police, an FIR, criminal proceedings, arrest or the media does not, so those words go. A product or course called AI passes; a notice that the letter was generated does not.
-   - **`No module named 'reportlab'`:** run `uv pip install reportlab` once, then rerun.
-   - **The Nirmala fonts are missing:** the PDF step runs on Windows only. Hand over the `.md`, say that the PDF could not be made here, and leave the machine's fonts alone.
+	Add `police` as a second argument for a police or Magistrate complaint. Fix every line it reports and rerun until it prints `ok <pdf path>`. A failed run falls into one of these:
+	- **A rejected line:** fix the letter, never the checks. Reserving the right to go to the appellate authority, the regulator, an ombudsman or the Consumer Commission passes; naming the police, an FIR, criminal proceedings, arrest or the media does not, so those words go. A product or course called AI passes; a notice that the letter was generated does not.
+	- **`No module named 'reportlab'`:** run `uv pip install reportlab` once, then rerun.
+	- **The Nirmala fonts are missing:** the PDF step runs on Windows only. Hand over the `.md`, say that the PDF could not be made here, and leave the machine's fonts alone.
 4. Open the PDF with the host's PDF reader and compare the sender block, the dates and the amounts with `case.md`. When the host cannot read PDFs, ask the user to check those three.
 5. Hand over the `.md` and the `.pdf`, and tell the user [how to send it](references/letter-template.md#sending-and-proof).
 

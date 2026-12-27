@@ -13,19 +13,19 @@ A suite that got slow between two known commits is a regression: find the commit
 
 1. **Bench.**
 
-   ```
-   uv pip install pytest pytest-xdist      # once, with whatever the suite imports
-   uv run "<skill dir>/scripts/bench.py" "<folder pytest runs in>"
-   ```
+	```
+	uv pip install pytest pytest-xdist      # once, with whatever the suite imports
+	uv run "<skill dir>/scripts/bench.py" "<folder pytest runs in>"
+	```
 
-   `<skill dir>` is the folder that holds this file; `--help` lists the options. It runs the whole suite twice, serial and then under xdist, so give the command that long. Warnings count as errors. A run marked FAILED was not measured: clear its reason first. One that fails only under xdist can wait for [In parallel](#in-parallel), with `--no-xdist` until then. Done when the serial run has a time.
+	`<skill dir>` is the folder that holds this file; `--help` lists the options. It runs the whole suite twice, serial and then under xdist, so give the command that long. Warnings count as errors. A run marked FAILED was not measured: clear its reason first. One that fails only under xdist can wait for [In parallel](#in-parallel), with `--no-xdist` until then. Done when the serial run has a time.
 
 2. **Run it in parallel** if the xdist run passed and was faster: make `uv run pytest -q -n auto` the project's way to run the suite.
 3. **Cut** the top cause, as [below](#cuts). One cause at a time, so that the next bench shows what it bought.
 4. **Prove** each rewritten test: break the product, see it go red, revert. A cut that leaves it green took the test away.
 5. **Bench again** with the same options. The number of tests must not drop. When a gain is small, bench the same code twice, and undo a cut that bought less than those two differ by.
 
-   Go back to step 3 until the suite meets its target (the user's, or else 10 s) with no test over 5 s in the serial table, or until no cut is left that pays.
+	Go back to step 3 until the suite meets its target (the user's, or else 10 s) with no test over 5 s in the serial table, or until no cut is left that pays.
 6. **Report** the wall times before and after, and every cut as a change in how that test exercises the product.
 
 ## Cuts

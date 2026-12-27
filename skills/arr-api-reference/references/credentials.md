@@ -9,13 +9,13 @@ Open only the file of the service you need, read its values into the process, an
 - **Python:** the key functions in `scripts/arr_scripts.py` take the `.env` value first, then the app's own config file. `secrets_env("Sonarr")` returns one whole file.
 - **PowerShell:**
 
-  ```powershell
-  $secrets = @{}
-  Get-Content "$HOME\.secrets\Sonarr.env" | Where-Object { $_ -match '^\s*[^#=\s][^=]*=' } | ForEach-Object {
-      $k, $v = $_ -split '=', 2
-      $secrets[$k.Trim()] = $v.Trim()
-  }
-  ```
+	```powershell
+	$secrets = @{}
+	Get-Content "$HOME\.secrets\Sonarr.env" | Where-Object { $_ -match '^\s*[^#=\s][^=]*=' } | ForEach-Object {
+	    $k, $v = $_ -split '=', 2
+	    $secrets[$k.Trim()] = $v.Trim()
+	}
+	```
 
 ## The files
 

@@ -20,11 +20,11 @@ Open the embed URL as its own tab, not the page around it: a cross-origin or san
 1. **Start the player from code**, because an ad overlay catches real clicks (`X is on top of it`): `page.evaluate(() => document.querySelector(".play-button").click())`.
 2. **Wait about 8 seconds**, then list what the tab fetched:
 
-   ```js
-   page.evaluate(() => performance.getEntriesByType("resource").map(e => e.name).filter(u => /m3u8|mp4|mpd/.test(u)));
-   ```
+	```js
+	page.evaluate(() => performance.getEntriesByType("resource").map(e => e.name).filter(u => /m3u8|mp4|mpd/.test(u)));
+	```
 
-   JWPlayer fetches its manifest as soon as it is set up, so the URL is usually here.
+	JWPlayer fetches its manifest as soon as it is set up, so the URL is usually here.
 
 ## Hook the page's own code
 

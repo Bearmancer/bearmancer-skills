@@ -7,9 +7,9 @@ The picks-page spec for recommend mode: unfamiliar works, with the overplayed ca
 1. Check the domain block is in the brief: [`music/rules.md`](../rules.md), then [`music/classical/sources.md`](sources.md) and [`music/classical/exclusions.md`](exclusions.md) ([`scripts/domains.py`](../../../../scripts/domains.py) loads them). Done when the [composer ban list](exclusions.md#composer-ban-list) and the [streaming domain list](../rules.md#streaming-ban) are both present.
 2. Set the scope. When the question leaves scope open, it is orchestral, post-1750, not chamber, not vocal. Renaissance is outside the default but not banned: honour an explicit ask. Medieval or Baroque: state that the [era ban](exclusions.md#era-bans-no-override) is active, and decline.
 3. Pick candidates by priority:
-   1. Orchestral first: symphony, concerto, tone poem, overture, suite.
-   2. Chamber only when the ask says chamber, quartet, trio, sonata or solo.
-   3. Vocal last, choral-orchestral before solo-vocal, flagged `[slim-pickings vocal fallback]`.
+	1. Orchestral first: symphony, concerto, tone poem, overture, suite.
+	2. Chamber only when the ask says chamber, quartet, trio, sonata or solo.
+	3. Vocal last, choral-orchestral before solo-vocal, flagged `[slim-pickings vocal fallback]`.
 4. A banned work named as taste ("I like Rach 2") is an anchor only, never a pick. State it once: `Anchor: [work], then the deep-cut works below`.
 5. The script drops a pick that hits a [composer](exclusions.md#composer-ban-list) or [era ban](exclusions.md#era-bans-no-override) at the source check. A pick whose facts fail the source rule has its items removed. Publishing names each dropped pick and each removal.
 6. Compose the picks. Leave banned names out; the writer's brief lists the picks the bans dropped.

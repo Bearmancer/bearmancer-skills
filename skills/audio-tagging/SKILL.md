@@ -21,25 +21,25 @@ Tag one box at a time: Toolbox spaces its MusicBrainz requests within one run on
 
 1. **Probe.** `toolbox audio probe "<folder>"` prints the number of files, their keys, and the stray keys that a write removes. Done when `Files` equals your own count from `fd -u -e flac . "<folder>"`. On Google Drive, `Get-ChildItem -Recurse` can come back empty.
 
-   An SACD ISO goes through `toolbox audio sacd-convert` first, and an APE image is split into FLACs. Video belongs to the `dvd-concert-curation` skill.
+	An SACD ISO goes through `toolbox audio sacd-convert` first, and an APE image is split into FLACs. Video belongs to the `dvd-concert-curation` skill.
 
 2. **Release.** The `music-lookup-artists` skill finds it, and knows the editions already settled. Take Discogs only for a box that MusicBrainz lacks. Done when one CD or SACD release has every disc and track of the folder at the same positions. Only CDs and SACDs count as discs, so a DVD in front of them shifts the numbers: `toolbox audio lookup --mbid <id>` prints the positions that Toolbox uses. The release may have more than the folder. With several editions, say which you took and why.
 
-   A box that MusicBrainz splits into a release for each volume is tagged volume by volume. A Blu-ray, DVD, vinyl or download release from MusicBrainz has no rows in Toolbox: say that such a box can't be tagged yet, and stop.
+	A box that MusicBrainz splits into a release for each volume is tagged volume by volume. A Blu-ray, DVD, vinyl or download release from MusicBrainz has no rows in Toolbox: say that such a box can't be tagged yet, and stop.
 
 3. **Dry run.** `toolbox audio tag "<folder>" <release> > dry.txt`. The release is an id or a link. From Discogs give the link, since the bare number of a master is read as some other release. Done when the last line is `Paired N, Errors 0` and N is your count.
 
-   An `ERROR` line blocks the whole write: report it and stop. Toolbox pairs by name alone: a folder begins `CD 1` or `Disc 1`, and a file with its track number. For a release of several discs, folders without numbers pair only when their files, in order, fill every disc of the release. So check the release before you blame a name. Propose new names and wait, since the files are the owner's.
+	An `ERROR` line blocks the whole write: report it and stop. Toolbox pairs by name alone: a folder begins `CD 1` or `Disc 1`, and a file with its track number. For a release of several discs, folders without numbers pair only when their files, in order, fill every disc of the release. So check the release before you blame a name. Propose new names and wait, since the files are the owner's.
 
 4. **Review** `dry.txt`. Done when each of these is settled:
 
-   - **The edition.** Compare the new `TITLE` of the first and last track of each disc with the old one and with the file's name, and see that `ALBUM` and `LABEL` are those of your edition.
-   - **`WARNING`, a length that differs.** Hold each against the `Length` of that row and its neighbours in `toolbox audio lookup --mbid <id>`: a match next door is a shifted disc, and none is another edition or performance. The absence of warnings proves little, since Toolbox is silent up to 12 seconds, and where the source has no length.
-   - **Values that go.** Count by key the lines with nothing after the arrow. The stray keys are meant to go. Another key that a whole disc loses is a finding; a few tracks go in the report.
-   - **People and ensembles** in a script that is not Latin: a finding.
-   - **Lines about Discogs.** `unparsed Discogs position` is a track that got no row. `unmapped Discogs role` is a credit that got no field: a finding when it is a performer.
+	- **The edition.** Compare the new `TITLE` of the first and last track of each disc with the old one and with the file's name, and see that `ALBUM` and `LABEL` are those of your edition.
+	- **`WARNING`, a length that differs.** Hold each against the `Length` of that row and its neighbours in `toolbox audio lookup --mbid <id>`: a match next door is a shifted disc, and none is another edition or performance. The absence of warnings proves little, since Toolbox is silent up to 12 seconds, and where the source has no length.
+	- **Values that go.** Count by key the lines with nothing after the arrow. The stray keys are meant to go. Another key that a whole disc loses is a finding; a few tracks go in the report.
+	- **People and ensembles** in a script that is not Latin: a finding.
+	- **Lines about Discogs.** `unparsed Discogs position` is a track that got no row. `unmapped Discogs role` is a credit that got no field: a finding when it is a performer.
 
-   A finding, or a warning that you can't explain, goes to the owner **before** you write, since [an undo](#undo) takes back more than this box. A clean review needs no yes.
+	A finding, or a warning that you can't explain, goes to the owner **before** you write, since [an undo](#undo) takes back more than this box. A clean review needs no yes.
 
 5. **Write.** The same command with `--write`. Done when it exits 0 and printed a `Run ID`, or `0 file(s)` because nothing was left to change. An `ERROR` after the `Run ID` names a file that could not be saved, mostly because another program holds it. The rest is written: free that file and run the command again, which takes only what is left.
 
@@ -78,9 +78,9 @@ The rules and their reasons are in `docs/adr` of the checkout: 0005 journal, 000
 
 1. List what it would restore, one line for each run, with its number of files and one of their paths:
 
-   ```powershell
-   sqlite3 -readonly "<checkout>\state\toolbox.db" "select run_id, count(distinct path), min(path) from tag_write_journal group by run_id"
-   ```
+	```powershell
+	sqlite3 -readonly "<checkout>\state\toolbox.db" "select run_id, count(distinct path), min(path) from tag_write_journal group by run_id"
+	```
 
 2. Tell the owner which boxes go back, and that a `DATE` set by hand goes back too, where one of those runs had changed it. Wait for their yes. To put right one box alone, tag it again.
 3. Probe one file of each box, run `untag`, and probe the same files again. Done when it exits 0 and their values are the old ones. A file that it names as missing was moved or can't be read: its values stay in the journal, so put it right and run `untag` again. The same goes for a file that is in use, which stops the run.
