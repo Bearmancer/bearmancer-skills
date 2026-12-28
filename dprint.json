@@ -28,17 +28,11 @@
 		"includeGenerated": true
 	},
 	"shfmt": {
-		"associations": [
-			"**/*.{sh,bash}",
-			"**/hooks/pre-commit",
-			"**/hooks/git/*"
-		]
+		"associations": "**/*.{sh,bash}"
 	},
 	"exec": {
 		"cwd": "${originConfigDir}",
 		"commands": [
-			// The Markdown plugin can indent lists only by 4 spaces. This turns each of those levels into a hard tab.
-			// Spaces inside front matter, code and HTML are content, and stay: the renderer tells which those are.
 			{
 				"command": "bun -e \"const S = String.fromCharCode, N = S(10), T = S(9), M = S(57344), L = (await Bun.stdin.text()).split(N), C = L[0].trimEnd() === '---' ? L.findIndex((l, i) => i > 0 && l.trimEnd() === '---') : -1, R = (i, n) => Bun.markdown.html(L.with(i, ' '.repeat(n) + M + L[i].slice(n)).slice(C + 1).join(N)).split(M)[0].match(/ *$/)[0].length; await Bun.write(Bun.stdout, L.map((l, i) => { const n = l.match(/^ */)[0].length; if (i <= C || n < 4 || !l.trim()) return l; const d = Math.min(Math.ceil((n - R(i, n)) / 4), Math.floor(n / 4)); return T.repeat(d) + l.slice(d * 4); } ).join(N));\"",
 				"exts": [
