@@ -95,6 +95,7 @@ $patterns = [ordered]@{
 	'powershell 5.1'        = '\bpowershell\.exe\b|-UseWindowsPowerShell'
 	'Confirm-Choice'        = '\bConfirm-Choice\b'
 	'Read-Host'             = '\bRead-Host\b'
+	'Get-NetTCPConnection -LocalPort' = 'Get-NetTCPConnection\b[^\r\n|;]*\s-LocalP'
 }
 foreach ($name in $patterns.Keys) {
 	$hitLines = @(for ($i = 0; $i -lt $lines.Count; $i++) { if ($lines[$i] -match $patterns[$name]) { $i + 1 } })
@@ -148,15 +149,23 @@ foreach ($node in $ast.FindAll({ $args[0] -is [System.Management.Automation.Lang
 	$value = $node.Right.Find({ $args[0] -is [System.Management.Automation.Language.StringConstantExpressionAst] }, $false)
 	if ($value -and $value.Extent.Text -eq $node.Right.Extent.Text) { $pathMap[($node.Left.Extent.Text -replace '^.*\$(\w+:)?')] = $value.Value }
 }
-$required = @(foreach ($command in $commands | Where-Object { $_.GetCommandName() -eq 'Assert-WizardPrerequisite' }) {
-		foreach ($node in $command.FindAll({ $true }, $true)) {
-			if ($node -is [System.Management.Automation.Language.StringConstantExpressionAst]) { $node.Value }
-			elseif ($node -is [System.Management.Automation.Language.VariableExpressionAst]) { $pathMap[($node.Extent.Text -replace '^.*\$(\w+:)?')] }
-		}
-	}) | Where-Object { $_ -match '^[A-Za-z]:\\' }
+function Get-LiteralValue($Ast) {
+	foreach ($node in $Ast.FindAll({ $true }, $true)) {
+		if ($node -is [System.Management.Automation.Language.StringConstantExpressionAst]) { $node.Value }
+		elseif ($node -is [System.Management.Automation.Language.VariableExpressionAst]) { $pathMap[($node.Extent.Text -replace '^.*\$(\w+:)?')] }
+	}
+}
+$required = @(foreach ($command in $commands | Where-Object { $_.GetCommandName() -eq 'Assert-WizardPrerequisite' }) { Get-LiteralValue $command }) | Where-Object { $_ -match '^[A-Za-z]:\\' }
 $missingPaths = @($required | Sort-Object -Unique | Where-Object { -not (Test-Path -LiteralPath $_) })
 Add-Result 'path:required-exist' ($missingPaths.Count -eq 0) ("missing literal path(s): " + ($missingPaths -join ' | '))
 Write-Output "INFO required literal paths checked: $(@($required | Sort-Object -Unique).Count)"
+
+$launches = @($commands | Where-Object { $_.InvocationOperator -ne 'Unknown' -or $_.GetCommandName() -in 'Invoke-NativeProcess', 'Start-Process' })
+$programs = @(foreach ($element in $launches.CommandElements) {
+		if ($element -isnot [System.Management.Automation.Language.ScriptBlockExpressionAst]) { Get-LiteralValue $element }
+	}) | Where-Object { $_ -match '^[A-Za-z]:\\.*\.(exe|cmd|bat|com|ps1)$' }
+$missingPrograms = @($programs | Sort-Object -Unique | Where-Object { -not (Test-Path -LiteralPath $_) })
+Add-Result 'path:program-exist' ($missingPrograms.Count -eq 0) ("missing program(s): " + ($missingPrograms -join ' | ') + '; fix the path, or resolve a program that the wizard installs with Get-Command after the install')
 
 if ($failures.Count -gt 0) {
 	Write-Output "RESULT $($failures.Count) check(s) failed"

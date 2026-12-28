@@ -1,6 +1,6 @@
 ---
 name: ps-wizard
-description: "PowerShell wizard (.ps1) for steps only a human can take: an elevated install, a click, a typed secret, a go-ahead before an irreversible run. Offer it unasked in place of manual instructions. Needs the PC."
+description: "PowerShell wizard (.ps1) for steps only a human can take: an elevated install, a click, a typed secret, a go-ahead before an irreversible run. Offer it unasked in place of manual instructions, and load it before running or handing over an existing wizard. Needs the PC."
 ---
 
 # PS-Wizard
@@ -84,7 +84,7 @@ A long job, or one that nobody watches after the UAC prompt, starts with `Start-
 - **Test secret handling with a made-up value of the same shape.** A backup of the place where a secret is stored holds the old secret: tell the owner to delete it once the new one works.
 - **Ask for a restart only when** the install or removal reported that it needs one.
 - **Change `PATH` in the User's own list**, read without expanding it: `(Get-Item HKCU:\Environment).GetValue('Path', '', 'DoNotExpandEnvironmentNames')`. Write it back with `Set-ItemProperty HKCU:\Environment Path <new list> -Type ExpandString`; programs see it after the next sign-in. `Get-ExistingValue` can return the Machine list instead, and writing that back copies it into the User's.
-- **Reserve a port only while it is free.** On a port in use, `netsh int ipv4 add excludedportrange` exits 1 with "being used by another process". Look first: `Get-NetTCPConnection -LocalPort <port>`.
+- **Reserve a port only while it is free.** On a port in use, `netsh int ipv4 add excludedportrange` exits 1 with "being used by another process". Look first: `Get-NetTCPConnection | Where-Object LocalPort -eq <port>`.
 - **A tool that says its folder is not private** found another account in the folder's access list; the Bailian CLI's `~/.bailian` and `~/.bailian/oauth` are one example, where `MuseSandboxUsers` or an account that no longer exists is enough. Read the error, look with `icacls <dir>`, and change that folder only: give it a new list, then reset what is in it. `icacls` refuses the whole change when a listed account no longer exists, and with `/grant ...(OI)(CI)F /T` it leaves the files with an empty list that nobody can read.
 
 	```powershell
