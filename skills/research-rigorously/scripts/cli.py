@@ -16,7 +16,7 @@ Exit codes:
 	0  done
 	1  failed: the reason is printed, and a missing program or setting is named
 	2  the command line is wrong
-	3  waiting: for a helper's reply, or for the owner's choice
+	3  waiting: for a step's reply, or for the owner's choice
 """
 
 import argparse
@@ -123,7 +123,7 @@ def cmd_start(args, reader):
 	if not (site_root / ".git").exists():
 		return _fail(f"the site root {site_root} is not a git clone; clone the site repo first")
 	try:
-		# Level with origin, and publishable, before any helper spends work on the run.
+		# Level with origin, and publishable, before any work is spent on the run.
 		GitPublisher(site_root, state_root=layout.state_root).sync()
 	except (PublishError, OSError) as exc:
 		return _fail(f"the site clone is not ready: {exc}")
@@ -147,7 +147,7 @@ def cmd_start(args, reader):
 	workspace.write_json(layout.run, {"site_root": str(site_root), "site_url": args.site_url, "id": secrets.token_hex(4), "started": time.time()})
 	count = len(plan["chapters"])
 	print(f"run started: {layout.root}")
-	print(f"{count} chapter(s), at most {3 * count} helpers")
+	print(f"{count} chapter(s), one checker each")
 	return _next(layout, reader)
 
 
@@ -162,14 +162,18 @@ def _say(outcome, entry, topic):
 	if not isinstance(outcome, runs.Need):
 		print(f"{head}: ready")
 		return
+	checker = outcome.role == "checker"
 	if outcome.fix:
-		print(f"{head}: send its {outcome.role} the list at {outcome.fix}; the reply goes to {outcome.reply}")
+		ask = f"send its checker the list at {outcome.fix}" if checker else f"fix your {outcome.step} reply as the list at {outcome.fix} says"
+		print(f"{head}: {ask}; the reply goes to {outcome.reply}")
 		return
-	if outcome.step in ("research", "write", "check"):
-		who = f"start a fresh Haiku {outcome.role}"
+	if not checker:
+		who = "do this step yourself from the brief"
+	elif outcome.step == "check":
+		who = "start a fresh Haiku checker with the brief"
 	else:
-		who = f"send its {outcome.role} (a fresh Haiku one if it is gone)"
-	print(f"{head}: {who} with the brief at {outcome.brief}; it replies to {outcome.reply}")
+		who = "continue its checker (a fresh Haiku one if it is gone) with the brief"
+	print(f"{head}: {who} at {outcome.brief}; the reply goes to {outcome.reply}")
 
 
 def report(outcomes, topic):
@@ -178,7 +182,7 @@ def report(outcomes, topic):
 		_say(outcome, entry, topic)
 	held = [o for _e, o in outcomes if isinstance(o, (runs.Need, runs.Stuck))]
 	if any(isinstance(o, runs.Need) for o in held):
-		print(f"Run the helpers side by side, then: rr resume --topic {topic}. For a helper that crashed or is gone, add --crashed <chapter> <step>.")
+		print(f"Do your own steps and run the checkers side by side, then: rr resume --topic {topic}. For a checker that is gone, or a step that cannot be finished, add --crashed <chapter> <step>.")
 	return WAITING if held else DONE
 
 

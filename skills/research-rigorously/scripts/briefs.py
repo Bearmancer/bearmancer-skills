@@ -1,4 +1,4 @@
-"""Each helper's brief: its standing instructions from references/roles.md, then the job."""
+"""Each step's brief: its standing instructions from references/roles.md, then the job."""
 
 import json
 import re
@@ -28,7 +28,7 @@ def passage(text, quote):
 
 
 def role_of(step):
-	"""The helper a step's brief goes to."""
+	"""The role a step's brief is written for."""
 	return {"research": "researcher", "write": "second-looker", "repair": "second-looker"}.get(step, "checker")
 
 
