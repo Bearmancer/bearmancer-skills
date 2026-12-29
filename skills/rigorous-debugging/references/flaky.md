@@ -41,7 +41,7 @@ Capture evidence while it is live: who holds the port during the failure window 
 
 - **Contention**: fix the **test infrastructure**, never the single test. Namespace every suite-global resource per run: a fresh temp directory per run, port 0 or ephemeral allocation, unique container names. The bar: two checkouts running the suite at the same time must not interfere.
 - **Order dependence**: find the leaking fixture with the recorded seed, reset it at teardown, and re-run shuffled until that seed class is clean.
-- **Real race**: the [loop](../SKILL.md#the-loop), with a failing-first test that forces the interleaving so it fails every pre-fix run ([Red, item 6](fix-and-verify.md#red)). Run the race detector before attaching a debugger: `go test -race`, ThreadSanitizer for Rust and C/C++, `PYTHONASYNCIODEBUG=1` for asyncio.
+- **Real race**: the [loop](../SKILL.md#the-loop), with a forced interleaving so it fails every pre-fix run ([Red, item 3](fix-and-verify.md#red)). Run the race detector before attaching a debugger: `go test -race`, ThreadSanitizer for Rust and C/C++, `PYTHONASYNCIODEBUG=1` for asyncio.
 - **Forbidden whatever the cause**: retry wrappers around the test, longer sleeps, `.retry(N)`, quarantine, skip markers, or deleting the test. Each one buries a bug report.
 
 A flake you classified but did not fix is a finding to report, not hide: record its signature, evidence and class, and name it in the final report.
