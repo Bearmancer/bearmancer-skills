@@ -69,7 +69,7 @@ Name one unblocker, the cheapest, not a menu. It is something you could not obta
 | ----------------------------------------- | ----------------------------------------------------------------------- |
 | "It's simple, no process needed"          | Simple bugs have root causes too, and the process is fast for them.     |
 | "Emergency, no time"                      | Systematic is faster than thrashing.                                    |
-| "I'll write the test after the fix works" | A test written after may pass with the fix reverted; it locks nothing.  |
+| "I'll check it after the fix works"       | A check first run after may pass with the fix reverted.                 |
 | "The failing test is probably wrong"      | Prove it. If it is wrong, fix the test; never skip or delete it.        |
 | "It's flaky, ignore it"                   | An unclassified flake is a hidden bug report; see [flaky.md](flaky.md). |
 | "Works on my machine"                     | Environments differ; that difference is the lead.                       |

@@ -1,6 +1,6 @@
 # pwntools: scripted interaction with binaries and services
 
-pwntools (docs.pwntools.com) is a Python framework for repeatable interaction with a binary or network service. Use it whenever `echo ... | ./binary` is not enough: a byte-precise crafted input, a red test for a bug that needs specific input, a fuzz harness, a proof of concept. It is the binary's feedback loop and regression test. Linux first; parts work on macOS.
+pwntools (docs.pwntools.com) is a Python framework for repeatable interaction with a binary or network service. Use it whenever `echo ... | ./binary` is not enough: a byte-precise crafted input, a red test for a bug that needs specific input, a fuzz harness, a proof of concept. It is the binary's feedback loop. Linux first; parts work on macOS.
 
 ## Install
 

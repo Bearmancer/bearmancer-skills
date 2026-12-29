@@ -19,14 +19,13 @@ If the cause truly is external (a third-party outage, a platform limit), write d
 
 ## Red
 
-1. **Owner test first.** Find the test that already owns this contract at the strongest seam and run it on the pre-fix code. Failing for this bug: it is the red proof. Passing but on the path: extend it with the failing case (a table row, a fixture case) instead of adding a parallel test. No owner: write a new test.
-2. **Correct seam.** The test must exercise the real bug pattern as it occurs at the call site. A seam that is too shallow (one caller when the bug needs several, a unit test that cannot recreate the chain) gives false confidence. Test at the seam the call site uses. If no correct seam exists, report that as a finding: the architecture prevents locking this bug down; a seam invented through internals only makes a test pass.
-3. **Name and message.** The test name reads like a bug report (`refinement_turn_returns_empty_content_when_provider_returns_401`, not `test_bug_fix`), and its failure output alone shows what is broken.
-4. **Minimal infrastructure.** Start only what the seam needs: a unit test at the right seam beats the whole server when it captures the mechanism.
-5. **Watch it fail**, and keep the verbatim output. If the red was forced by mutating code or a fixture, diff against the pre-edit copy ([cleanup](setup-and-evidence.md#cleanup)) to prove the mutation landed.
-6. **Deterministic red.** The red proof must fail on every pre-fix run (three of three). An owner test that fails only sometimes is not the proof. For a race, write a test that forces the interleaving: inject the delay at the suspected window (monkeypatch the slow call to sleep, hold a lock or event between the two steps) so the pre-fix code fails every time; the injected delay lives only in the test and is fault injection, not a fix.
+The red proof is the command from [SKILL.md step 3](../SKILL.md#3-build-a-red-capable-feedback-loop), or a test the project already has that fails for this bug. Write no new test and add no case to one.
 
-A test written after the fix may pass with the fix reverted; then it locks something else. The proof is two outputs: red without the fix, green with it.
+1. **Real path.** The command drives the bug the way the call site does. A shortcut that skips part of the chain gives false confidence.
+2. **Watch it fail**, and keep the verbatim output. If the red was forced by mutating code or a fixture, diff against the pre-edit copy ([cleanup](setup-and-evidence.md#cleanup)) to prove the mutation landed.
+3. **Deterministic red.** The red proof must fail on every pre-fix run (three of three). For a race, force the interleaving on a copy: inject a delay at the suspected window (make the slow call sleep, or hold a lock or event between the two steps) so the pre-fix code fails every time. The delay is fault injection, not a fix.
+
+A check first run after the fix may pass with the fix reverted. The proof is two outputs: red without the fix, green with it.
 
 ## Green
 
@@ -63,7 +62,7 @@ If diagnosis cost extra rounds because state was invisible (no line said which b
 
 Where step 8's proof happens, so the offer is a verified result and not a proposal:
 
-- **Source or test change**: a scratch copy of the tree outside the project, or a throwaway branch or worktree; keep the diff.
+- **Source change**: a scratch copy of the tree outside the project, or a throwaway branch or worktree; keep the diff.
 - **A live service's config, data or install**: a copy of the config or a throwaway instance this session started. Prove what you can read-only (the parser accepts it, the port is free, the migration dry-runs), and say which part is unproven and why.
 - **A destructive or security-weakening fix**: it stays an option under [probe safety](../SKILL.md#probe-safety), even as a "test" on the real system; prove the non-destructive alternatives instead.
 
