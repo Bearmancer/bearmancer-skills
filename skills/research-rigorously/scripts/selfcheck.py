@@ -1677,7 +1677,7 @@ def _():
 		assert e.start() == cli.WAITING, e.out
 		e.answer(e.held()[0])
 		assert e.rr("resume") == cli.WAITING
-		assert "chapter 1 (Parts) (step write): start a fresh Haiku second-looker" in e.out and "chapter 2 (History) (step research): start a fresh Haiku researcher" in e.out, e.out
+		assert "chapter 1 (Parts) (step write): do this step yourself" in e.out and "chapter 2 (History) (step research): do this step yourself" in e.out, e.out
 		assert [(n.number, n.step) for n in e.held()] == [(1, "write"), (2, "research")]
 		real = e.web.get
 
@@ -1713,8 +1713,8 @@ def _():
 	with sandbox(*two_chapters()) as e:
 		e.start()
 		e.answer(e.held()[1])
-		assert e.rr("resume", "--crashed", "1", "research") == cli.WAITING and "start a fresh Haiku researcher" in e.out, e.out
-		assert e.rr("resume", "--crashed", "1", "research") == cli.WAITING and "stuck at research: its researcher failed twice" in e.out and "--retry 1" in e.out, e.out
+		assert e.rr("resume", "--crashed", "1", "research") == cli.WAITING and "do this step yourself" in e.out, e.out
+		assert e.rr("resume", "--crashed", "1", "research") == cli.WAITING and "stuck at research: the research step failed twice" in e.out and "--retry 1" in e.out, e.out
 		assert (e.layout.chapter(2) / "research.reply.json").exists(), "the other chapter keeps what it finished"
 		assert e.rr("resume", "--retry", "1") == cli.WAITING and "stuck" not in e.out, e.out
 		assert e.rr("resume", "--retry", "1") == cli.FAILED and "not stuck" in e.out, e.out
@@ -1768,10 +1768,10 @@ def _():
 		e.start()
 		reply = e.layout.chapter(1) / "research.reply.json"
 		reply.write_text("half a", encoding="utf-8")
-		assert e.rr("resume") == cli.WAITING and "send its researcher the list at" in e.out, e.out
+		assert e.rr("resume") == cli.WAITING and "fix your research reply as the list at" in e.out, e.out
 		assert "not one JSON object" in (e.layout.chapter(1) / "research.fix.md").read_text(encoding="utf-8")
 		reply.write_text("{}", encoding="utf-8")
-		assert e.rr("resume") == cli.WAITING and "start a fresh Haiku researcher" in e.out, "a second bad reply is a crash"
+		assert e.rr("resume") == cli.WAITING and "do this step yourself" in e.out, "a second bad reply is a crash"
 		reply.write_text("{}", encoding="utf-8")
 		e.rr("resume")
 		reply.write_text("{}", encoding="utf-8")
@@ -2114,7 +2114,7 @@ def _():
 		e.start()
 		e.answer(e.held()[0])
 		e.answer(e.held()[0])
-		assert e.rr("resume") == cli.WAITING and "send its second-looker the list" in e.out, e.out
+		assert e.rr("resume") == cli.WAITING and "fix your write reply as the list" in e.out, e.out
 		assert "already names another statement" in (e.layout.chapter(1) / "write.fix.md").read_text(encoding="utf-8")
 
 

@@ -20,7 +20,7 @@ ABSENT, UNREAD = "the quote was not found on the page", "the page could not be r
 
 
 class Need(Exception):
-	"""A helper's reply is the next thing to come."""
+	"""A step's reply is the next thing to come."""
 
 	def __init__(self, number, step, brief, reply, fix):
 		super().__init__(f"chapter {number} needs {step}")
@@ -131,7 +131,8 @@ class Chapter:
 
 	def stuck_if_crashed(self, step):
 		if self.counts["crashes"].get(step, 0) >= CRASH_LIMIT:
-			raise Stuck(self.number, step, f"its {briefs.role_of(step)} failed twice")
+			who = "its checker" if briefs.role_of(step) == "checker" else f"the {step} step"
+			raise Stuck(self.number, step, f"{who} failed twice")
 
 	def reply(self, step, problems_of, brief):
 		"""The step's reply once it is whole; else write the brief, with the job `brief()` gives, and raise Need."""
