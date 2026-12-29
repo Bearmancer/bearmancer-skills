@@ -1382,7 +1382,7 @@ def ref(repo):
 def _clone_of(e, name):
 	tree = e.tmp / name
 	if not tree.exists():
-		git(e.tmp, "clone", "-q", "-c", "core.autocrlf=false", "-c", "user.name=bot", "-c", "user.email=bot@site.test", "-c", "maintenance.auto=false", str(e.remote), str(tree))
+		git(e.tmp, "clone", "-q", "-c", "core.autocrlf=false", "-c", "user.name=bot", "-c", "user.email=bot@site.test", "-c", "maintenance.auto=false", "-c", "core.hooksPath=no-hooks", "-c", "commit.gpgsign=false", str(e.remote), str(tree))
 	else:
 		git(tree, "pull", "-q", "origin", "main")
 	return tree
