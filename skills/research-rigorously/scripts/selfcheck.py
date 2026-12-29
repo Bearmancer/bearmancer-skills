@@ -31,8 +31,7 @@ from concurrent.futures import ProcessPoolExecutor
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
-from . import briefs, chapter, cli, domains, fetch, gate, live_test, mcp, plan, remove, render, replies, ship, site, workspace
-from . import exa as exa_script
+from . import briefs, chapter, cli, domains, fetch, gate, live_test, plan, remove, render, replies, ship, site, workspace
 from . import hub as hub_script
 from . import publish as publishing
 from . import run as runs
@@ -590,32 +589,6 @@ def _():
 
 # ---------------------------------------------------------------- reading
 
-# A stand-in for `rotate.py run <vendor> --follow`: an MCP server that answers from answers.json and logs each call.
-FAKE_LAUNCHER = """import json, sys
-from pathlib import Path
-
-here = Path(__file__).resolve().parent
-vendor = sys.argv[2]
-for line in sys.stdin:
-	message = json.loads(line)
-	if "id" not in message:
-		continue
-	result = {}
-	if message["method"] == "tools/call":
-		arguments = message["params"]["arguments"]
-		url = arguments["urls"][0]
-		with open(here / "calls.jsonl", "a", encoding="utf-8") as log:
-			log.write(json.dumps([vendor, message["params"]["name"], url, arguments]) + "\\n")
-		answers = json.loads((here / "answers.json").read_text(encoding="utf-8"))
-		queue = answers.get(vendor, {}).get(url) or [[True, "Error fetching " + url]]
-		failed, text = queue[0]
-		if len(queue) > 1:
-			answers[vendor][url] = queue[1:]
-			(here / "answers.json").write_text(json.dumps(answers), encoding="utf-8")
-		result = {"isError": failed, "content": [{"type": "text", "text": block} for block in ([text] if isinstance(text, str) else text)]}
-	print(json.dumps({"jsonrpc": "2.0", "id": message["id"], "result": result}), flush=True)
-"""
-
 
 def exa(url, body, title="A page"):
 	return [False, f"# {title}\nURL: {url}\nAuthor: someone\n\n{body}"]
@@ -633,18 +606,27 @@ def html(body):
 
 
 class Web:
-	"""Fake direct fetches and fake vendor readers. A page is HTML text, bytes, a status or a response."""
+	"""Fake direct fetches and fake vendors. A page is HTML text, bytes, a status or a response; `seen` holds the path and
+	headers of each request to the stand-in Hub, `calls` each vendor call, `plain` what the plain route answers, and `ends`
+	whether the Hub ends during such an answer."""
 
 	def __init__(self, root, pages=None, answers=None):
 		self.root = Path(root)
 		self.pages = pages or {}
 		self.fetched = []
-		self.launcher = self.root / "rotate.py"
-		self.launcher.write_text(FAKE_LAUNCHER, encoding="utf-8")
+		self.seen, self.calls, self.plain, self.ends = [], [], (200, {"answer": "yes"}), None
 		self.answer(answers or {})
 
 	def answer(self, answers):
-		(self.root / "answers.json").write_text(json.dumps(answers), encoding="utf-8")
+		self.answers = copy.deepcopy(answers)
+
+	def call(self, vendor, tool, arguments):
+		"""A vendor's result: the next answer for the page, and the last one from then on."""
+		url = arguments["urls"][0]
+		self.calls.append((vendor, tool, url, arguments))
+		queue = self.answers.get(vendor, {}).get(url) or [[True, f"Error fetching {url}"]]
+		failed, text = queue.pop(0) if len(queue) > 1 else queue[0]
+		return {"isError": failed, "content": [{"type": "text", "text": block} for block in ([text] if isinstance(text, str) else text)]}
 
 	def get(self, url, max_body=None):
 		self.fetched.append(url)
@@ -656,17 +638,14 @@ class Web:
 		kind = "application/pdf" if isinstance(page, bytes) and page.startswith(b"%PDF") else "text/html"
 		return fetch.HttpResponse(200, page if isinstance(page, bytes) else page.encode("utf-8"), kind, final=url)
 
-	def calls(self):
-		log = self.root / "calls.jsonl"
-		return [json.loads(line) for line in log.read_text(encoding="utf-8").splitlines()] if log.exists() else []
-
 	@contextlib.contextmanager
-	def reader(self, store="sources", **kw):
-		reader = fetch.Reader(self.root / store, **{"launcher": self.launcher, "http_get": self.get, **kw})
-		try:
-			yield reader
-		finally:
-			reader.close()
+	def reader(self, store="sources", *, stream=False, down=None, **kw):
+		with stand_in_hub(self, stream, down):
+			yield self.lone_reader(store, **kw)
+
+	def lone_reader(self, store="sources", **kw):
+		"""A reader without a stand-in Hub of its own."""
+		return fetch.Reader(self.root / store, **{"http_get": self.get, **kw})
 
 
 @contextlib.contextmanager
@@ -683,12 +662,10 @@ NO_HUB = "http://127.0.0.1:9"
 
 @contextlib.contextmanager
 def stand_in_hub(web, stream=False, down=None):
-	"""A stand-in for the Hub at its own address while the block runs. A call goes on to the fake launcher, so
-	answers.json and calls.jsonl serve both. `down` maps a vendor to the Hub line that refuses its connection;
-	`seen` holds each request's path and headers; `plain` is what the plain route answers. Set to end, the Hub cuts that
-	answer off midway: "back" when it answers its next check, "gone" when it does not."""
-	hub = types.SimpleNamespace(seen=[], plain=(200, {"answer": "yes"}), ends=None)
-	upstream, down = {}, down or {}
+	"""A stand-in for the Hub at its own address while the block runs, with the vendors of `web` behind it. `down` maps a
+	vendor to the line that refuses its connection. With `web.ends` set the Hub cuts an answer of the plain route off
+	midway: "back" when it answers its next check, "gone" when it does not."""
+	down = down or {}
 
 	class Handler(BaseHTTPRequestHandler):
 		def log_message(self, *args):
@@ -705,21 +682,21 @@ def stand_in_hub(web, stream=False, down=None):
 			self.wfile.write(data)
 
 		def do_GET(self):
-			if hub.ends == "gone":
+			if web.ends == "gone":
 				return self.send(500)
 			self.send(200, json.dumps({"name": "key-rotator", "version": "1", "calls": 0, "faults": []}))
 
 		def do_POST(self):
 			message = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
-			hub.seen.append((self.path, {k.lower(): v for k, v in self.headers.items()}))
+			web.seen.append((self.path, {k.lower(): v for k, v in self.headers.items()}))
 			vendor, _, rest = self.path[1:].partition("/")
 			if rest.startswith("api/"):
-				if hub.ends:
-					self.send_response(hub.plain[0])
+				if web.ends:
+					self.send_response(web.plain[0])
 					self.send_header("Content-Length", "100")
 					self.end_headers()
 					return self.wfile.write(b'{"answer": ')
-				return self.send(hub.plain[0], json.dumps(hub.plain[1]))
+				return self.send(web.plain[0], json.dumps(web.plain[1]))
 			if "id" not in message:
 				return self.send(202)
 			reply = {"jsonrpc": "2.0", "id": message["id"]}
@@ -731,26 +708,21 @@ def stand_in_hub(web, stream=False, down=None):
 			elif self.headers.get("Mcp-Session-Id") != f"s-{vendor}":
 				return self.send(404, "no session")
 			else:
-				if vendor not in upstream:
-					upstream[vendor] = mcp.Client([sys.executable, "-I", str(web.launcher), "run", vendor])
-				reply["result"] = upstream[vendor]._request(message["method"], message["params"], 30)["result"]
+				reply["result"] = web.call(vendor, message["params"]["name"], message["params"]["arguments"])
 			body, session = json.dumps(reply), f"s-{vendor}" if message["method"] == "initialize" else None
 			if stream:
 				return self.send(200, f"event: message\ndata: {body}\n\n", "text/event-stream", session)
 			self.send(200, body, session=session)
 
 	server = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
-	threading.Thread(target=server.serve_forever, daemon=True).start()
-	hub.address, saved = f"http://127.0.0.1:{server.server_address[1]}", hub_script.ADDRESS
-	hub_script.ADDRESS = hub.address
+	threading.Thread(target=server.serve_forever, args=(0.01,), daemon=True).start()
+	saved, hub_script.ADDRESS = hub_script.ADDRESS, f"http://127.0.0.1:{server.server_address[1]}"
 	try:
-		yield hub
+		yield
 	finally:
 		hub_script.ADDRESS = saved
 		server.shutdown()
 		server.server_close()
-		for client in upstream.values():
-			client.close()
 
 
 # The Hub's lines as its contract gives them, and lines whose sentence was reworded: the code decides.
@@ -787,10 +759,10 @@ def _():
 		web = Web(tmp, {a: html(f"Here {QUOTE} in all."), c: html("Nothing of the kind.")}, {"exa": {b: [exa(b, f"Here {QUOTE}.")], c: [exa(c, "Other words.")]}, "tavily": {c: [tavily(c, f"And {QUOTE} indeed.")]}})
 		with web.reader() as reader:
 			assert reader.read(a, [QUOTE]).locate(QUOTE) == ("direct", "")
-			assert web.calls() == [], "a page the script reads itself needs no vendor"
+			assert web.calls == [], "a page the script reads itself needs no vendor"
 			assert reader.read(b, [QUOTE]).locate(QUOTE)[0] == "exa"
 			assert reader.read(c, [QUOTE]).locate(QUOTE)[0] == "tavily"
-		calls = web.calls()
+		calls = web.calls
 		assert [(v, t, u) for v, t, u, _ in calls] == [("exa", "web_fetch_exa", b), ("exa", "web_fetch_exa", c), ("tavily", "tavily_extract", c)], calls
 		assert calls[0][3]["maxCharacters"] == fetch.LONG_TEXT and calls[2][3]["extract_depth"] == "advanced"
 		page = fetch.Reader(tmp / "sources").page(b)
@@ -816,41 +788,49 @@ def _():
 			page = reader.read(url, [QUOTE])
 			assert not page.locate(QUOTE) and "Tavily API error: down" in page.why() and "HTTP 403" in page.why(), page.why()
 			reader.read(url, [QUOTE])
-			assert len(web.calls()) == 2 and len(web.fetched) == 1, (web.calls(), web.fetched)
+			assert len(web.calls) == 2 and len(web.fetched) == 1, (web.calls, web.fetched)
 			web.answer({"tavily": {url: [tavily(url, f"Now {QUOTE}.")]}})
 			reader.forget_failures([url])
 			assert reader.read(url, [QUOTE]).locate(QUOTE)[0] == "tavily"
 
 
-@check("read.rotated-key-retries-once-exhausted-moves-on")
-def _():
-	a, b, c = "https://a.test/p", "https://b.test/p", "https://c.test/p"
-	# The launcher's own words, which stay recognised until it is deleted.
-	exhausted = [True, "all exa keys spent; first resets unknown"]
-	with temp() as tmp:
-		web = Web(tmp, {}, {"exa": {a: [[True, "key rotated; retry once"], exa(a, f"So {QUOTE}.")], b: [exhausted]}, "tavily": {b: [tavily(b, f"So {QUOTE}.")], c: [tavily(c, f"So {QUOTE}.")]}})
-		with web.reader() as reader:
-			assert reader.read(a, [QUOTE]).locate(QUOTE)[0] == "exa"
-			assert reader.read(b, [QUOTE]).locate(QUOTE)[0] == "tavily"
-			assert "all exa keys spent" in reader.read(c, [QUOTE]).record["routes"]["exa"]["error"]
-		assert [(v, u) for v, _t, u, _a in web.calls()] == [("exa", a), ("exa", a), ("exa", b), ("tavily", b), ("tavily", c)], web.calls()
-
-
-@check("hub.without-a-launcher-the-reads-go-through-the-hub")
+@check("hub.the-reads-go-through-it")
 def _():
 	a, b = "https://a.test/p", "https://b.test/p"
 	for stream in (False, True):
 		with temp() as tmp:
 			web = Web(tmp, {}, {"exa": {a: [exa(a, f"So {QUOTE}.")]}, "tavily": {b: [tavily(b, f"So {QUOTE}.")]}})
-			with stand_in_hub(web, stream=stream) as hub, web.reader(launcher=None) as reader:
+			with web.reader(stream=stream) as reader:
 				assert reader.read(a, [QUOTE]).locate(QUOTE)[0] == "exa"
 				assert reader.read(b, [QUOTE]).locate(QUOTE)[0] == "tavily"
-				assert {path for path, _ in hub.seen} == {"/exa", "/tavily"}
-				assert not any(name in headers for _, headers in hub.seen for name in ("origin", "authorization", "x-api-key"))
+			assert {path for path, _ in web.seen} == {"/exa", "/tavily"}
+			assert not any(name in headers for _, headers in web.seen for name in ("origin", "authorization", "x-api-key"))
+
+
+NO_HUB_ANSWERS = f"no Hub answers at {NO_HUB}: the web-mcp-routing skill says how to run it"
+
+
+@check("hub.a-run-that-needs-it-stops-while-none-answers")
+def _():
+	a, b, c = "https://a.test/p", "https://b.test/p", "https://c.test/p"
+
+	def stopped(reader, url):
+		try:
+			reader.read(url, [QUOTE])
+		except fetch.SetupError as exc:
+			return str(exc) == NO_HUB_ANSWERS
+		return False
+
 	with temp() as tmp:
-		web = Web(tmp)
-		with web.reader(launcher=None) as reader:
-			assert "no launcher was given and the Hub does not answer" in reader.read(a, [QUOTE]).why()
+		web = Web(tmp, {c: html(f"Here {QUOTE}.")}, {"exa": {b: [exa(b, "Other words.")]}, "tavily": {b: [tavily(b, f"So {QUOTE}.")]}})
+		reader = web.lone_reader()
+		assert reader.read(c, [QUOTE]).locate(QUOTE)[0] == "direct", "a page that the script reads itself needs no Hub"
+		assert stopped(reader, a)
+		with stand_in_hub(web):
+			reader.read(a, [QUOTE])
+		assert stopped(reader, b), "a Hub that goes away later stops the run too"
+		with stand_in_hub(web):
+			assert web.lone_reader().read(b, [QUOTE]).locate(QUOTE)[0] == "tavily", "a call that the Hub cut off is not held against its route"
 
 
 @check("hub.its-lines-are-not-page-text-and-are-told")
@@ -861,7 +841,7 @@ def _():
 			good = [False, [exa(a, f"So {QUOTE}.")[1], line]]
 			web = Web(tmp, {}, {"exa": {a: [good], b: [[False, [exa(b, f"So {QUOTE}.")[1], line]]]}})
 			out = io.StringIO()
-			with contextlib.redirect_stderr(out), stand_in_hub(web), web.reader(launcher=None) as reader:
+			with contextlib.redirect_stderr(out), web.reader() as reader:
 				page = reader.read(a, [QUOTE])
 				reader.read(b, [QUOTE])
 			assert page.texts["exa"].endswith(f"So {QUOTE}."), page.texts
@@ -879,10 +859,10 @@ def _():
 			refusal = [True, f"Request failed on a page that reads\n{quoted}{end}"]
 			web = Web(tmp, {}, {"exa": {url: [refusal], other: [exa(other, f"So {QUOTE}.")]}, "tavily": {url: [tavily(url, f"So {QUOTE}.")]}})
 			out = io.StringIO()
-			with contextlib.redirect_stderr(out), stand_in_hub(web), web.reader(launcher=None) as reader:
+			with contextlib.redirect_stderr(out), web.reader() as reader:
 				reader.read(url, [QUOTE])
 				assert reader.read(other, [QUOTE]).locate(QUOTE)[0] == "exa", "a service's words that quote the Hub stop nothing"
-			assert [v for v, *_ in web.calls()] == ["exa", "tavily", "exa"] and quoted not in out.getvalue(), web.calls()
+			assert [v for v, *_ in web.calls] == ["exa", "tavily", "exa"] and quoted not in out.getvalue(), web.calls
 
 
 @check("hub.a-call-that-may-have-run-or-is-in-doubt-is-made-once-more")
@@ -892,9 +872,9 @@ def _():
 	for line in RETRY_LINES:
 		with temp() as tmp:
 			web = Web(tmp, {}, {"exa": {url: [[True, ["Request failed", line]], exa(url, f"So {QUOTE}.")]}})
-			with stand_in_hub(web), web.reader(launcher=None) as reader:
+			with web.reader() as reader:
 				assert reader.read(url, [QUOTE]).locate(QUOTE)[0] == "exa", line
-			assert len(web.calls()) == 2, (line, web.calls())
+			assert len(web.calls) == 2, (line, web.calls)
 
 
 @check("hub.any-other-line-is-passed-on-and-repeats-nothing")
@@ -904,11 +884,11 @@ def _():
 	for line in (*OTHER_LINES, *UNCODED):
 		with temp() as tmp:
 			web = Web(tmp, {}, {"exa": {a: [[True, ["Request failed", line]]], b: [exa(b, f"So {QUOTE}.")]}, "tavily": {a: [tavily(a, f"So {QUOTE}.")]}})
-			with stand_in_hub(web), web.reader(launcher=None) as reader:
+			with web.reader() as reader:
 				page = reader.read(a, [QUOTE])
 				assert page.locate(QUOTE)[0] == "tavily" and line in page.record["routes"]["exa"]["error"], (line, page.record)
 				assert reader.read(b, [QUOTE]).locate(QUOTE)[0] == "exa", f"the service is still asked after: {line}"
-			assert [v for v, *_ in web.calls()] == ["exa", "tavily", "exa"], (line, web.calls())
+			assert [v for v, *_ in web.calls] == ["exa", "tavily", "exa"], (line, web.calls)
 
 
 @check("hub.a-line-without-a-code-is-the-service's-own-text")
@@ -918,7 +898,7 @@ def _():
 		with temp() as tmp:
 			web = Web(tmp, {}, {"exa": {a: [[False, [exa(a, f"So {QUOTE}.")[1], line]]]}})
 			out = io.StringIO()
-			with contextlib.redirect_stderr(out), stand_in_hub(web), web.reader(launcher=None) as reader:
+			with contextlib.redirect_stderr(out), web.reader() as reader:
 				assert reader.read(a, [QUOTE]).texts["exa"].endswith(line)
 			assert not out.getvalue(), out.getvalue()
 
@@ -930,24 +910,21 @@ def _():
 	for line in STOPPED_LINES:
 		with temp() as tmp:
 			web = Web(tmp, {}, {"exa": {a: [[True, line]]}, "tavily": {a: [tavily(a, f"So {QUOTE}.")], b: [tavily(b, f"So {QUOTE}.")]}})
-			with stand_in_hub(web), web.reader(launcher=None) as reader:
+			with web.reader() as reader:
 				assert reader.read(a, [QUOTE]).locate(QUOTE)[0] == "tavily"
 				assert line in reader.read(b, [QUOTE]).record["routes"]["exa"]["error"]
-			assert [v for v, *_ in web.calls()] == ["exa", "tavily", "tavily"], web.calls()
+			assert [v for v, *_ in web.calls] == ["exa", "tavily", "tavily"], web.calls
 	with temp() as tmp:
 		web = Web(tmp, {}, {"tavily": {a: [tavily(a, f"So {QUOTE}.")]}})
 		# No connection could be opened: the Hub's line ends the error's one text, with or without the service's before it.
 		for number, before in enumerate(("", "no session\n")):
-			with stand_in_hub(web, down={"exa": before + STOPPED_LINES[1]}), web.reader(f"down-{number}", launcher=None) as reader:
+			with web.reader(f"down-{number}", down={"exa": before + STOPPED_LINES[1]}) as reader:
 				page = reader.read(a, [QUOTE])
 				assert page.locate(QUOTE)[0] == "tavily" and page.record["routes"]["exa"]["error"] == f"exa: {STOPPED_LINES[1]}", page.record
 				assert "exa" in reader.exhausted, "it is left alone for the rest of the run"
-		# A service that is down fails its own route; a Hub that is gone stops the run.
-		with web.reader("down", launcher=None) as reader:
-			with stand_in_hub(web, down={"exa": "the service is down"}):
-				page = reader.read(a, [QUOTE])
-				assert page.locate(QUOTE)[0] == "tavily" and "the service is down" in page.record["routes"]["exa"]["error"], page.record
-			assert raises(fetch.SetupError, lambda: reader.read(b, [QUOTE]))
+		with web.reader("down", down={"exa": "the service is down"}) as reader:
+			page = reader.read(a, [QUOTE])
+			assert page.locate(QUOTE)[0] == "tavily" and "the service is down" in page.record["routes"]["exa"]["error"], page.record
 
 
 @check("read.a-402-is-out-of-credit-only-from-the-service")
@@ -964,7 +941,7 @@ def _():
 			with web.reader() as reader:
 				reader.read(a, [QUOTE])
 				reader.read(b, [QUOTE])
-			assert [v for v, *_ in web.calls()] == wanted, (refusal, web.calls())
+			assert [v for v, *_ in web.calls] == wanted, (refusal, web.calls)
 
 
 @check("read.tavily-may-answer-in-json")
@@ -1117,10 +1094,6 @@ def _():
 				assert reader.record(VIDEO) is None, "a missing program is not a failure of the page"
 		with Programs({}, fail="ERROR: Private video").reader(web, "failed") as reader:
 			assert "yt-dlp: ERROR: Private video" in reader.read(VIDEO, [QUOTE]).why()
-		with web.reader("nolauncher", launcher=tmp / "absent.py") as reader:
-			assert raises(fetch.SetupError, lambda: reader.read("https://a.test/p", [QUOTE]))
-		with web.reader("none", launcher=None) as reader:
-			assert "no launcher" in reader.read("https://a.test/p", [QUOTE]).why()
 
 
 @check("read.empty-page-and-cut-off-download-are-named")
@@ -1176,18 +1149,6 @@ def _():
 	record = lambda updates: fetch.HttpResponse(200, json.dumps({"message": {"updated-by": updates}}).encode("utf-8"), "application/json")
 	answers = (record([{"type": "correction"}, {"type": "retraction"}]), record([{"type": "correction"}]), fetch.HttpResponse(404), fetch.HttpResponse(503), fetch.HttpResponse(0, error="URLError"))
 	assert [fetch.retraction("10.1/x", lambda u, a=a: a) for a in answers] == ["retracted", "clear", "not-covered", "unreachable", "unreachable"]
-
-
-@check("read.the-reader-ends-what-it-started")
-def _():
-	url = "https://a.test/p"
-	with temp() as tmp:
-		web = Web(tmp, {}, {"exa": {url: [exa(url, QUOTE)]}})
-		with web.reader() as reader:
-			reader.read(url, [QUOTE])
-			process = reader.clients["exa"].proc
-			assert process.poll() is None
-		assert process.poll() is not None
 
 
 # ---------------------------------------------------------------- replies and briefs
@@ -1529,6 +1490,7 @@ class Sandbox:
 		self.replies = parts_replies() if replies is None else replies
 		self.web = Web(self.tmp, pages() if web is None else web)
 		self.programs = programs or Programs({})
+		self.hub = functools.partial(stand_in_hub, self.web)
 		self.topic = self.plan["topic"]
 		self.layout = workspace.Layout(self.tmp / "state", self.topic)
 		self.out, self.live_status, self._served = "", None, {}
@@ -1551,7 +1513,7 @@ class Sandbox:
 
 	def main(self, *argv, live=None):
 		out = io.StringIO()
-		with contextlib.redirect_stdout(out), contextlib.redirect_stderr(out):
+		with contextlib.redirect_stdout(out), contextlib.redirect_stderr(out), self.hub():
 			code = cli.main(list(argv), reader=self.reader, publisher={"fetch": live or self.live, "sleep": lambda _s: None})
 		self.out = out.getvalue()
 		return code
@@ -1563,15 +1525,12 @@ class Sandbox:
 	def start(self):
 		path = self.tmp / "plan.json"
 		path.write_text(json.dumps(self.plan), encoding="utf-8")
-		return self.rr("start", "--plan", str(path), "--launcher", str(self.web.launcher), "--site-root", str(self.clone), "--site-url", SITE)
+		return self.rr("start", "--plan", str(path), "--site-root", str(self.clone), "--site-url", SITE)
 
 	def held(self):
 		"""The Need or Stuck of every chapter that is not finished."""
-		run = runs.Run(self.layout, **self.reader)
-		try:
-			return [o for _e, o in run.evaluate() if not isinstance(o, runs.Chapter)]
-		finally:
-			run.close()
+		with self.hub():
+			return [o for _e, o in runs.Run(self.layout, **self.reader).evaluate() if not isinstance(o, runs.Chapter)]
 
 	def answer(self, need):
 		saved = self.replies.get((need.number, need.step))
@@ -1977,14 +1936,14 @@ def files_sandbox(tmp, *answers):
 def _():
 	with temp() as tmp:
 		e = files_sandbox(tmp)
-		reads, heard = len(e.web.calls()), len(e.programs.ran)
+		reads, heard = len(e.web.calls), len(e.programs.ran)
 		e.web.pages[PDF_URL] = 500
 		assert e.publish() == cli.WAITING and f"publishing waits: {PDF_URL}" in e.out and "HTTP 500" in e.out, e.out
 		e.web.pages[PDF_URL] = fetch.HttpResponse(200, b"%PDF", "application/pdf", cut="got 4 of 900 bytes")
 		assert e.publish() == cli.WAITING and "got 4 of 900 bytes" in e.out, e.out
 		e.web.pages[PDF_URL] = b"%PDF-1.7 one"
 		assert e.publish() == cli.DONE, e.out
-		assert (len(e.web.calls()), len(e.programs.ran)) == (reads, heard), "an unchanged file is not read again"
+		assert (len(e.web.calls), len(e.programs.ran)) == (reads, heard), "an unchanged file is not read again"
 		assert "machine transcript" in e.page(LESSON)
 	with temp() as tmp:
 		e = files_sandbox(tmp, exa(PDF_URL, "A new edition."))
@@ -2130,11 +2089,8 @@ def _():
 		e.answer(need)
 		assert e.rr("resume") == cli.DONE, e.out
 		run = runs.Run(e.layout, **e.reader)
-		try:
-			[(_entry, ch)] = run.evaluate()
-			assert gate.verdict(ch.facts["c2"], run.context) == "not-found" and ch.tree["body"] == {}, "no longer untrue: no card and no explanation"
-		finally:
-			run.close()
+		[(_entry, ch)] = run.evaluate()
+		assert gate.verdict(ch.facts["c2"], run.context) == "not-found" and ch.tree["body"] == {}, "no longer untrue: no card and no explanation"
 
 
 @check("run.an-explanation-has-its-own-box")
@@ -2253,7 +2209,7 @@ def _():
 		plan_file = e.tmp / "plan.json"
 		for topic in ("answers", "assets", "node-modules", "notes"):
 			plan_file.write_text(json.dumps({**e.plan, "topic": topic}), encoding="utf-8")
-			code = e.rr("start", "--plan", str(plan_file), "--launcher", str(e.web.launcher), "--site-root", str(e.clone), "--site-url", SITE)
+			code = e.rr("start", "--plan", str(plan_file), "--site-root", str(e.clone), "--site-url", SITE)
 			assert (code == cli.FAILED) is (topic != "node-modules"), (topic, e.out)
 		(e.clone / "answers").mkdir()
 		(e.clone / "answers" / "rules-chess.html").write_text("<h1>Chess</h1>", encoding="utf-8")
@@ -2888,12 +2844,11 @@ def _():
 	with sandbox() as e:
 		plan_file = e.tmp / "plan.json"
 
-		def start(wanted, launcher=e.web.launcher, site=e.clone):
+		def start(wanted, site=e.clone):
 			plan_file.write_text(json.dumps(wanted), encoding="utf-8")
-			return e.rr("start", "--plan", str(plan_file), "--launcher", str(launcher), "--site-root", str(site))
+			return e.rr("start", "--plan", str(plan_file), "--site-root", str(site))
 
 		assert start({**e.plan, "mode": "teach"}) == cli.FAILED and "`mode`" in e.out, e.out
-		assert start(e.plan, launcher=e.tmp / "absent.py") == cli.FAILED and "the launcher is missing" in e.out, e.out
 		assert start(e.plan, site=e.tmp) == cli.FAILED and "not a git clone" in e.out, e.out
 		e.programs.fail = "ERROR: Private video"
 		assert start({**e.plan, "input": VIDEO}) == cli.FAILED and "yt-dlp: ERROR: Private video" in e.out, e.out
@@ -2930,71 +2885,71 @@ class _Reply:
 		return "https://a.test/p"
 
 
-@check("cli.urlaudit-and-exa-run-through-rr")
+@check("cli.urlaudit-runs-through-rr")
 def _():
-	out, sent = io.StringIO(), []
-	saved_fetch, saved_open, saved_key = urllib.request.urlopen, exa_script.OPENER.open, os.environ.get(exa_script.KEY_ENV)
+	out, saved = io.StringIO(), urllib.request.urlopen
 	try:
 		urllib.request.urlopen = lambda *a, **kw: _Reply(html("A page.").encode())
-		exa_script.OPENER.open = lambda request, timeout: sent.append(request) or _Reply(b'{"answer": "yes"}')
-		os.environ[exa_script.KEY_ENV] = "not-a-real-key"
 		with contextlib.redirect_stdout(out), contextlib.redirect_stderr(out):
 			assert cli.main(["urlaudit", "https://a.test/p"]) == 0
-			assert cli.main(["exa", "answer", "is it"]) == 0
 	finally:
-		urllib.request.urlopen, exa_script.OPENER.open = saved_fetch, saved_open
-		if saved_key is None:
-			os.environ.pop(exa_script.KEY_ENV, None)
-		else:
-			os.environ[exa_script.KEY_ENV] = saved_key
-	assert "200 OK https://a.test/p" in out.getvalue() and '"answer": "yes"' in out.getvalue() and "not-a-real-key" not in out.getvalue()
-	assert sent[0].full_url == "https://api.exa.ai/answer"
+		urllib.request.urlopen = saved
+	assert "200 OK https://a.test/p" in out.getvalue()
 
 
-@check("cli.a-run-starts-on-the-hub-without-a-launcher")
+@check("cli.without-a-hub-a-command-that-needs-one-stops")
 def _():
 	with sandbox() as e:
-		path = e.tmp / "plan.json"
-		path.write_text(json.dumps(e.plan), encoding="utf-8")
-		start = lambda: e.rr("start", "--plan", str(path), "--site-root", str(e.clone), "--site-url", SITE)
-		assert start() == cli.FAILED and "no Hub answers" in e.out and "--launcher" in e.out, e.out
-		assert not e.layout.root.exists()
-		with stand_in_hub(e.web):
-			assert start() == cli.WAITING, e.out
+		running, e.hub = e.hub, contextlib.nullcontext
+		assert e.start() == cli.FAILED and NO_HUB_ANSWERS in e.out and not e.layout.root.exists(), e.out
+		assert e.rr("read", "https://refused.test/p") == cli.FAILED and NO_HUB_ANSWERS in e.out, e.out
+		note = e.tmp / "note.txt"
+		note.write_text("one two", encoding="utf-8")
+		assert e.rr("read", str(note)) == cli.DONE, "the owner's own file needs no Hub"
+		e.hub = running
+		e.ready()
+		e.hub, e.web.pages[PARTS] = contextlib.nullcontext, 403
+		assert e.publish() == cli.FAILED and NO_HUB_ANSWERS in e.out and e.commits() == ["A site"], e.out
+		e.hub, e.web.pages[PARTS] = running, pages()[PARTS]
+		assert e.publish() == cli.DONE, e.out
+
+
+@check("run.a-saved-launcher-path-is-ignored")
+def _():
+	with sandbox() as e:
+		e.web.pages[PARTS] = 403
+		e.web.answer({"exa": {PARTS: [exa(PARTS, f"Here {GATE_WORDS} and {DRAIN_WORDS}.")]}})
+		e.start()
+		workspace.write_json(e.layout.run, {**workspace.read_json(e.layout.run), "launcher": str(e.tmp / "gone.py")})
+		e.drive()
+		assert e.rr("resume") == cli.DONE and e.web.calls, e.out
+		assert e.publish() == cli.DONE, e.out
 
 
 @check("exa.goes-through-the-hub-without-a-key")
 def _():
-	saved_key = os.environ.pop(exa_script.KEY_ENV, None)
-	try:
-		with temp() as tmp:
+	def run():
+		out = io.StringIO()
+		with contextlib.redirect_stdout(out), contextlib.redirect_stderr(out):
+			return cli.main(["exa", "answer", "is it"]), out.getvalue().strip()
 
-			def run():
-				out = io.StringIO()
-				with contextlib.redirect_stdout(out), contextlib.redirect_stderr(out):
-					return cli.main(["exa", "answer", "is it"]), out.getvalue()
-
+	assert run() == (1, f"exa answer error (-): {NO_HUB_ANSWERS}"), run()
+	with temp() as tmp:
+		web = Web(tmp)
+		with stand_in_hub(web):
 			code, out = run()
-			assert code == 1 and "no Hub answers" in out and "mcp-key-rotation launcher" in out, out
-			with stand_in_hub(Web(tmp)) as hub:
-				code, out = run()
-				assert code == 0 and '"answer": "yes"' in out, out
-				path, headers = hub.seen[-1]
-				assert path == "/exa/api/answer" and "x-api-key" not in headers, hub.seen
-				for status, body, wanted in (
-					(503, {"hub": STOPPED_LINES[1]}, f"exa answer error (503): {STOPPED_LINES[1]}"),
-					(402, {"error": "no credit", "hub": RETRY_LINES[0]}, f"exa answer error (402): no credit {RETRY_LINES[0]}"),
-				):
-					hub.plain = (status, body)
+			assert code == 0 and '"answer": "yes"' in out, out
+			path, headers = web.seen[-1]
+			assert path == "/exa/api/answer" and "x-api-key" not in headers, web.seen
+			for web.plain, wanted in (
+				((503, {"hub": STOPPED_LINES[1]}), f"exa answer error (503): {STOPPED_LINES[1]}"),
+				((402, {"error": "no credit", "hub": RETRY_LINES[0]}), f"exa answer error (402): no credit {RETRY_LINES[0]}"),
+			):
+				assert run() == (1, wanted), run()
+			for web.ends in ("back", "gone"):
+				for web.plain in ((200, {}), (502, {})):
 					code, out = run()
-					assert code == 1 and out.strip() == wanted, out
-				for hub.ends in ("back", "gone"):
-					for hub.plain in ((200, {}), (502, {})):
-						code, out = run()
-						assert code == 1 and "may already have run" in out and ("no Hub answers" in out) == (hub.ends == "gone"), out
-	finally:
-		if saved_key is not None:
-			os.environ[exa_script.KEY_ENV] = saved_key
+					assert code == 1 and "may already have run" in out and ("no Hub answers" in out) == (web.ends == "gone"), out
 
 
 @check("live-test.reports-each-reader-by-name")
@@ -3004,15 +2959,15 @@ def _():
 		programs = Programs({"duration": 19, "language": "en", "automatic_captions": {"en": [{}]}}, heard=f"Here are the {spoken}.")
 		e = Sandbox(tmp, web={pdf: b"%PDF-1.7"}, programs=programs)
 		e.web.answer({"exa": {refused: [exa(refused, f"{words} {FILLER}")], pdf: [exa(pdf, f"{paper} {FILLER}")]}})
-		assert e.main("live-test", "--launcher", str(e.web.launcher)) == cli.DONE, e.out
+		assert e.main("live-test") == cli.DONE, e.out
 		for name in ("PASS a refused page", "PASS a PDF", "PASS a video by its sound"):
 			assert name in e.out, (name, e.out)
 		assert video in e.out
 		programs.heard = "Other words."
-		assert e.main("live-test", "--launcher", str(e.web.launcher)) == cli.FAILED and "FAIL a video by its sound" in e.out, e.out
+		assert e.main("live-test") == cli.FAILED and "FAIL a video by its sound" in e.out, e.out
 		e.web.pages[refused] = html(words)
 		programs.missing = ("whisper-ctranslate2",)
-		assert e.main("live-test", "--launcher", str(e.web.launcher)) == cli.FAILED, e.out
+		assert e.main("live-test") == cli.FAILED, e.out
 		assert "FAIL a refused page" in e.out and "not refused" in e.out and "FAIL a video by its sound" in e.out and "whisper-ctranslate2 is not on PATH" in e.out, e.out
 
 

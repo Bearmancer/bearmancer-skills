@@ -43,11 +43,8 @@ class Run:
 		self.mode = self.plan["mode"]
 		self.input = self.plan.get("input", "")
 		local = [self.input] if self.input and fetch.kind_of(self.input) == "file" else []
-		self.reader = fetch.Reader(layout.sources, launcher=self.meta.get("launcher"), local=local, **reader)
+		self.reader = fetch.Reader(layout.sources, local=local, **reader)
 		self.context = gate.Context(self.mode, self.plan["rules"], self.input, self.plan["question"])
-
-	def close(self):
-		self.reader.close()
 
 	@property
 	def dropped_terms(self):

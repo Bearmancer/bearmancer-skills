@@ -1,7 +1,7 @@
 """The one place that builds paths under the state root: one directory for each topic's run.
 
 <topic>/plan.json        the approved plan
-<topic>/run.json         the site, the launcher and the run's id
+<topic>/run.json         the site and the run's id
 <topic>/sources/         saved page text and how each page was read
 <topic>/ch<n>/           each step's brief and reply
 <topic>/site/, reread/   publishing's scratch: the rendered pages and the pages read again
