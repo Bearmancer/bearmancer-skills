@@ -5,7 +5,7 @@ description: "Tag classical FLAC folders with toolbox: tag or retag a box from i
 
 # Audio tagging
 
-`toolbox audio` takes every tag value from a MusicBrainz release or from the box's `booklet.csv`, and writes it. Your part is the release or [the table](#make-the-table), the review of the dry run, and stopping when a check fails.
+`toolbox audio` writes each tag with the value of the box's `booklet.csv`, else of its MusicBrainz release, else the file keeps its own. Your part is the release or [the table](#make-the-table), the review of the dry run, and stopping when a check fails.
 
 **Never set a value yourself**, however wrong it looks. A wrong title, name, date or length is corrected by the owner, in MusicBrainz or in the table, and the box is tagged again. The one exception is [a DATE that the owner corrects](#a-date-that-the-owner-corrects).
 
@@ -17,14 +17,16 @@ description: "Tag classical FLAC folders with toolbox: tag or retag a box from i
 
 ## Make the table
 
-A table serves a box that MusicBrainz lacks, or gives a MusicBrainz box its dates, venues and jackets from its booklet. Its columns and faults are in ADR 0019 of the checkout. Save it as `booklet.csv`, in UTF-8, in the box folder: Excel's plain CSV is not UTF-8, and Toolbox refuses it.
+A table serves a box that MusicBrainz lacks, or gives a MusicBrainz box what its booklet prints: it beats the release wherever a cell is filled. Its columns and faults are in ADR 0019 of the checkout. Save it as `booklet.csv`, in UTF-8, in the box folder: Excel's plain CSV is not UTF-8, and Toolbox refuses it.
 
 - One row for each audio track, at the disc and track position of its file.
-- Copy what the source says. Correct and complete nothing: where it says nothing, leave the cell blank.
+- Copy what the source says. Correct and complete nothing: where it says nothing, leave the cell blank, and the next source supplies the value.
+- A cell of `-` removes that tag: ADR 0012 names the columns that take it.
+- `jacket` is the cover of the recording's original issue, not a reissue's. One filled cell serves its whole disc.
 - Where the source gives one title to a group of tracks, leave `title` blank.
 - Write each name as the source does, without a role or a number such as ` (2)`, with its Discogs artist id beside it. Toolbox turns the name into its sort name.
 - For a Discogs release, the API call that the `music-lookup-artists` skill allows gives the positions, credits and artist ids.
-- For a MusicBrainz box, fill only `disc`, `track`, `begin`, `end`, `venue` and `jacket`, on every row.
+- For a MusicBrainz box, give every track a row. Fill `disc`, `track` and what the booklet prints.
 
 The owner checks the table before a run reads it.
 
@@ -40,7 +42,7 @@ Tag one box at a time: Toolbox spaces its MusicBrainz requests within one run on
 
 	A box that MusicBrainz splits into a release for each volume is tagged volume by volume. A Blu-ray, DVD, vinyl or download release from MusicBrainz has no rows in Toolbox: say that such a box can't be tagged yet, and stop.
 
-3. **Dry run.** `toolbox audio tag "<folder>" <release> > dry.txt`. The release is a MusicBrainz id or link. A box that is tagged from its table alone takes no release, after the owner has checked the table. Done when the last line is `Paired N, Errors 0` and N is your count.
+3. **Dry run.** `toolbox audio tag "<folder>" <release> > dry.txt`. The release is a MusicBrainz id or link. A box that is tagged from its table alone takes no release. A run with a release reads `booklet.csv` too when the folder holds one, so the owner checks the table before either. Done when the last line is `Paired N, Errors 0` and N is your count.
 
 	An `ERROR` line blocks the whole write: report it and stop. Toolbox pairs by name alone: a folder begins `CD 1` or `Disc 1`, and a file with its track number. For a release of several discs, folders without numbers pair only when their files, in order, fill every disc of the release. So check the release before you blame a name. Propose new names and wait, since the files are the owner's.
 
@@ -48,9 +50,9 @@ Tag one box at a time: Toolbox spaces its MusicBrainz requests within one run on
 
 	- **The edition.** Compare the new `TITLE` of the first and last track of each disc with the old one and with the file's name, where the run sets one, and see that `ALBUM` and `LABEL` are those of your edition.
 	- **`WARNING`, a length that differs.** Hold each against the `Length` of that row and its neighbours in `toolbox audio lookup --mbid <id>`: a match next door is a shifted disc, and none is another edition or performance. The absence of warnings proves little, since Toolbox is silent up to 12 seconds, and where the source has no length.
-	- **Values that go.** Count by key the lines with nothing after the arrow. The stray keys are meant to go. Another key that a whole disc loses is a finding; a few tracks go in the report.
+	- **Values that go.** Count by key the lines with nothing after the arrow. The stray keys and the tags that a `-` cell names are meant to go. Another key that a whole disc loses is a finding; a few tracks go in the report.
 	- **People and ensembles** in a script that is not Latin: a finding.
-	- **Lines about the table.** `no Discogs artist id for <name>` means that the name is written as the table has it, not as a sort name: add the id, or ask. A `DATE` that contradicts MusicBrainz is a finding.
+	- **Lines about the table.** `no Discogs artist id for <name>` means that the name is written as the table has it, not as a sort name: add the id, or ask. Check a `DATE` that contradicts MusicBrainz against the booklet: what the booklet prints stands, anything else is a finding.
 
 	A finding, or a warning that you can't explain, goes to the owner **before** you write, since [an undo](#undo) takes back more than this box. A clean review needs no yes.
 
@@ -74,11 +76,12 @@ A box of hundreds of discs can stand at `Fetching release` for long, because its
 
 It lists what changes, never what a file keeps:
 
-- **From MusicBrainz:** the old `DATE`, `WORK` and `ARTIST` of a track for which the release has none. An old `DATE` is often the year of the box. `toolbox audio lookup --mbid <id>` shows those tracks with `"Date": null`, `"Works": []` or `"Performers": []`. The old front cover stays too on a disc that the Cover Art Archive has none for: the progress line `Cover art:` counts the discs that got one.
+- **From MusicBrainz:** the old `DATE` and `WORK` of a track for which neither source has one. An old `DATE` is often the year of the box. `toolbox audio lookup --mbid <id>` shows the release's gaps as `"Date": null` or `"Works": []`. The old front cover stays too on a disc with no jacket in the table and none in the Cover Art Archive: the progress line `Cover art:` counts the discs that the Archive has one for.
+- **`ARTIST`:** built from the soloists, conductor and orchestra that the file ends up with. A track with none of the three keeps its old one.
 - **From a table:** whatever has a blank cell, and `WORK`.
 - **Always:** `GENRE`, `COMMENT`, `PERFORMER`, `RATING`, ReplayGain, and every picture but the front cover. No Toolbox command removes them: say so when the owner asks for it.
 
-The rules and their reasons are in `docs/adr` of the checkout: 0005 journal, 0008 credits, 0010 keys, 0011 `TITLE` and `WORK`, 0012 missing values and accents, 0013 `DATE`, 0019 pairing, discs and covers.
+The rules and their reasons are in `docs/adr` of the checkout: 0005 journal, 0008 credits, 0010 keys, 0011 `TITLE` and `WORK`, 0012 where values come from, 0013 `DATE`, 0019 pairing, discs and covers.
 
 ## Tag a box again
 
