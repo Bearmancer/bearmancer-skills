@@ -8,12 +8,9 @@ import re
 import socket
 import subprocess
 import sys
+from pathlib import Path
 
-RULES = r"""
-Get-NetFirewallPortFilter | Where-Object LocalPort -contains '%s' | Get-NetFirewallRule |
-	Where-Object { $_.Enabled -eq 'True' -and $_.Direction -eq 'Inbound' } |
-	ForEach-Object { '{0}: {1} from {2}' -f $_.Action, $_.DisplayName, (($_ | Get-NetFirewallAddressFilter).RemoteAddress -join ', ') }
-"""
+RULES = Path(__file__).with_name("firewall_rules.ps1")
 
 
 def run(*args):
@@ -39,7 +36,7 @@ def main():
 	except OSError:
 		listening = False
 	print(f"{address}:{port}: {'open' if listening else 'closed'}")
-	print(run("powershell", "-NoProfile", "-Command", RULES % port)[1] or f"no enabled inbound firewall rule names port {port}")
+	print(run("powershell", "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", str(RULES), str(port))[1] or f"no enabled inbound firewall rule names port {port}")
 	print("OK" if running and listening else "FAIL")
 	return 0 if running and listening else 1
 

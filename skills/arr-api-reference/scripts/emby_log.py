@@ -11,6 +11,7 @@ import os
 import re
 import subprocess
 import sys
+import tempfile
 from pathlib import Path
 
 STAMP = re.compile(r"^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}\.\d+ ")
@@ -33,7 +34,10 @@ $exe
 
 def emby_root():
 	"""The folder that holds Emby's `system` and `programdata`, whether or not the server runs."""
-	exe = subprocess.run(["powershell", "-NoProfile", "-Command", FIND], check=False, capture_output=True, encoding="utf-8").stdout.strip()
+	with tempfile.TemporaryDirectory() as folder:
+		script = Path(folder, "find.ps1")
+		script.write_text(FIND, encoding="utf-8")
+		exe = subprocess.run(["powershell", "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", str(script)], check=False, capture_output=True, encoding="utf-8").stdout.strip()
 	candidates = [Path(exe).parent.parent] if exe else []
 	candidates.append(Path(os.environ["APPDATA"]) / "Emby-Server")
 	for root in candidates:
