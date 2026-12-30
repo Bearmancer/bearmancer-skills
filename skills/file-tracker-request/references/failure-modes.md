@@ -12,7 +12,7 @@ Read before filling, and when a fill, search or submit misbehaves.
 - Submit disabled by insufficient credit — read the on-page message, do not retry.
 - Server rejects a duplicate or rule-break — surface the message; never "fix" it by
 	loosening the request.
-- OPS image rejection → rehost (postimages), resubmit; the POST returns the form with
+- OPS image rejection → rehost, resubmit; the POST returns the form with
 	values preserved.
 - MB composer errors propagated unchecked — always cross-check.
 - Skipped the torrent check → a request for a rip the tracker already has. Torrents,

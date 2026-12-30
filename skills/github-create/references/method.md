@@ -141,13 +141,12 @@ This holds in both modes, for a PR filed in this run and for one that was alread
 
 ## Root cause
 
-The issue pipeline uses steps 1 and 2 to make the repro credible. The PR pipeline runs all five before the fix.
+The method is the `rigorous-debugging` skill. The issue pipeline runs its steps 3 and 4, which make the repro credible. The PR pipeline runs its steps 3 to 7 before the fix. What is different here:
 
-1. **Loop.** One command, already run, its output captured and redacted, that goes red on the reported symptom and not a neighbour of it. It gives the same verdict every run, takes seconds and runs unattended. Prefer, in order: a failing test at the seam, the CLI on a fixture diffed against known-good output, an HTTP script, a replayed capture, a throwaway harness, fuzzing, `git bisect run`, an old-versus-new differential. Flaky: raise the reproduction rate first. No loop: file nothing, offer no theory, and report what was tried.
-2. **Minimise.** Cut inputs, config and steps one at a time until every remaining element is load-bearing.
-3. **Hypotheses.** Rank three to five, each falsifiable: "if X is the cause, changing Y makes it vanish". Include the rivals: user config, version (reproduce on the default branch's HEAD and on the latest release; fixed there means stop), documented behaviour, environment, a known issue, another tool path. Run each one. Every run, failures included, is a row in the [ledger](bodies.md#counterfactual-ledger). To find the change that brought a line in, [fetch its history first](#who-changed-a-line).
-4. **Instrument.** Change one variable at a time, and prefer a debugger to logs. Tag every probe `[DEBUG-xxxx]` and search until none is left before the commit. For performance, measure a baseline first, then bisect.
-5. **Mutations.** When a red comes from an edit to code, a fixture or a stash, `diff` against a pristine copy to prove that the edit landed.
+- **No loop:** file nothing, offer no theory, and report what was tried.
+- **Hypotheses** include the rivals: user config, version (reproduce on the default branch's HEAD and on the latest release; fixed there means stop), documented behaviour, environment, a known issue, another tool path.
+- **Every run,** failures included, is a row in the [ledger](bodies.md#counterfactual-ledger).
+- To find the change that brought a line in, [fetch its history first](#who-changed-a-line).
 
 ## Fix and test
 

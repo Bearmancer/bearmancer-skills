@@ -841,11 +841,7 @@ def ensure_doc(slug):
 	path = doc_path(slug)
 	if not path.exists():
 		path.parent.mkdir(parents=True, exist_ok=True)
-		bundled = Path(__file__).resolve().parents[1] / "repos" / path.name
-		path.write_text(
-			read(bundled) if bundled.exists() else f"# {slug}: reference for issues and PRs\n\n{LEARNINGS}\n",
-			encoding="utf-8",
-		)
+		path.write_text(f"# {slug}: reference for issues and PRs\n\n{LEARNINGS}\n", encoding="utf-8")
 	return path
 
 

@@ -11,7 +11,7 @@ An existing-thread search, one shared setup, then two pipelines in order.
 
 - **Per repo:** steps 1, 2 and 13, and the fork and its remote in step 7, are done once. `workspace` takes several repos in one call and works on them side by side.
 - **Per issue:** steps 0 and 3 to 12, with files of their own. Where a repo has more than one issue, `workspace tree $d <name>` gives each a worktree with its own branch and index: read `"$d/<name>"` for `"$d/repo"` in every step, and put `<name>-` in front of its draft and ledger files. `$d/repo` then stays the untouched base.
-- **Up to three repos at once,** each with subagents of its own for the gathering, building and testing. Everything the main loop judges, and every search, push and post, stays one at a time.
+- **Several repos at once:** subagents do the gathering, building and testing, and the owner's limit on subagents at once counts across all repos together. Everything the main loop judges, and every search, push and post, stays one at a time.
 - A stop ends its own issue, and a stop in step 2 ends that repo. Only `preflight latest` ends the whole run.
 
 ## Search and setup
@@ -70,7 +70,7 @@ _Done when:_ the verdict, category and state are recorded with the threads read 
 
 ### 4. Reproduce and locate
 
-1. Build a red loop and minimise it ([Root cause](method.md#root-cause), steps 1 and 2).
+1. Build a red loop and minimise it ([Root cause](method.md#root-cause)).
 2. Locate the mechanism with [Codegraph](method.md#codegraph), then open the cited file and quote the line.
 3. Rank hypotheses only when the issue will claim a cause. Otherwise write "mechanism not confirmed" and keep the issue to the observed failure.
 

@@ -100,6 +100,6 @@ Enclosures
 ## Sending and proof
 
 1. Email the officer with the PDF attached, copy the company's general grievance address, and keep the sent copy with its headers.
-2. Send the same letter by Speed Post with the registration and proof of delivery add-ons, which replaced registered post with acknowledgement due. Keep the receipt, and the tracking page saved as a PDF.
+2. Send the same letter by Speed Post with the registration and proof of delivery add-ons. Keep the receipt, and the tracking page saved as a PDF.
 3. If the company has a portal that gives an acknowledgement number, file there too.
 4. Record each door in `tracker.md`: date, mode, receipt or acknowledgement number, due date.
