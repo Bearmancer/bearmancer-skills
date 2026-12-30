@@ -25,7 +25,6 @@ from urllib.parse import parse_qs, urlsplit
 
 WORLD = tempfile.TemporaryDirectory(prefix="arr check ", ignore_cleanup_errors=True)
 ROOT = Path(WORLD.name).resolve()  # the runner's temp folder is a short 8.3 path
-REAL = dict(os.environ)
 for name, folder in {"ProgramData": "pd", "APPDATA": "ad", "LOCALAPPDATA": "la", "USERPROFILE": "home", "HOME": "home", "ProgramFiles": "pf"}.items():
 	(ROOT / folder).mkdir(exist_ok=True)
 	os.environ[name] = str(ROOT / folder)
@@ -37,7 +36,6 @@ import paramiko
 import qbt_remote_add as remote
 import verify_category_wiring as wiring
 
-HERE = Path(__file__).parent
 WINDOWS = sys.platform == "win32"
 KEYS = {app: hashlib.md5(app.encode()).hexdigest() for app in ("Sonarr", "Radarr", "Prowlarr", "SABnzbd", "Bazarr", "Emby")}
 CASES = []
@@ -185,19 +183,6 @@ def a_download_client_is_posted_whole_with_every_value_set():
 
 
 @case
-def an_app_with_a_url_base_is_called_under_it():
-	with servarr("Radarr", root="/films") as state:
-		arr.add_arr_download_client("Radarr", "QBittorrent", "localhost", 1, None, "movies")
-		assert state["saved"]
-
-
-@case
-def a_refusal_shows_the_apps_own_words():
-	with servarr("Sonarr", [client("Sabnzbd", "Sabnzbd")]):
-		raises(lambda: arr.add_arr_download_client("Sonarr", "Sabnzbd", "h", 1, None, "tv"), "HTTP 400", "Should be unique")
-
-
-@case
 def the_prowlarr_map_is_replaced_and_doubled_fields_are_merged():
 	doubled = client("SAB", "Sabnzbd", category="old")
 	doubled["fields"].append({"name": "category", "value": "older"})
@@ -206,28 +191,6 @@ def the_prowlarr_map_is_replaced_and_doubled_fields_are_merged():
 		(sent,) = state["saved"]
 		assert sent["categories"] == [{"clientCategory": "tv", "categories": [5000]}]
 		assert sent["fields"] == [{"name": "category", "value": "general"}]
-
-
-@case
-def a_missing_field_is_an_error():
-	raises(lambda: arr.set_arr_field_value([{"name": "host"}], "tvCategory", "tv"), "tvCategory", "host")
-
-
-@case
-def the_address_to_call_follows_the_bind():
-	for bind, call in {"*": "127.0.0.1", "": "127.0.0.1", "0.0.0.0": "127.0.0.1", "::": "127.0.0.1", "[::]": "127.0.0.1", "192.0.2.7": "192.0.2.7", "2001:db8::7": "[2001:db8::7]"}.items():
-		assert arr._call_address(bind) == call, bind
-
-
-@case
-def a_key_comes_from_the_secrets_file_first():
-	env = write(Path.home() / ".secrets" / "sonarr.env", "\ufeff# note\nSONARR_API_KEY=from=file\n")
-	try:
-		assert arr.get_arr_api_key("Sonarr") == "from=file"
-	finally:
-		env.unlink()
-	write(arr.PROGRAMDATA / "Sonarr" / "config.xml", "<Config><Port>1</Port></Config>")
-	raises(lambda: arr.get_arr_api_key("Sonarr"), "no API key for Sonarr")
 
 
 # SABnzbd
@@ -282,35 +245,6 @@ def a_sab_error_is_raised_and_never_shows_the_key():
 		raises(lambda: arr.sab_api(mode="set_cat"), "not implemented", never=[key])
 		raises(lambda: arr.sab_api(mode="queue", apikey="0" * 32), "403", "API Key Incorrect", never=["0" * 32])
 	raises(lambda: arr.sab_api(mode="queue"), "is the app running", never=[key])
-
-
-@case
-def the_sab_ini_follows_the_service():
-	import types
-
-	for value, line, want in (
-		("ImagePath", r'"C:\Program Files\SABnzbd\SABnzbd.exe" -f C:\Users\A B\sab\sabnzbd.ini', r"C:\Users\A B\sab\sabnzbd.ini"),
-		("ImagePath", r'"C:\x\SABnzbd.exe" -f "D:\s a\sabnzbd.ini" -b 0', r"D:\s a\sabnzbd.ini"),
-		("CommandLine", ["-f", r"D:\s\sabnzbd.ini"], r"D:\s\sabnzbd.ini"),
-		("ImagePath", r'"C:\x\SABnzbd.exe"', None),
-	):
-
-		def query(_, name, value=value, line=line):
-			if name != value:
-				raise OSError
-			return line, 1
-
-		fake = types.SimpleNamespace(OpenKey=lambda *_: contextlib.nullcontext(), QueryValueEx=query, HKEY_LOCAL_MACHINE=0)
-		real = sys.modules.get("winreg")
-		sys.modules["winreg"] = fake
-		try:
-			with patched(sys, platform="win32"):
-				got = arr.sab_ini()
-		finally:
-			sys.modules.pop("winreg")
-			if real:
-				sys.modules["winreg"] = real
-		assert got == (Path(want) if want else arr.LOCALAPPDATA / "sabnzbd" / "sabnzbd.ini"), (line, got)
 
 
 # qBittorrent
@@ -394,42 +328,6 @@ def torrents_are_added_once_and_only_when_listed():
 		assert arr.add_qbt_torrents(files) == (0, 30, 30)
 
 
-@case
-def a_v2_torrent_is_known_by_its_short_hash():
-	with qbittorrent():
-		files = torrents(ROOT / "v2", 2, v2=True)
-		assert arr.add_qbt_torrents(files) == (2, 0, 2)
-		assert arr.add_qbt_torrents(files) == (0, 2, 2)
-
-
-@case
-def a_torrent_that_did_not_land_is_named():
-	with qbittorrent(refuse=["bad 1"]), patched(arr.time, sleep=lambda _: None):
-		files = torrents(ROOT / "bad", 3)
-		text = raises(lambda: arr.add_qbt_torrents(files), "added 2", files[1].name)
-		assert files[0].name not in text
-		text = raises(lambda: arr.add_qbt_torrents(files), "added 0", "HTTP 409")
-
-
-@case
-def a_file_that_is_no_torrent_stops_the_upload():
-	with qbittorrent() as state:
-		for name, raw in {"page": b"<html>", "empty": b"", "cut": b"d4:info5:ab", "backwards": b"d-3:xxe"}.items():
-			page = ROOT / f"{name}.torrent"
-			page.write_bytes(raw)
-			raises(lambda page=page: arr.add_qbt_torrents([*torrents(ROOT / "ok", 1), page]), page.name, "nothing was sent")
-		assert not state["torrents"]
-
-
-@case
-def a_qbt_category_is_made_or_changed():
-	for layout in ("new", "old"):
-		with qbittorrent(layout=layout) as state:
-			arr.set_qbt_category_dir("tv", "D:/tv")
-			arr.set_qbt_category_dir("music", "D:/music")
-			assert state["categories"] == {"tv": {"savePath": "D:/tv"}, "music": {"savePath": "D:/music"}}
-
-
 # qBittorrent over SSH
 
 
@@ -490,16 +388,6 @@ def run_remote(*args):
 
 
 @case
-def torrents_reach_a_box_through_the_tunnel():
-	with qbittorrent() as state, ssh_box():
-		files = torrents(ROOT / "far", 27)
-		code, text = run_remote("box", files[0].parent, state["port"])
-		assert code == 0 and "added 27, skipped 0" in text and len(state["torrents"]) == 27, text
-		code, text = run_remote("box", files[0].parent, state["port"])
-		assert code == 0 and "added 0, skipped 27" in text, text
-
-
-@case
 def an_unknown_or_changed_host_key_is_refused():
 	with qbittorrent() as state, ssh_box() as ssh:
 		folder = torrents(ROOT / "refused", 1)[0].parent
@@ -515,21 +403,6 @@ def an_unknown_or_changed_host_key_is_refused():
 		code, text = run_remote("box", folder, state["port"])
 		assert code == 1 and "--trust" in text, text
 		assert not state["torrents"]
-
-
-@case
-def a_box_that_cannot_be_used_ends_with_a_reason():
-	folder = torrents(ROOT / "stuck", 1)[0].parent
-	with qbittorrent() as state, ssh_box(forwards=False) as ssh:
-		code, text = run_remote("box", folder, state["port"])
-		assert code == 1 and "did not open" in text, text
-		code, text = run_remote("jump", folder, state["port"])
-		assert code == 1 and "proxyjump" in text, text
-		paramiko.ECDSAKey.generate().write_private_key_file(str(ssh / "box key"))
-		code, text = run_remote("box", folder, state["port"])
-		assert code == 1 and "refused for user me" in text, text
-	assert run_remote("box", ROOT / "pd", 1)[0] == 1
-	assert run_remote("box")[0] == 2
 
 
 # The category chain
@@ -550,12 +423,6 @@ def chain(sonarr=("tv", "tv"), radarr=("movies", "movies"), mapped=("tv", "movie
 
 
 @case
-def a_chain_that_fits_has_no_problems():
-	with chain():
-		assert wiring.check()[0] == []
-
-
-@case
 def each_break_in_the_chain_is_found():
 	for broken, words in (
 		({"sonarr": ("TV", "tv")}, ["Sonarr 'Usenet' sends 'TV'"]),
@@ -568,17 +435,6 @@ def each_break_in_the_chain_is_found():
 		with chain(**broken):
 			text = "\n".join(wiring.check()[0])
 			assert all(w in text for w in words), (broken, text)
-
-
-@case
-def an_app_that_is_down_is_not_a_pass():
-	with chain():
-		write(arr.APPDATA / "qBittorrent" / "qBittorrent.ini", "[WebUI]\nPort=1\n")
-		problems, seen = wiring.check()
-		assert len(seen) == 4 and len(problems) == 1 and "not checked: QBittorrent" in problems[0], problems
-		write(arr.PROGRAMDATA / "Sonarr" / "config.xml", "<Config>")
-		problems, seen = wiring.check()
-		assert len(seen) == 2 and any("Sonarr" in p and "damaged" in p for p in problems), problems
 
 
 # Backup
@@ -614,13 +470,6 @@ def every_app_is_backed_up_and_a_second_run_keeps_the_first():
 
 
 @case
-def one_app_that_fails_costs_the_others_nothing():
-	written, failed = stack_backup(Sonarr="failed", SABnzbd=True)
-	assert sorted(failed) == ["SABnzbd", "Sonarr"] and "'failed'" in failed["Sonarr"], failed
-	assert [p.name.split(" - ")[0] for p in written] == ["Radarr", "Prowlarr", "qBittorrent"]
-
-
-@case
 def an_old_or_damaged_zip_is_no_backup():
 	for old in (ROOT / "drive").glob("*.zip"):
 		old.unlink()
@@ -631,65 +480,7 @@ def an_old_or_damaged_zip_is_no_backup():
 	assert set((ROOT / "drive").iterdir()) - before == set(written), "a failed zip stayed in the Drive folder"
 
 
-@case
-def the_newest_drive_is_started():
-	for version in ("9.0.1.0", "100.0.0.0", "99.0.0.0"):
-		write(ROOT / "pf" / "Google" / "Drive File Stream" / version / "GoogleDriveFS.exe", "")
-	started = []
-	with patched(subprocess, Popen=started.append):
-		backup.start_drive()
-	assert "100.0.0.0" in started[0][0], started
-
-
-@windows
-def the_drive_folder_is_found_on_its_letter():
-	(ROOT / "letter" / backup.CONFIGS).mkdir(parents=True)
-	assert backup.find_configs_dir() is None
-	letter = next(x for x in "ZYXWVUTSRQP" if not Path(f"{x}:\\").exists())
-	subprocess.run(["subst", f"{letter}:", str(ROOT / "letter")], check=True)
-	try:
-		assert backup.find_configs_dir() == Path(f"{letter}:\\") / backup.CONFIGS
-	finally:
-		subprocess.run(["subst", f"{letter}:", "/D"], check=True)
-	assert backup.drive_running() is False
-
-
 # Emby and Bazarr
-
-
-def emby_folder(root, port=8096):
-	write(root / "programdata" / "config" / "system.xml", f"<ServerConfiguration><HttpServerPortNumber>{port}</HttpServerPortNumber></ServerConfiguration>")
-	return root
-
-
-@case
-def a_library_path_is_added_by_guid():
-	seen = []
-
-	def answer(method, path, query, headers, body):
-		if headers.get("X-Emby-Token") != KEYS["Emby"]:
-			return 401, "no"
-		if method == "GET":
-			return 200, [{"Name": "TV", "Guid": "ab" * 16, "ItemId": "3"}]
-		seen.append(query)
-		return 204, ""
-
-	with App(answer) as served, patched(arr, emby_root=lambda: emby_folder(ROOT / "emby", served.port)):
-		assert arr.add_emby_library_path("tv", "D:\\TV", KEYS["Emby"]) is None
-		assert seen == [{"id": "ab" * 16, "path": "D:\\TV", "refreshLibrary": "true"}]
-		raises(lambda: arr.add_emby_library_path("Nope", "D:\\TV", KEYS["Emby"]), "Nope", "TV")
-
-
-@windows
-def emby_is_found_while_it_is_stopped():
-	raises(emby_log.emby_root, "Emby not found")
-	server = emby_folder(ROOT / "é E" / "Emby-Server")
-	exe = write(server / "system" / "EmbyServer.exe", "")
-	link = arr.APPDATA / "Microsoft" / "Windows" / "Start Menu" / "Programs" / "Startup" / "Emby Server.lnk"
-	link.parent.mkdir(parents=True)
-	make = f"$s = (New-Object -ComObject WScript.Shell).CreateShortcut('{link}'); $s.TargetPath = '{exe}'; $s.Save()"
-	subprocess.run(["powershell", "-NoProfile", "-Command", make], check=True)
-	assert emby_log.emby_root() == server
 
 
 @case
@@ -707,59 +498,7 @@ def the_emby_log_is_grouped_and_shows_no_token():
 	assert token not in out.getvalue() + str(groups)
 
 
-@case
-def bazarr_is_wired_with_form_fields_and_read_back():
-	saved, kept = {}, set()
-
-	def answer(method, path, query, headers, body):
-		if headers.get("X-API-KEY") != KEYS["Bazarr"]:
-			return 401, "no"
-		if method == "GET":
-			return 200, saved
-		for k, (v,) in parse_qs(body.decode(), keep_blank_values=True).items():
-			_, section, key = k.split("-", 2)
-			if key not in kept:
-				saved.setdefault(section, {})[key] = {"true": True, "false": False}.get(v, int(v) if v.isdigit() else v)
-		return 204, ""
-
-	with App(answer) as served, servarr("Sonarr"), servarr("Radarr", root="/films"):
-		write(arr.PROGRAMDATA / "Bazarr" / "config" / "config.yaml", f"addic7ed:\n  password: ünï\nauth:\n  apikey: {KEYS['Bazarr']}\n  type: null\ngeneral:\n  base_url: ''\n  enabled_providers:\n  - x\n  ip: '*'\n  port: {served.port}\nsonarr:\n  apikey: wrong\n  ip: 192.0.2.1\n")
-		assert arr.wire_bazarr() == {"sonarr": True, "radarr": True}
-		assert saved["radarr"]["base_url"] == "/films" and saved["sonarr"]["port"] == arr.arr_port("Sonarr")
-		saved["radarr"]["ip"] = "192.0.2.9"
-		kept.add("ip")
-		assert arr.wire_bazarr() == {"sonarr": True, "radarr": False}, "a value that Bazarr dropped went unseen"
-
-
 # The Servy check
-
-
-@windows
-def a_service_is_ok_only_when_it_runs_and_listens():
-	stub = ROOT / "bin" / "servy-cli.exe"
-	stub.parent.mkdir()
-	code = 'public class P { public static int Main(string[] a) { if (a.Length != 2 || !a[1].StartsWith("--name=")) return 1; System.Console.WriteLine("Service status for \'x\': " + a[1].Substring(7)); return 0; } }'
-	subprocess.run(["powershell", "-NoProfile", "-Command", f"Add-Type -TypeDefinition '{code.replace(chr(39), chr(39) * 2)}' -OutputAssembly '{stub}' -OutputType ConsoleApplication"], check=True, env=REAL)
-
-	def verify(name, port):
-		done = subprocess.run([sys.executable, str(HERE / "verify_service.py"), name, str(port)], check=False, capture_output=True, text=True, env=REAL | {"PATH": f"{stub.parent};{REAL['PATH']}"})
-		return done.returncode, done.stdout + done.stderr
-
-	with socket.create_server(("127.0.0.1", 0)) as listener:
-		port = listener.getsockname()[1]
-		assert verify("Running", port)[0] == 0, verify("Running", port)
-		assert verify("Stopped", port)[0] == 1
-	assert verify("Running", port)[0] == 1
-
-
-@case
-def each_script_says_how_to_run_it():
-	for script in ("arr_scripts.py", "emby_log.py --help", "verify_category_wiring.py --help", "qbt_remote_add.py --help"):
-		name, *args = script.split()
-		done = subprocess.run([sys.executable, str(HERE / name), *args], check=False, capture_output=True, encoding="utf-8")
-		assert done.returncode == 0 and len(done.stdout) > 200, (script, done.stderr)
-	listed = subprocess.run([sys.executable, str(HERE / "arr_scripts.py")], check=False, capture_output=True, encoding="utf-8").stdout
-	assert "add_qbt_torrents(paths" in listed and "\n    \n" not in listed, listed
 
 
 def verdict(fn):

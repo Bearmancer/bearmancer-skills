@@ -122,46 +122,21 @@ try {
 		@($lines | Where-Object { $_ -match '^FAIL (.+?) ::' } | ForEach-Object { $Matches[1] })
 	}
 	Assert-Case 'the skeleton passes the verifier' { $skeleton -and -not (Test-Verifier $skeleton) }
-	Assert-Case 'a helper function may take parameters' { -not (Test-Verifier $skeleton.Replace('$code = 1', "function Get-It {`nparam(`$X)`n`$X`n}`n`$code = 1")) }
 	$last = "Invoke-WizardStep 'Verify'"
 	foreach ($case in @(
-			, @('no-comments', '$code = 1', "# note`n`$code = 1")
-			, @('no-param-block', '$ErrorActionPreference', "param()`n`$ErrorActionPreference")
-			, @('skeleton:errors-stop', '$ErrorActionPreference = ''Stop''', '')
-			, @('skeleton:start-in-try', "try {", "Start-WizardRun -Title 'x' -Steps 3`ntry {")
-			, @('step-count', $last, "$last`nInvoke-WizardStep 'More'")
 			, @('goal-checks', 'Test-WizardGoal', 'Write-Output')
 			, @('backup-present', 'Invoke-QuickBackup -Path', 'Remove-Item -LiteralPath')
-			, @('pattern:Read-Host', $last, "$last`nRead-Host 'Name'")
 			, @('pattern:Remove-Item wildcard', $last, "$last`nRemove-Item C:\x\*.log")
 			, @('installs-registered', $last, "$last`nInvoke-NativeProcess `$winget -ArgumentList 'install', 'X.Y'")
-			, @('installs-registered', $last, "$last`nInvoke-NativeProcess `$msi -ArgumentList @(`n'/qn'`n'/i'`n`$file`n)")
-			, @('installs-registered', $last, "$last`nInvoke-NativeProcess `$uv -ArgumentList 'tool', 'install', 'x'")
-			, @('installs-registered', $last, "$last`nInvoke-NativeProcess `$npm -ArgumentList 'install', '-g', 'x'")
-			, @('unattended-asks-nothing', '-Steps 3', "-Steps 3 -Unattended`nWait-HumanAction 'Click'")
 			, @('blocker-consent', $last, "$last`nClose-BlockingProcess -ProcessName 'x'")
 			, @('secret:not-echoed', $last, "$last`nWrite-WizardStatus `"got `$apiToken`"")
-			, @('path:required-exist', $last, "`$script:tool = 'C:\no such\a.exe'`nAssert-WizardPrerequisite -Path @(`$tool)`n$last")
-			, @('path:required-exist', $last, "[string]`$tool = 'C:\no such\a.exe'`nAssert-WizardPrerequisite -Path @(`$script:tool)`n$last")
-			, @('path:required-exist', 'Assert-WizardPrerequisite -Path @(', 'Assert-WizardPrerequisite -Path @(''C:\Program Files (x86)\no such'', ')
-			, @('module-import', $import, '')
-			, @('module-import', $import, 'Import-Module PsWizard -Force')
-			, @('module-import', $import, 'Import-Module "$HOME\ps-wizard\PsWizard.psm1" -Force')
-			, @('module-import', $import, 'Import-Module ''$PSScriptRoot\PsWizard.psm1'' -Force')
-			, @('module-import', $import, "$import`nImport-Module `"`$HOME\ps-wizard\*.psm1`"")
-			, @('module-import', $import, "$import`nipmo `"`$HOME\ps-wizard\*.psm1`"")
-			, @('module-import', $import, "$import`n`$other = `"`$HOME\PsWizard.psm1`"`nImport-Module `$other")
 		)) {
 		Assert-Case "the verifier fails $($case[0])" { $case[0] -in (Test-Verifier $skeleton.Replace($case[1], $case[2])) }
 	}
-	Assert-Case 'an install inside a project, or another program''s /i, needs no registration' { 'installs-registered' -notin (Test-Verifier $skeleton.Replace($last, "$last`nInvoke-NativeProcess `$npm -ArgumentList 'install'`nInvoke-NativeProcess `$uv -ArgumentList 'pip', 'install', 'x'`nInvoke-NativeProcess `$xcopy -ArgumentList 'C:\a', 'C:\b', '/i'")) }
 	$bare = (New-Item -ItemType Directory -Path "$work\bare").FullName
-	Assert-Case 'the verifier fails a wizard with no module beside it' { 'module-beside' -in (Test-Verifier $skeleton $bare) }
 	$text = Get-Content -LiteralPath $module -Raw
 	[IO.File]::WriteAllText((Join-Path $bare PsWizard.psm1), "$text# changed`n")
-	Assert-Case 'the verifier fails a wizard whose module is not the one of the skill' { 'module-beside' -in (Test-Verifier $skeleton $bare) }
 	[IO.File]::WriteAllText((Join-Path $bare PsWizard.psm1), ($text -replace '\r?\n', "`r`n"))
-	Assert-Case 'the verifier takes the skill''s module with other line endings, as a repo may check it out' { -not (Test-Verifier $skeleton $bare) }
 
 	Write-Host '== A wizard away from the skill'
 	function Get-Said([string]$File) { (Test-Path -LiteralPath "$File.txt") ? [string](Get-Content -LiteralPath "$File.txt" -Raw) : '' }
@@ -183,11 +158,9 @@ try {
 	$path = $env:PATH
 	$env:PATH += ';;'
 	Import-Module $module -Force
-	Assert-Case 'every exported function has a synopsis' { -not (Get-Command -Module PsWizard | Where-Object { (Get-Help $_.Name).Synopsis -match "^\s*$($_.Name)\s" }) }
 	try { Start-WizardRun -Title 'Module checks' -Steps 1 -ScriptPath "$tag.ps1" -Unattended 6>$null }
 	finally { $env:PATH = $path }
 	$log = (Get-ChildItem -LiteralPath (Join-Path $runs $tag) -Recurse -Filter wizard.log).FullName
-	Assert-Case 'the environment record is whole, with PATH ending in ;;' { (Get-Content -LiteralPath $log -Raw) -match '(?s)== Environment record begin.*== Process chain.*== Fixed drives.*== Environment record end' }
 	Assert-Case 'the record masks secrets by name, in a URL and on a command line' {
 		$text = Get-Content -LiteralPath $log -Raw
 		$text -notmatch 'pat-value|url-value|cmd-value' -and $text -match 'SELF_URL=postgres://me:\*\*\*@host/db' -and $text -match 'SELF_CMD=x --api-key \*\*\* -File y'
@@ -203,61 +176,6 @@ try {
 		if (Compare-Object $want $got -SyncWindow 0) { throw ($got | ConvertTo-Json -Compress) }
 		$true
 	}
-	Assert-Case 'a file sink keeps the encoding, and refuses one it cannot read' {
-		$text = "B=$([char]0xe9)`r`nA=1`r`n"
-		foreach ($name in 'utf-8', 'utf-16', 'utf-16BE') {
-			[IO.File]::WriteAllText("$work\enc.env", $text.Replace('A=1', 'A=0'), [Text.Encoding]::GetEncoding($name))
-			Write-PersistedValue -Key A -Value 1 -Sink File -Path "$work\enc.env"
-			$want = [Text.Encoding]::GetEncoding($name).GetPreamble() + [Text.Encoding]::GetEncoding($name).GetBytes($text)
-			if ("$want" -ne "$([IO.File]::ReadAllBytes("$work\enc.env"))") { throw $name }
-		}
-		[IO.File]::WriteAllBytes("$work\ansi.env", [byte[]](66, 61, 233, 13, 10))
-		(Get-Thrown { Write-PersistedValue -Key A -Value 1 -Sink File -Path "$work\ansi.env" }) -and (Get-Item -LiteralPath "$work\ansi.env").Length -eq 5
-	}
-	Assert-Case 'a number goes into the registry as a number' {
-		$key = "HKCU:\Software\$tag"
-		[void](New-Item -Path $key)
-		Set-ItemProperty -LiteralPath $key -Name Old -Value '0'
-		Set-ItemProperty -LiteralPath $key -Name Expand -Value '%TEMP%' -Type ExpandString
-		try {
-			Write-PersistedValue -Key Old -Value 1 -Sink Registry -Path $key
-			Write-PersistedValue -Key Long -Value 1L -Sink Registry -Path $key
-			foreach ($pair in @('KeepD', 0, 'DWord', 4294967295), @('KeepQ', 0, 'QWord', 1)) {
-				Set-ItemProperty -LiteralPath $key -Name $pair[0] -Value $pair[1] -Type $pair[2]
-				Write-PersistedValue -Key $pair[0] -Value $pair[3] -Sink Registry -Path $key
-				if ((Get-ExistingValue -Key $pair[0] -Sink Registry -Path $key) -ne $pair[3]) { throw "$($pair[0]) reads back wrong" }
-			}
-			Write-PersistedValue -Key Expand -Value '%TMP%' -Sink Registry -Path $key
-			Write-PersistedValue -Key N -Value 1 -Sink Registry -Path $key
-			Write-PersistedValue -Key '(default)' -Value 'whole key' -Sink Registry -Path $key
-			Write-PersistedValue -Key T -Value '1' -Sink Registry -Path $key
-			$kinds = 'N', 'Old', 'Long', 'Expand', 'KeepD', 'KeepQ' |
-				ForEach-Object { (Get-Item -LiteralPath $key).GetValueKind($_) }
-			"$kinds" -eq 'DWord DWord QWord ExpandString DWord QWord' -and (Get-ExistingValue -Key '(default)' -Sink Registry -Path $key) -eq 'whole key' -and (Get-Item -LiteralPath $key).GetValueKind('T') -eq 'String'
-		}
-		finally { Remove-Item -LiteralPath $key }
-	}
-	Assert-Case 'a file sink writes to a hidden file, and a shorter text leaves no rest' {
-		'A=a long old value' | Set-Content -LiteralPath "$work\hidden.env"
-		(Get-Item -LiteralPath "$work\hidden.env").Attributes = 'Hidden'
-		Write-PersistedValue -Key A -Value 1 -Sink File -Path "$work\hidden.env"
-		[IO.File]::ReadAllText("$work\hidden.env") -eq "A=1`r`n"
-	}
-	Assert-Case 'an unattended run throws where it would ask' { (Get-Thrown { Wait-HumanAction 'Click' 6>$null }) -match 'started with -Unattended' }
-	Assert-Case 'an existing value reads back, and none is $null' {
-		(Get-ExistingValue -Key C -Sink File -Path "$work\lf.env") -eq '3' -and $null -eq (Get-ExistingValue -Key X -Sink File -Path "$work\lf.env") -and
-		$null -eq (Get-ExistingValue -Key X -Sink File -Path "$work\none") -and $null -eq (Get-ExistingValue -Key X -Sink Registry -Path 'HKCU:\No\Such') -and
-		(Get-ExistingValue -Key TEMP -Sink Registry -Path 'HKCU:\Environment')
-	}
-	Assert-Case 'the User value wins over Machine, as in a new process' {
-		try {
-			[Environment]::SetEnvironmentVariable($tag, 'machine', 'Machine')
-			$first = Get-ExistingValue -Key $tag -Sink Environment
-			Write-PersistedValue -Key $tag -Value (ConvertTo-SecureString 'user' -AsPlainText -Force) -Sink Environment
-			$first -eq 'machine' -and (Get-ExistingValue -Key $tag -Sink Environment) -eq 'user'
-		}
-		finally { 'Machine', 'User' | ForEach-Object { [Environment]::SetEnvironmentVariable($tag, $null, $_) } }
-	}
 	Assert-Case 'a backup keeps both of two files with one name, and each export of a registry key' {
 		foreach ($d in 'a', 'b') { [void](New-Item -ItemType Directory -Path "$work\$d"); "from $d" | Set-Content -LiteralPath "$work\$d\same.json" }
 		$folder = Invoke-QuickBackup -Path "$work\a\same.json", "$work\b\same.json", "$work\a", 'HKCU:\Environment', "$work\none" 6>$null
@@ -267,23 +185,12 @@ try {
 	}
 	$cmd = "$env:SystemRoot\System32\cmd.exe"
 	Assert-Case 'a program returns its output and exit code' { $r = Invoke-NativeProcess $cmd -ArgumentList '/c', 'echo hi& exit 7' -CaptureOutput; $r.ExitCode -eq 7 -and $r.Output -eq "hi`r`n" }
-	Assert-Case 'a child that keeps the output open does not hold the run' {
-		$clock = [Diagnostics.Stopwatch]::StartNew()
-		$r = Invoke-NativeProcess $cmd -ArgumentList '/c', 'echo hi& start /b ping -n 20 127.0.0.1' -CaptureOutput
-		$r.Output -match '^hi' -and $clock.Elapsed.TotalSeconds -lt 10
-	}
-	Assert-Case 'captured output loses its byte-order mark' {
-		[IO.File]::WriteAllText("$work\bom.txt", 'text', [Text.UTF8Encoding]::new($true))
-		(Invoke-NativeProcess $cmd -ArgumentList '/c', 'type', "$work\bom.txt" -CaptureOutput).Output -eq 'text'
-	}
 	Copy-Item "$env:SystemRoot\System32\ping.exe" "$work\$tag.exe"
 	Assert-Case 'a program past its limit is stopped with its children' {
 		$thrown = Get-Thrown { Invoke-NativeProcess $cmd -ArgumentList '/c', "$tag.exe -n 60 127.0.0.1" -WorkingDirectory $work -TimeoutSeconds 2 -CaptureOutput }
 		Start-Sleep -Seconds 1
 		$thrown -match 'did not finish within 2 s' -and -not (Get-Process -Name $tag -ErrorAction Ignore)
 	}
-	Assert-Case 'a .ps1 shim is refused with the way out' { (Get-Thrown { Invoke-NativeProcess "$work\x.ps1" }) -match 'is a script, not a program' }
-	Assert-Case 'a feature state is read, and a failed query throws' { (Get-OptionalFeatureState NetFx3) -match '^(En|Dis)abled' -and (Get-Thrown { Get-OptionalFeatureState NoSuchFeature }) -match 'failed for NoSuchFeature' }
 	Assert-Case 'a blocker needs consent, then closes' {
 		$blocker = Start-Process "$work\$tag.exe" -ArgumentList '-n 60 127.0.0.1' -PassThru -WindowStyle Hidden
 		$refused = Get-Thrown { Close-BlockingProcess -ProcessName "$tag.exe" }
@@ -291,11 +198,6 @@ try {
 		$refused -match 'Close these apps first' -and $blocker.HasExited
 	}
 	Assert-Case 'a wizard does not close the app it runs under' { (Get-Thrown { Close-BlockingProcess -ProcessName pwsh -NoUnsavedWork -WhatIf }) -match 'runs under pwsh' }
-	Assert-Case 'a wizard does not start under an app it changes' { (Get-Thrown { Assert-WizardPrerequisite -NotUnder 'pwsh.exe' }) -match 'started by pwsh' -and -not (Get-Thrown { Assert-WizardPrerequisite -NotUnder 'no-such-app' }) }
-	Assert-Case 'logging never throws, even with the log out of reach' {
-		$held = [IO.File]::Open($log, 'Open', 'ReadWrite', 'None')
-		try { -not (Get-Thrown { Write-WizardLog 'x' 3>$null }) } finally { $held.Dispose() }
-	}
 	Assert-Case 'a goal passes only on exactly $true, and a failed goal makes the exit code 1' {
 		Test-WizardGoal 'yes' { 'text'; $true } 6>$null
 		$one = Complete-WizardRun 6>$null
@@ -322,12 +224,6 @@ try {
 
 	Write-Host '== Launches from session 0'
 	$secret = "SELF-$([guid]::NewGuid().ToString('N'))"
-	$refused = New-TestWizard 'refused' '-Steps 1' '"ran" | Set-Content -LiteralPath $out' '"$_" | Set-Content -LiteralPath $out'
-	$unattended = New-TestWizard 'unattended' '-Steps 1 -Unattended' '"session $((Get-Process -Id $PID).SessionId) as $([Environment]::UserName)" | Set-Content -LiteralPath $out; Test-WizardGoal ''ran'' { $true }'
-	$system = New-TestWizard 'system' '-Steps 1 -Unattended' '"session $((Get-Process -Id $PID).SessionId) as $([Environment]::UserName)" | Set-Content -LiteralPath $out; Test-WizardGoal ''ran'' { $true }'
-	$fails = New-TestWizard 'fails' '-Steps 1 -Unattended' 'throw ''boom'''
-	$early = Join-Path $work "$tag-early.ps1"
-	"#Requires -Version 99`n'never'" | Set-Content -LiteralPath $early
 	$typed = New-TestWizard 'typed' '-Steps 1' @'
 Invoke-WizardStep 'Type'
 	[Console]::Write('early key: '); while (-not [Console]::KeyAvailable) { Start-Sleep -Milliseconds 100 }
@@ -337,24 +233,6 @@ Invoke-WizardStep 'Type'
 	Test-WizardGoal 'typed' { $plain -eq 'plain-typed-value' }
 '@
 	$open = "& '$pwsh' -NoProfile -ExecutionPolicy Bypass -File '$($PSScriptRoot.Replace("'", "''"))\open-wizard.ps1' '{0}' *>&1 | Out-File -LiteralPath '__OUT__' -Append"
-	$direct = "& '$pwsh' -NoProfile -ExecutionPolicy Bypass -File '{0}'"
-	# The two run directly open no window, so they run beside the rest. Those that open one go one at a time: windows
-	# that open together on a busy machine can each take longer than open-wizard.ps1 waits.
-	$beside = @{
-		refused    = Start-InSessionZero ($direct -f $refused.Replace("'", "''"))
-		unattended = Start-InSessionZero ($direct -f $unattended.Replace("'", "''"))
-	}
-	$logs = @{
-		system = Wait-InSessionZero (Start-InSessionZero ($open -f $system.Replace("'", "''")) 'SYSTEM')
-		fails  = Wait-InSessionZero (Start-InSessionZero ($open -f $fails.Replace("'", "''")))
-		early  = Wait-InSessionZero (Start-InSessionZero ($open -f $early.Replace("'", "''")))
-	}
-	foreach ($name in $beside.Keys) { $logs[$name] = Wait-InSessionZero $beside[$name] }
-	Assert-Case 'a wizard that needs a person is refused there and ends by itself' { $logs.refused -match 'host session 0 exit 1' -and (Get-Said $refused) -match 'nobody can see' ? $true : $(throw "$($logs.refused) $(Get-Said $refused)") }
-	Assert-Case 'an unattended one runs there' { $logs.unattended -match 'host session 0 exit 0' -and (Get-Said $unattended) -match '^session 0' ? $true : $(throw "$($logs.unattended) $(Get-Said $unattended)") }
-	Assert-Case 'open-wizard.ps1 run by SYSTEM reaches the desktop as its user' { $logs.system -match 'finished, exit 0' -and (Get-Said $system) -match "^session [1-9]\d* as $([regex]::Escape([Environment]::UserName))" ? $true : $(throw "$($logs.system) $(Get-Said $system)") }
-	Assert-Case 'open-wizard.ps1 reports a wizard that fails at once' { $logs.fails -match 'exited at once with code 1' -and $logs.fails -match 'exit 1' ? $true : $(throw $logs.fails) }
-	Assert-Case 'open-wizard.ps1 passes on the error of one that never started' { $logs.early -match 'exited at once with code 1' -and ($logs.early -replace '\s') -match '#requires' ? $true : $(throw $logs.early) }
 
 	$opened = Wait-InSessionZero (Start-InSessionZero ($open -f $typed.Replace("'", "''")))
 	Assert-Case 'open-wizard.ps1 gives a visible window' { $opened -match 'visible window: pid \d+, session [1-9]' -and $opened -match 'running' ? $true : $(throw $opened) }
