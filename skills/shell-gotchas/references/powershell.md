@@ -41,7 +41,7 @@ $errors
 
 - **`$LASTEXITCODE` belongs to the last program in the pipeline**, and only once it ends: `| Select-Object -First 1` stops the program early and leaves an old or wrong value. Capture first, filter after: `$out = cmd; $code = $LASTEXITCODE`.
 - **`Start-Process` never sets it.** Use `-PassThru` and read `.ExitCode`.
-- **A script passes on no exit code by itself.** After a failing program, `pwsh -File x.ps1` exits 0 and `pwsh -Command '...'` exits 1, whatever the code was. End both with `exit $LASTEXITCODE`.
+- **A script passes on no exit code by itself.** After a failing program, `pwsh -File x.ps1` exits 0 and code passed inline exits 1, whatever the code was. End both with `exit $LASTEXITCODE`.
 - **Exit 1 can be an answer:** no match (`rg`, `findstr`), not an ancestor (`git merge-base --is-ancestor`). Where `$PSNativeCommandUseErrorActionPreference` is on with `Stop`, it throws; set it to `$false` around that call.
 
 ## Files

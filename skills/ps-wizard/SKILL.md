@@ -64,7 +64,7 @@ cp "<skill dir>/PsWizard.psm1" "<wizard folder>/PsWizard.psm1"
 List what `PsWizard.psm1` offers, then read `Get-Help <function> -Full` for each one you use. Neither needs the module's code in your context.
 
 ```powershell
-pwsh -NoProfile -Command "Import-Module '<skill dir>/PsWizard.psm1'; Get-Command -Module PsWizard | Get-Help | Format-Table Name, Synopsis -Wrap"
+Import-Module "<skill dir>/PsWizard.psm1"; Get-Command -Module PsWizard | Get-Help | Format-Table Name, Synopsis -Wrap
 ```
 
 `Start-WizardRun` logs a full record of the environment. A detached worker gets the same lines from `Get-WizardEnvironmentRecord` for a log of its own.

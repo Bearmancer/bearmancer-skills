@@ -8,7 +8,7 @@
 
 ## Quoting
 
-- **`$` inside double quotes is Bash's.** `pwsh -c "1..2 | ForEach-Object { $_ }"` sends Bash's own `$_`, the last word of the command before it. Use single quotes, or a `.ps1` file.
+- **`$` inside double quotes is Bash's.** PowerShell code passed inline in them gets Bash's own `$_`, the last word of the command before it. Use single quotes, or a `.ps1` file.
 - **`.cmd` shims** parse their arguments again: [arguments.md](arguments.md).
 
 ## Which program runs
