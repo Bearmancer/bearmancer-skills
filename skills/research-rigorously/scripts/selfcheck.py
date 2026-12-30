@@ -685,7 +685,7 @@ class Sandbox:
 		if args[1] == "list":
 			return json.dumps([pull for pull in reversed(self.pulls) if pull["head"] == option["--head"]])
 		self.pulls.append({"head": option["--head"], "title": option["--title"], "url": f"https://hub.test/pull/{len(self.pulls) + 1}", "state": "OPEN", "mergeCommit": None, "isCrossRepository": False})
-		return self.pulls[-1]["url"]
+		return f"{self.pulls[-1]['url']}\nhint: gh may say more"
 
 	def merge(self):
 		"""The owner squash-merges the newest pull request."""

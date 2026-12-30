@@ -215,7 +215,8 @@ class GitPublisher:
 			run_git(root, "commit", "-q", "-m", title, "-m", body)
 			# Forced: a kill before the pull request was opened leaves the branch behind.
 			run_git(root, "push", "-q", "--force", "origin", f"HEAD:refs/heads/{branch}")
-			return run_gh(root, "pr", "create", "--base", "main", "--head", branch, "--title", title, "--body", body).splitlines()[-1]
+			said = run_gh(root, "pr", "create", "--base", "main", "--head", branch, "--title", title, "--body", body)
+			return next(line for line in said.splitlines() if line.startswith("https://"))
 
 	def pull(self, branch):
 		"""The branch's pull request (`url`, `state`, `mergeCommit`), or None. A fork's branch of the same name is a stranger's."""
