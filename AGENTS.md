@@ -8,10 +8,22 @@ Agent skills, one folder each in `skills/`. The repo root is also the Claude plu
 - After any `bunx skills` operation, check every pin in the lock file it writes with `git cat-file -e`, and run long `bunx skills` jobs only when nothing will interrupt them: an interrupted run writes pins from a transient clone.
 - `dprint.json` is the reference formatter config: every other repository holds its own copy, with any override kept on top. After changing it, copy the change to each file that `gh search code plugins.dprint.dev --owner Bearmancer --filename dprint.json` lists.
 
+## The plugin
+
+- A merge to `main` reaches both apps with no release step, and no CI check guards it.
+- `.claude-plugin/plugin.json` has no `version`, so that every merge counts as new. `claude plugin validate` warns about that, so its `--strict` run fails.
+- `package.json` lists no dependency and has no lock file, so that Claude Code installs nothing for it.
+- Neither app's entry declares the web-data servers: the Hub that serves them runs on the owner's PC only, and chat and Cowork do not.
+- The plugin holds the owner's own skills. Other authors' skills stay in their own plugins.
+
 ## Where things go
 
 - A skill's rules live in its `SKILL.md`, a reference it points to or a script header. A skill folder holds no `CLAUDE.md`: a nested one is never loaded with the skill.
 - A skill keeps its files in its own folder and reaches another skill by name.
+- A command in a skill names its script as `"<skill dir>/scripts/..."`, in quotes, and runs from the folder the agent works in. The owner's PC sets `UV_NO_PROJECT`, so `uv run` leaves a Python project there alone.
+- A skill never tells an agent to change a file in the skill's own folder: a correction is a pull request here, or the exact text for the owner where the agent cannot open one.
+- What a skill must remember between runs lives in the user profile.
+- A `description` has about 250 characters at most, and no skill is limited to being called by name.
 - These instructions stay in this file, which `.claude/CLAUDE.md` imports: `claude plugin validate` warns about a `CLAUDE.md` at the root.
 
 ## Docs
