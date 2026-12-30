@@ -4,7 +4,7 @@ A loop is a command that goes red on this bug and green once it is fixed. Everyt
 
 ## Ways to build one, in rough order
 
-1. **Existing test** that already fails for this bug, at whatever seam: unit, integration or end-to-end. Write no new one.
+1. **Existing test** that already fails for this bug, at whatever seam: unit, integration or end-to-end.
 2. **HTTP script** (`curl.exe`, `Invoke-RestMethod`, `httpie`) against a running dev server, asserting status, headers and body.
 3. **CLI invocation** with a fixture input, diffing stdout against a known-good snapshot.
 4. **Automated browser session** (Playwright, or the host's browser tools) that drives the UI and asserts on DOM, console or network; see [tools/browser.md](tools/browser.md).

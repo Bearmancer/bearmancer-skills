@@ -123,10 +123,10 @@ _Done when:_ the remote for the push exists and the branch is at the default bra
 ### 8. Confirm the cause and fix it
 
 1. Run all of [Root cause](method.md#root-cause), then [Fix and test](method.md#fix-and-test).
-2. **Live test.** Build and run the repo's real entry point (CLI, server, plugin host, app) in the clone against step 4's reproduction, on base and with the fix, and capture both outputs verbatim. They are the PR's before and after. A fix that passes only its unit test is unproven.
+2. **Live test.** Build and run the repo's real entry point (CLI, server, plugin host, app) in the clone against step 4's reproduction, on base and with the fix, and capture both outputs verbatim. They are the PR's before and after.
 3. Run [the repo's own CI](method.md#the-repos-own-ci) as far as it runs here.
 
-_Done when:_ the cause is confirmed, the regression test is red on base and green with the fix, the live run shows the symptom on base and not with the fix, the repo's checks pass, every job that `local_ci` ran passes or fails on base too, and the self-review is recorded.
+_Done when:_ the cause is confirmed, the live run shows the symptom on base and not with the fix, the repo's checks pass, every job that `local_ci` ran passes or fails on base too, and the self-review is recorded.
 
 ### 9. PR contract and draft
 

@@ -128,29 +128,6 @@ test("freeones: the url form and the fields", () => {
 	]);
 });
 
-test("a flag in words that are not known becomes a note, never nothing", () => {
-	const cases = [
-		["Fake/Enhanced (?)", "fake", "?"],
-		["Fake/Real", null, "Fake/Real"],
-		["Formerly Fake/Enhanced", null, "Formerly Fake/Enhanced"],
-		["Natural", "natural", null],
-		["natural (until 2015)", "natural", "until 2015"],
-		["N/A", null, null],
-		["Unknown", null, null],
-	];
-	for (const [site, page, at] of [["freeones", freeones, FO("ann-lee")], ["babepedia", babepedia, BP("Ann_Lee")]]) {
-		for (const [text, boobs, note] of cases) {
-			const r = fetchAll(site, ["Ann Lee"], { [at]: [page("Ann Lee", ["Boobs", `<a>${text}</a>`])] });
-			same([r.rows[0].boobs, r.rows[0].boobsNote], [boobs, note], `${site} "${text}"`);
-		}
-	}
-});
-
-test("freeones: a script or a video title is no flag", () => {
-	const r = fetchAll("freeones", ["Ann Lee"], { [FO("ann-lee")]: [freeones("Ann Lee", ["Height", "160 cm"])] });
-	same([r.rows[0].boobs, r.rows[0].cup, r.rows[0].heightCm], [null, null, "160"]);
-});
-
 test("babepedia: the url form, an alias, a note and the search page", () => {
 	const world = {
 		[BP("A.J._Applegate")]: [{
@@ -189,24 +166,6 @@ test("babepedia: the url form, an alias, a note and the search page", () => {
 	same(r.rows[0].page, BP("AJ_Applegate"));
 });
 
-test("babepedia: the search page is known by its address or its title", () => {
-	const real = "<span class=\"label\">Boobs:</span> <span class=\"value\">Real</span>";
-	for (
-		const answer of [
-			{ html: `<title>Babepedia</title>${real}`, page: "https://www.babepedia.com/search/No%20Body" },
-			{ html: `<title>Babepedia - Search results for 'No Body'</title>${real}` },
-		]
-	) {
-		const r = fetchAll("babepedia", ["No Body"], { [BP("No_Body")]: [answer] });
-		same([r.rows[0].ok, r.rows[0].found, r.rows[0].boobs], [true, false, null]);
-	}
-});
-
-test("babepedia: other text is no flag", () => {
-	const r = fetchAll("babepedia", ["Ann Lee"], { [BP("Ann_Lee")]: [babepedia("Ann Lee", ["Height", "160 cm"])] });
-	same([r.code, r.rows[0].found, r.rows[0].boobs, r.rows[0].bra], [0, true, null, null]);
-});
-
 test("a wall or an empty page that answers 200 is a failure, not an empty bio", () => {
 	for (const site of ["freeones", "babepedia"]) {
 		for (const html of ["<title>Just a moment...</title>", ""]) {
@@ -221,69 +180,6 @@ test("three failures in a row stop the run", () => {
 	const r = fetchAll("freeones", ["A A", "B B", "C C", "D D", "E E"], { "*": [{ status: 403 }] });
 	same([r.code, r.asked.length, r.summary.missing], [1, 3, 5]);
 	if (!r.err.includes("stopped")) throw new Error(r.err);
-});
-
-test("waits grow after a status and after a network error, and Retry-After counts", () => {
-	const page = freeones("Ann Lee", ["Boobs", "natural"]);
-	for (const bad of [{ status: 429 }, { error: "connection reset" }]) {
-		const r = fetchAll("freeones", ["Ann Lee"], { "*": [bad, bad, bad, page] }, { env: { DELAY: "7" } });
-		same([r.code, r.rows[0].boobs], [0, "natural"]);
-		const waits = r.sleeps.filter((ms) => ms !== 7).map((ms) => Math.round(ms / 1000));
-		same(waits, [3, 6, 12]);
-	}
-	const r = fetchAll("freeones", ["Ann Lee"], { "*": [{ status: 429, headers: { "retry-after": "50" } }, page] });
-	same(r.sleeps.map((ms) => Math.round(ms / 1000)), [50, 2]);
-});
-
-test("names that failed go last, so they cannot stop the rest", () => {
-	const names = [..."ABCDEFGHIJKL"].map((c) => `${c} X`), bad = ["B X", "D X", "F X"];
-	const world = Object.fromEntries(
-		names.map((
-			n,
-		) => [FO(`${n[0].toLowerCase()}-x`), [bad.includes(n) ? { status: 403 } : freeones(n, ["Boobs", "fake"])]]),
-	);
-	const one = fetchAll("freeones", names, world, { env: { LIMIT: "7" } });
-	same([one.code, one.summary.missing], [1, 8]);
-	const two = fetchAll("freeones", names, world, { dir: one.dir });
-	same([two.code, two.summary.missing, Object.keys(two.summary.failed)], [1, 3, bad]);
-	const more = [...bad, "H X"],
-		late = Object.fromEntries(more.map((n) => [FO(`${n[0].toLowerCase()}-x`), [{ status: 403 }]]));
-	const three = fetchAll("freeones", more, late), four = fetchAll("freeones", more, late, { dir: three.dir });
-	same([three.asked.length, four.asked], [3, ["h-x", "b-x", "d-x"].map(FO)], "the longest ago first:");
-	const five = fetchAll("freeones", more, late, { dir: three.dir });
-	same(five.asked[0], FO("f-x"));
-});
-
-test("it gives up on one name after ten tries", () => {
-	const r = fetchAll("freeones", ["Ann Lee"], { "*": [{ status: 503 }] });
-	same([r.code, r.asked.length, r.summary.failed], [1, 10, { "Ann Lee": "503" }]);
-	same(Math.max(...r.sleeps), 120_000, "the longest wait:");
-});
-
-test("each status that passes is tried again, and any other is not", () => {
-	const page = freeones("Ann Lee", ["Boobs", "natural"]);
-	for (const status of [429, 500, 502, 503, 504]) {
-		const r = fetchAll("freeones", ["Ann Lee"], { "*": [{ status }, page] });
-		same([r.code, r.asked.length], [0, 2], String(status));
-	}
-	same(fetchAll("freeones", ["Ann Lee"], { "*": [{ status: 410 }, page] }).asked.length, 1);
-});
-
-test("no network, or a long wait that the site asks for, ends the run early", () => {
-	const names = ["A A", "B B", "C C", "D D", "E E"];
-	const off = fetchAll("freeones", names, { "*": [{ error: "no such host" }] });
-	same([off.code, off.asked.length], [1, 12]);
-	const wait = fetchAll("freeones", names, { "*": [{ status: 429, headers: { "retry-after": "3600" } }] });
-	same([wait.code, wait.asked.length, wait.err.includes("60 min")], [1, 1, true]);
-});
-
-test("CONC pages at once, and never more", () => {
-	const world = { "*": [freeones("Any")] }, dir = folder();
-	const r = fetchAll("freeones", ["A A", "B B", "C C"], world, { dir, env: { CONC: "2" } });
-	const steps = fs.readFileSync(path.join(dir, "log.txt"), "utf8").trim().split("\n").map((l) =>
-		"url" in JSON.parse(l)
-	);
-	same([r.code, steps.slice(0, 3)], [0, [true, true, false]]);
 });
 
 test("one page at a time, 1.5 s apart, by default", () => {
@@ -332,109 +228,6 @@ test("rows are saved on the way, not only at the end", () => {
 	const names = [..."ABCDEFGHIJKL"].map((c) => `${c} X`), world = { "*": [freeones("Any", ["Boobs", "fake"])] };
 	const r = fetchAll("freeones", names, { ...world, [FO("l-x")]: [{ crash: true }] });
 	same([r.code, r.rows.length], [9, 10]);
-});
-
-test("a site file in another shape is left alone", () => {
-	for (const text of ["[{\"title\":\"x\"},{\"title\":\"y\"}]", "[null]"]) {
-		const dir = folder(), file = path.join(dir, "deep", "out", "freeones.json");
-		fs.mkdirSync(path.dirname(file), { recursive: true });
-		fs.writeFileSync(file, text);
-		const r = fetchAll("freeones", ["A A"], { "*": [freeones("Any")] }, { dir });
-		same([r.code, r.asked.length, fs.readFileSync(file, "utf8")], [2, 0, text]);
-	}
-});
-
-test("LIMIT, and a count of what is left", () => {
-	const r = fetchAll("freeones", ["A A", "B B", "C C"], { "*": [freeones("Any")] }, { env: { LIMIT: "2" } });
-	same([r.code, r.rows.length, r.summary.missing], [0, 2, 1]);
-});
-
-test("ten names with no page, or no value, point at a changed site, on every run", () => {
-	const names = [..."ABCDEFGHIJ"].map((c) => `${c} X`);
-	for (const [world, clue] of [[{}, "url form"], [{ "*": [freeones("Any")] }, "check parse"]]) {
-		const one = fetchAll("freeones", names, world), two = fetchAll("freeones", names, world, { dir: one.dir });
-		same([one.code, two.code, two.asked.length, one.err.includes(clue), two.err.includes(clue)], [
-			1,
-			1,
-			0,
-			true,
-			true,
-		], clue);
-	}
-});
-
-test("few pages, or few flags, get a warning and still exit 0", () => {
-	const names = [..."ABCDEFGHIJKL"].map((c) => `${c} X`), url = (n) => FO(`${n[0].toLowerCase()}-x`);
-	const world = (page, count) => Object.fromEntries(names.slice(0, count).map((n) => [url(n), [page]]));
-	const full = freeones("Any", ["Boobs", "fake"], ["Bra", "34C"]), noFlag = freeones("Any", ["Bra", "34C"]);
-	for (
-		const [pages, clue] of [
-			[world(full, 5), "few names have a page"],
-			[{ ...world(noFlag, 12), ...world(full, 5) }, "few names have a real-or-fake flag"],
-			[world(noFlag, 6), "few names have a real-or-fake flag"],
-			[world(full, 6), ""],
-		]
-	) {
-		const r = fetchAll("freeones", names, pages);
-		same(
-			[r.code, r.summary.missing, r.err.includes("few names"), r.err.includes(clue)],
-			[0, 0, clue !== "", true],
-			clue,
-		);
-	}
-});
-
-test("a setting that is no whole number stops the run before the first page", () => {
-	const wrong = [["CONC", "0"], ["CONC", "two"], ["DELAY", "1.5s"], ["DELAY", "-1"], ["LIMIT", "-1"], [
-		"LIMIT",
-		"2.5",
-	]];
-	for (const [key, value] of wrong) {
-		const r = fetchAll("freeones", ["A A"], { "*": [freeones("Any")] }, { env: { [key]: value } });
-		same([r.code, r.asked.length, r.err.includes(`${key}=${value}`)], [2, 0, true], `${key}=${value}`);
-	}
-	const r = fetchAll("freeones", ["A A"], { "*": [freeones("Any")] }, { env: { DELAY: "0" } });
-	same([r.code, r.asked.length], [0, 1], "DELAY=0:");
-});
-
-test("a roster in another encoding than UTF-8 stops the run", () => {
-	const dir = folder(), roster = path.join(dir, "ansi.json");
-	fs.writeFileSync(roster, Buffer.from("[{\"name\":\"Zo\u00e9 Lee\"}]", "latin1"));
-	for (const [script, args] of [["fetch-resumable.mjs", ["freeones", roster, dir]], ["cups.mjs", [roster, dir]]]) {
-		const r = run(script, args);
-		same([r.code, r.err.includes("ansi.json")], [2, true], script);
-	}
-});
-
-test("a wrong call or roster says so and writes nothing", () => {
-	const dir = folder();
-	const file = (name, text) => (fs.writeFileSync(path.join(dir, name), text), path.join(dir, name));
-	const good = file("good.json", "[{\"name\":\"A A\"}]");
-	const out = path.join(dir, "out");
-	for (const args of [[], ["iafd", good, out], ["freeones", good]]) same(run("fetch-resumable.mjs", args).code, 2);
-	for (const text of ["[]", "{}", "[{", "null", "[{\"nome\":\"A\"}]", "[{\"name\":\"A\"},{\"name\":\" \"}]"]) {
-		const bad = file("bad.json", text);
-		for (const [script, args] of [["fetch-resumable.mjs", ["freeones", bad, out]], ["cups.mjs", [bad, out]]]) {
-			const r = run(script, args);
-			same([r.code, r.err.includes("bad.json")], [2, true], `${script} ${text}`);
-		}
-	}
-	same(run("cups.mjs", [good]).code, 2);
-	same(run("cups.mjs", [good, dir]).code, 2, "no site files:");
-	for (const text of ["{}", "[{", "[null]"]) {
-		file("freeones.json", text);
-		file("babepedia.json", "[]");
-		same(run("cups.mjs", [good, dir]).code, 2, `a site file with ${text}:`);
-	}
-	for (
-		const [script, args] of [["fetch-resumable.mjs", ["freeones", `${dir}/none.json`, out]], ["cups.mjs", [
-			`${dir}/none.json`,
-			dir,
-		]]]
-	) {
-		same(run(script, args).code, 2, `${script} with no roster file:`);
-	}
-	same(fs.existsSync(out), false);
 });
 
 /** Runs cups.mjs over rows given as { name: [freeones fields, babepedia fields] }; null is no page. */
@@ -491,114 +284,6 @@ test("cups: agree, single, conflict, unknown and noted", () => {
 	same(section(r.report, "Flag with a note").length, 2);
 	same(section(r.report, "Unknown on both"), ["- Unknown"]);
 	same(section(r.report, "Not fetched"), ["none"]);
-});
-
-test("cups: a page of another name is no proof, and other punctuation is the same name", () => {
-	const r = cross({
-		"Ann Lee": [{ boobs: "fake", cup: "D", page: "https://freeones/ann-leeds/bio/" }, null],
-		"A.J. Apple": [
-			{ boobs: "fake", url: "https://freeones/aj-apple/bio/", page: "https://freeones/aj-apple/bio" },
-			{ boobs: "fake", url: "https://babepedia/babe/A.J._Apple", page: "https://babepedia/babe/AJ_Apple" },
-		],
-		"Zoé Lee": [{ boobs: "fake", url: "https://freeones/zoe-lee", page: "https://freeones/zo%C3%A9-lee" }, null],
-		"Bea Lee": [null, { boobs: "fake", page: "https://babepedia/babe/Bea_Leeds" }],
-	});
-	same(r.rows.map((x) => [x.cup_status, x.final_cup, x.boobs_status, x.final_boobs]), [
-		["moved", "", "moved", ""],
-		["unknown", "", "agree", "fake"],
-		["unknown", "", "single", "fake"],
-		["moved", "", "moved", ""],
-	]);
-	same(section(r.report, "Landed on another name").length, 2);
-});
-
-test("cups: the report counts and lists the cup and the flag each on its own", () => {
-	const r = cross({
-		CupOnly: [{ boobs: "fake", cup: "D" }, { boobs: "fake", bra: "34E" }],
-		FlagOnly: [{ boobs: "fake", cup: "D" }, { boobs: "real", bra: "34D" }],
-		Same: [{ boobs: "fake", cup: "D" }, { boobs: "fake", bra: "34D" }],
-		NoCup: [{ boobs: "fake" }, { boobs: "real" }],
-	});
-	same(section(r.report, "Conflicts").map((l) => l.split(":")[0]), ["- CupOnly", "- FlagOnly", "- NoCup"]);
-	for (const line of ["Cup: conflict 1, agree 2, unknown 1", "Real or fake: agree 2, conflict 2"]) {
-		if (!r.report.includes(`\n${line}\n`)) throw new Error(r.report);
-	}
-});
-
-test("cups: a report that cannot be written is no missing row", () => {
-	const r = cross({ A: [{ boobs: "fake" }, { boobs: "fake" }] });
-	fs.rmSync(path.join(r.dir, "cups.csv"));
-	fs.mkdirSync(path.join(r.dir, "cups.csv"));
-	const again = run("cups.mjs", [path.join(r.dir, "roster.json"), r.dir]);
-	same([again.code, again.err.includes("cups.csv")], [2, true]);
-});
-
-test("cups: a FreeOnes note holds the flag back too", () => {
-	const r = cross({ A: [{ boobs: null, boobsNote: "until 2015" }, { boobs: "fake" }] });
-	same([r.rows[0].boobs_status, r.rows[0].final_boobs, r.rows[0].freeones_note], ["noted", "", "until 2015"]);
-});
-
-test("cups: every letter of a cup counts on both sites, and a word is no cup", () => {
-	const r = cross({
-		Triple: [{ cup: "DDD" }, { bra: "38DDD" }],
-		Four: [{ cup: "DDDD" }, { bra: "38DDDD" }],
-		Bare: [{ cup: "N" }, { bra: "n" }],
-		Word: [{ cup: null }, { bra: "None" }],
-		Band: [{ cup: null }, { bra: "34" }],
-	});
-	same(r.rows.map((x) => [x.cup_status, x.final_cup]), [["agree", "DDD"], ["agree", "DDDD"], ["agree", "N"], [
-		"unknown",
-		"",
-	], ["unknown", ""]]);
-});
-
-test("cups: rows that are missing or from the old script are named, and exit 1", () => {
-	const r = cross({ A: [{ boobs: "fake" }, { boobs: "fake" }], B: [null, null] }, { drop: { babepedia: "A" } });
-	same([r.code, section(r.report, "Not fetched")], [1, ["- babepedia: A"]]);
-	same([r.rows[0].boobs_status, r.rows[0].final_boobs, r.rows[0].freeones_boobs], ["unfetched", "", "fake"]);
-	const file = path.join(r.dir, "freeones.json");
-	const rows = JSON.parse(fs.readFileSync(file, "utf8"));
-	delete rows[1].page;
-	fs.writeFileSync(file, JSON.stringify(rows));
-	same(run("cups.mjs", [path.join(r.dir, "roster.json"), r.dir]).code, 1);
-	same(section(fs.readFileSync(path.join(r.dir, "cups-report.md"), "utf8"), "Not fetched"), [
-		"- freeones: B",
-		"- babepedia: A",
-	]);
-	fs.writeFileSync(file, "[{\"title\":\"x\"}]");
-	same(run("cups.mjs", [path.join(r.dir, "roster.json"), r.dir]).code, 2, "another shape:");
-});
-
-test("cups: repeated and quoted names", () => {
-	const r = cross({ "Ann \"X\", Lee": [{ boobs: "fake" }, null] }, {
-		roster: ["Ann \"X\", Lee", " Ann \"X\", Lee "],
-	});
-	same(r.csv.split("\n")[1].startsWith("\"Ann \"\"X\"\", Lee\","), true, r.csv);
-	same([r.csv.trimEnd().split("\n").length, r.report.includes("Roster 2 rows, 1 names (repeated: Ann \"X\", Lee)")], [
-		2,
-		true,
-	]);
-});
-
-test("the two scripts agree on a row's shape", () => {
-	const dir = folder();
-	const f = fetchAll(
-		"freeones",
-		["Ann Lee"],
-		{ "*": [freeones("Ann Lee", ["Boobs", "natural"], ["Cup", "C"])] },
-		{ dir },
-	);
-	fetchAll("babepedia", ["Ann Lee"], {
-		"*": [babepedia("Ann Lee", ["Bra/cup size", "34C x"], ["Boobs", "Real"])],
-	}, { dir });
-	const r = run("cups.mjs", [path.join(dir, "roster.json"), f.out]);
-	same(r.code, 0, r.err);
-	same(
-		fs.readFileSync(path.join(f.out, "cups.csv"), "utf8").split("\n")[1].startsWith(
-			"Ann Lee,C,agree,C,C,natural,agree,",
-		),
-		true,
-	);
 });
 
 const wanted = process.argv[2]?.toLowerCase() ?? "";

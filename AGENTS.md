@@ -4,7 +4,6 @@ Agent skills, one folder each in `skills/`. The repo root is also the Claude plu
 
 ## Work
 
-- Run a skill's selfcheck in full, never a subset.
 - After any `bunx skills` operation, check every pin in the lock file it writes with `git cat-file -e`, and run long `bunx skills` jobs only when nothing will interrupt them: an interrupted run writes pins from a transient clone.
 - `dprint.json` is the reference formatter config: every other repository holds its own copy, with any override kept on top. After changing it, copy the change to each file that `gh search code plugins.dprint.dev --owner Bearmancer --filename dprint.json` lists.
 

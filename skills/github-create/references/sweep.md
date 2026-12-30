@@ -77,7 +77,7 @@ Run step 1 again. With any action left, start the next pass. After one full pass
 | `<owner>/<repo>` | PR or issue     | `YOURS`    | Review request, or an assigned issue with its verdict                                            |
 | `<owner>/<repo>` | PR #`<n>`       | `BLOCKED`  | The three attempts, the reason, the kept workspace                                               |
 
-Totals: third-party PRs audited, PRs updated with an executed fix, review points turned into tests, PRs awaiting a maintainer, review requests and assigned issues waiting on the user, issues linked to their PRs, fork branches purged, items blocked, personal repos excluded.
+Totals: third-party PRs audited, PRs updated with an executed fix, review points fixed, PRs awaiting a maintainer, review requests and assigned issues waiting on the user, issues linked to their PRs, fork branches purged, items blocked, personal repos excluded.
 
 ## Scripts
 
