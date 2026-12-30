@@ -63,7 +63,7 @@ OPS. When edit not possible use comment"):
 
 - **RED** — `requests.php?action=edit&id=<id>` carries the same `form#request_form`; append
 	the block to `#description`, fire `change`, click `#button`. Verified on all ten requests.
-- **OPS** — the request cannot be edited, so post the block as a comment:
+- **OPS** — post the block as a comment:
 	`form#quickpostform` (action `comments.php?page=requests`), hidden `pageid` must equal the
 	request id, fill `#quickpost`, submit. **Trap:** on some request pages clicking
 	`#submit_button` does nothing — the textarea stays filled and no post appears. Use
