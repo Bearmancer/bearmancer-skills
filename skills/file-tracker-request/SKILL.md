@@ -141,8 +141,8 @@ opus typos and add any composer the correction introduces to the artist rows.
 ### Fixing a posted request
 
 RED's edit form (`requests.php?action=edit&id=`) is open to the author only while the
-request has one voter; once anyone else votes it returns 403. OPS's edit form stays
-open but holds only tags, description and torrent group. Edit where the form opens
+request has one voter; once anyone else votes it returns 403. OPS's edit form, on
+requests whose page links to one, holds only tags, description and torrent group. Edit where the form opens
 (tags last, re-read the tag links); where it is locked, post the correction as a
 comment (`references/description.md`, retrofitting).
 
