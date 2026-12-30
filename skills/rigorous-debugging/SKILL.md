@@ -118,7 +118,7 @@ Then write the mechanism as one causal paragraph, cause to symptom. If you canno
 
 ### 8. Prepare and prove the fix, without committing to it
 
-Read [fix-and-verify.md](references/fix-and-verify.md) first. Prove the fix red to green on a copy or another reversible path ([where and how](references/fix-and-verify.md#prove-the-fix-before-offering-it)) where possible: run the step 3 command red on the pre-fix code, writing no new test; then make the smallest change that removes the mechanism, at the source. Keep the error loud: an empty `catch` or a warn-and-return-a-default only hides the symptom. When the fix cannot be proven on a copy (a live service's config, say), prepare the exact change and its undo and prove what you can read-only.
+Read [fix-and-verify.md](references/fix-and-verify.md) first. Prove the fix red to green on a copy or another reversible path ([where and how](references/fix-and-verify.md#prove-the-fix-before-offering-it)) where possible: run the step 3 command red on the pre-fix code; then make the smallest change that removes the mechanism, at the source. Keep the error loud: an empty `catch` or a warn-and-return-a-default only hides the symptom. When the fix cannot be proven on a copy (a live service's config, say), prepare the exact change and its undo and prove what you can read-only.
 
 ### 9. Offer the final fix
 
