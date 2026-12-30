@@ -119,6 +119,12 @@ def write(path, text, **kwargs):
 	return path
 
 
+def powershell(code, **kwargs):
+	script = ROOT / "run.ps1"
+	script.write_text("$ErrorActionPreference = 'Stop'\n" + code, encoding="utf-8-sig")  # Windows PowerShell needs the mark to read UTF-8
+	subprocess.run(["powershell", "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", str(script)], check=True, **kwargs)
+
+
 # Servarr: Sonarr, Radarr and Prowlarr
 
 
@@ -688,7 +694,7 @@ def emby_is_found_while_it_is_stopped():
 	link = arr.APPDATA / "Microsoft" / "Windows" / "Start Menu" / "Programs" / "Startup" / "Emby Server.lnk"
 	link.parent.mkdir(parents=True)
 	make = f"$s = (New-Object -ComObject WScript.Shell).CreateShortcut('{link}'); $s.TargetPath = '{exe}'; $s.Save()"
-	subprocess.run(["powershell", "-NoProfile", "-Command", make], check=True)
+	powershell(make)
 	assert emby_log.emby_root() == server
 
 
@@ -739,7 +745,7 @@ def a_service_is_ok_only_when_it_runs_and_listens():
 	stub = ROOT / "bin" / "servy-cli.exe"
 	stub.parent.mkdir()
 	code = 'public class P { public static int Main(string[] a) { if (a.Length != 2 || !a[1].StartsWith("--name=")) return 1; System.Console.WriteLine("Service status for \'x\': " + a[1].Substring(7)); return 0; } }'
-	subprocess.run(["powershell", "-NoProfile", "-Command", f"Add-Type -TypeDefinition '{code.replace(chr(39), chr(39) * 2)}' -OutputAssembly '{stub}' -OutputType ConsoleApplication"], check=True, env=REAL)
+	powershell(f"Add-Type -TypeDefinition '{code.replace(chr(39), chr(39) * 2)}' -OutputAssembly '{stub}' -OutputType ConsoleApplication", env=REAL)
 
 	def verify(name, port):
 		done = subprocess.run([sys.executable, str(HERE / "verify_service.py"), name, str(port)], check=False, capture_output=True, text=True, env=REAL | {"PATH": f"{stub.parent};{REAL['PATH']}"})

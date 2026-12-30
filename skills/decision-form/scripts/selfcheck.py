@@ -490,7 +490,10 @@ $key.ExportPkcs8PrivateKeyPem()
 
 
 def powershell(command, env=None):
-	return subprocess.run(["pwsh", "-NoProfile", "-Command", command], capture_output=True, encoding="utf-8", errors="replace", env=env, check=False)
+	with tempfile.TemporaryDirectory() as folder:
+		script = Path(folder, "run.ps1")
+		script.write_text(command, encoding="utf-8")
+		return subprocess.run(["pwsh", "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", str(script)], capture_output=True, encoding="utf-8", errors="replace", env=env, check=False)
 
 
 class Tailnet(BaseHTTPRequestHandler):

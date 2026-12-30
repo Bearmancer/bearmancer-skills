@@ -17,7 +17,7 @@ from pathlib import Path
 from proof import STAGING
 
 TOOLS = ("ffmpeg", "ffprobe", "mkvmerge", "mkvextract", "mkvpropedit")
-JOBS = "$ErrorActionPreference = 'Stop'; @(Get-CimInstance Win32_Process | Where-Object { $_.Name -match '^(ffmpeg|makemkvcon|mkvmerge)' } | Select-Object ProcessId, Name, CommandLine) | ConvertTo-Json -Compress"
+JOBS = Path(__file__).with_name("running_jobs.ps1")
 
 
 def on_volume(command, volume):
@@ -27,7 +27,7 @@ def on_volume(command, volume):
 
 
 def heavy_jobs(volumes):
-	r = subprocess.run(["powershell.exe", "-NoProfile", "-Command", JOBS], capture_output=True, text=True, timeout=60)
+	r = subprocess.run(["powershell.exe", "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", str(JOBS)], capture_output=True, text=True, timeout=60)
 	if r.returncode:
 		raise OSError(r.stderr.strip()[-300:])
 	rows = json.loads(r.stdout.strip() or "[]")
