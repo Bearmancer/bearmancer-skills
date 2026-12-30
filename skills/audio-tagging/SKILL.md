@@ -22,7 +22,6 @@ A table serves a box that MusicBrainz lacks, or gives a MusicBrainz box what its
 - One row for each audio track, at the disc and track position of its file.
 - Copy what a source says and correct nothing: where no source says anything, leave the cell blank, and MusicBrainz or the file supplies the value.
 - `work` is the composition, for a box whose release gives none.
-- A cell of `-` removes that tag: ADR 0012 names the columns that take it.
 - `jacket` is the cover of the recording's original issue, not a reissue's. One filled cell serves its whole disc.
 - Where the source gives one title to a group of tracks, leave `title` blank.
 - Write each name as the source does, without a role or a number such as ` (2)`, with its Discogs artist id beside it. Toolbox turns the name into its sort name.
@@ -51,7 +50,7 @@ Tag one box at a time: Toolbox spaces its MusicBrainz requests within one run on
 
 	- **The edition.** Compare the new `TITLE` of the first and last track of each disc with the old one and with the file's name, where the run sets one, and see that `ALBUM` and `LABEL` are those of your edition.
 	- **`WARNING`, a length that differs.** Hold each against the `Length` of that row and its neighbours in `toolbox audio lookup --mbid <id>`: a match next door is a shifted disc, and none is another edition or performance. The absence of warnings proves little, since Toolbox is silent up to 12 seconds, and where the source has no length.
-	- **Values that go.** Count by key the lines with nothing after the arrow in the full list. The stray keys and the tags that a `-` cell names are meant to go. Another key that a whole disc loses is a finding; a few tracks go in the report.
+	- **Values that go.** Count by key the lines with nothing after the arrow in the full list. The stray keys are meant to go. Another key that a whole disc loses is a finding; a few tracks go in the report.
 	- **People and ensembles** in a script that is not Latin: a finding.
 	- **Lines about the table.** `no Discogs artist id for <name>` means that the name is written as the table has it, not as a sort name: add the id, or ask. Check a `DATE` that contradicts MusicBrainz against the booklet: what the booklet prints stands, anything else is a finding.
 
