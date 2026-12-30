@@ -118,7 +118,7 @@ Then write the mechanism as one causal paragraph, cause to symptom. If you canno
 
 ### 8. Prepare and prove the fix, without committing to it
 
-Read [fix-and-verify.md](references/fix-and-verify.md) first. Prove the fix red to green on a copy or another reversible path ([where and how](references/fix-and-verify.md#prove-the-fix-before-offering-it)) where possible: run the step 3 command red on the pre-fix code, writing no new test; then make the smallest change that removes the mechanism, at the source. Keep the error loud: an empty `catch` or a warn-and-return-a-default only hides the symptom. When the fix cannot be proven on a copy (a live service's config, say), prepare the exact change and its undo and prove what you can read-only.
+Read [fix-and-verify.md](references/fix-and-verify.md) first. Prove the fix red to green on a copy or another reversible path ([where and how](references/fix-and-verify.md#prove-the-fix-before-offering-it)) where possible: run the step 3 command red on the pre-fix code; then make the smallest change that removes the mechanism, at the source. Keep the error loud: an empty `catch` or a warn-and-return-a-default only hides the symptom. When the fix cannot be proven on a copy (a live service's config, say), prepare the exact change and its undo and prove what you can read-only.
 
 ### 9. Offer the final fix
 
@@ -131,7 +131,7 @@ Present the fix through the user-question tool (`AskUserQuestion`; if the host h
 
 ### 10. Execute unattended, verify, clean up, report
 
-After approval, run to completion without asking again: apply the chosen fix, show the step 3 command red without it and green with it, run the affected package's full suite and build, then re-run the **original** scenario the way the user runs it ([QA by product](references/fix-and-verify.md#qa-use-the-system-as-the-user-does)); if the user's entry script is not available, run its closest equivalent without creating files. List adjacent silent failures as follow-ups without fixing them ([silent-failure scan](references/fix-and-verify.md#silent-failure-scan)). Then [clean up](references/setup-and-evidence.md#cleanup) until `git status` and `git diff --stat` show only the fix and deliberate hardening, `rg '\[DEBUG-'` finds nothing, every entry on the log's revert list is reverted, and the session's debug processes, ports, env overrides and scratch files are gone. The commit or PR message states the hypothesis that proved correct; ship per the repository's rules.
+After approval, run to completion without asking again: apply the chosen fix, show the step 3 command red without it and green with it, run the tests that cover the change and the build, then re-run the **original** scenario the way the user runs it ([QA by product](references/fix-and-verify.md#qa-use-the-system-as-the-user-does)); if the user's entry script is not available, run its closest equivalent without creating files. List adjacent silent failures as follow-ups without fixing them ([silent-failure scan](references/fix-and-verify.md#silent-failure-scan)). Then [clean up](references/setup-and-evidence.md#cleanup) until `git status` and `git diff --stat` show only the fix and deliberate hardening, `rg '\[DEBUG-'` finds nothing, every entry on the log's revert list is reverted, and the session's debug processes, ports, env overrides and scratch files are gone. The commit or PR message states the hypothesis that proved correct; ship per the repository's rules.
 
 Report in this shape, evidence included, so it can be read in 30 seconds:
 

@@ -128,9 +128,8 @@ Each run has a folder of its own, `Desktop\ps-wizard\<name>\<time>\`, with `wiza
 
 ## Change this skill
 
-- A change is a pull request to [Bearmancer/bearmancer-skills](https://github.com/Bearmancer/bearmancer-skills), made in a clone: an installed copy is replaced at the next update.
-- Run the clone's `selfcheck.ps1` from an elevated shell on a logged-on desktop after any change to the skeleton, the module or a script.
+- Run `selfcheck.ps1` from an elevated shell on a logged-on desktop after any change to the skeleton, the module or a script.
 - A new module function goes on the `Export-ModuleMember` list at the end of the file and has a `.SYNOPSIS`; one that is not listed is private, and nothing says so. A wizard has no comments, while the module keeps its help.
 - `Write-WizardLog` must never throw, because the failure handler reports through it.
 - No secret's value is ever logged or printed.
-- A new rule that a wizard's text can show goes into `verify-wizard.ps1` instead of this file, with a case in the selfcheck that fails on it.
+- A new rule that a wizard's text can show goes into `verify-wizard.ps1` instead of this file.

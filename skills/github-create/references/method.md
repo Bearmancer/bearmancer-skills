@@ -40,7 +40,7 @@ The main loop judges; subagents gather and build. Choose a subagent's model by t
 | Tier      | Work                                                                                                                                                                |
 | --------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Light     | Thread and prior-art sweeps, contract-file reads, source tracing, the URL audit, running the repo's checks and tests, checking the clean-up, re-opening cited lines |
-| Medium    | The PR's fix and regression test, drafted from the confirmed cause                                                                                                  |
+| Medium    | The PR's fix, drafted from the confirmed cause                                                                                                                      |
 | Heavy     | One whole-diff review of a PR before filing: at most once per filing, never for an issue                                                                            |
 | Main loop | The triage verdict, ranking hypotheses, the root-cause conclusion, the fix design, drafting, settling a mismatch, any decision to stop                              |
 
@@ -141,19 +141,16 @@ This holds in both modes, for a PR filed in this run and for one that was alread
 
 ## Root cause
 
-The issue pipeline uses steps 1 and 2 to make the repro credible. The PR pipeline runs all five before the fix.
+The method is the `rigorous-debugging` skill. The issue pipeline runs its steps 3 and 4, which make the repro credible. The PR pipeline runs its steps 3 to 7 before the fix. What is different here:
 
-1. **Loop.** One command, already run, its output captured and redacted, that goes red on the reported symptom and not a neighbour of it. It gives the same verdict every run, takes seconds and runs unattended. Prefer, in order: a failing test at the seam, the CLI on a fixture diffed against known-good output, an HTTP script, a replayed capture, a throwaway harness, fuzzing, `git bisect run`, an old-versus-new differential. Flaky: raise the reproduction rate first. No loop: file nothing, offer no theory, and report what was tried.
-2. **Minimise.** Cut inputs, config and steps one at a time until every remaining element is load-bearing.
-3. **Hypotheses.** Rank three to five, each falsifiable: "if X is the cause, changing Y makes it vanish". Include the rivals: user config, version (reproduce on the default branch's HEAD and on the latest release; fixed there means stop), documented behaviour, environment, a known issue, another tool path. Run each one. Every run, failures included, is a row in the [ledger](bodies.md#counterfactual-ledger). To find the change that brought a line in, [fetch its history first](#who-changed-a-line).
-4. **Instrument.** Change one variable at a time, and prefer a debugger to logs. Tag every probe `[DEBUG-xxxx]` and search until none is left before the commit. For performance, measure a baseline first, then bisect.
-5. **Mutations.** When a red comes from an edit to code, a fixture or a stash, `diff` against a pristine copy to prove that the edit landed.
+- **No loop:** file nothing, offer no theory, and report what was tried.
+- **Hypotheses** include the rivals: user config, version (reproduce on the default branch's HEAD and on the latest release; fixed there means stop), documented behaviour, environment, a known issue, another tool path.
+- **Every run,** failures included, is a row in the [ledger](bodies.md#counterfactual-ledger).
+- To find the change that brought a line in, [fetch its history first](#who-changed-a-line).
 
 ## Fix and test
 
 - **Smallest diff:** one hunk per mechanism, at the existing seam and in the existing idiom. No new abstraction for one caller, no drive-by refactor, no format churn.
-- **Regression test** at the seam where the real bug occurs, through the public interface, mocking only system boundaries. Expected values are independent literals, never computed the way the code computes them. When only a too-shallow seam exists, say so in the body instead of adding a test that proves nothing.
-- **Red before green:** watch the test fail on base, then pass with the fix. The output shows the test's name and a run count. A skipped test is unverified, and gitignored fixtures skip silently.
 - **Falsifiable claims:** each acceptance item and claim names the observation that would show it false, and that observation fails at base.
 - **The repo's own checks** run on the changed paths (the build, lint, type and test commands in the workflow files that `contract` names, which it prints cut short, and the package scripts), never with `--no-verify`. Commits match the style of `git log`, with `-s` when `contract` flags a DCO or a CLA. A sign-off answers a DCO; a CLA is signed separately, by a human.
 - **Self-review once,** in a fresh context, on two axes. _Standards:_ the upstream's documented rules, then baseline smells as judgement calls (Duplicated Code, Speculative Generality, Shotgun Surgery, Mysterious Name, Message Chains, Middle Man), where the repo's rules win. _Spec:_ the linked issue's lines, with anything beyond them counted as scope creep. Every finding cites a rule, a hunk or a spec line.
@@ -172,7 +169,7 @@ Both are hints: a post names a job as green only from the repo's own CI.
 This gate covers every change to one of the account's own open PRs, in both modes.
 
 - **An update is an executed fix.** The build and the repo's full test suite ran green in the clone, with the before and after captured verbatim. Where the base commit fails tests of its own, run the suite there too. The update passes only when the suite runs to its end both times and every test that fails with the update also fails on base, by name; the resolution comment lists them. A push, a rebase or a reply without that is forbidden and does not count as an update.
-- **One review point, one new test.** Each point of a maintainer's review gets a test that is red at the pre-fix head and green after, run and captured before any push. A point that no test can observe (wording, a code comment, docs, the name of something private) gets the change itself with the repo's own checks green, and the resolution comment says why it has no test. A point answered in prose alone stays open.
+- **One review point, one proof.** Each point of a maintainer's review is shown fixed by a run at the pre-fix head and one after, captured before any push. A point that no run can observe (wording, a code comment, docs, the name of something private) gets the change itself with the repo's own checks green, and the resolution comment says why. A point answered in prose alone stays open.
 - **Rebase only to land a fix.** A rebase onto the latest upstream happens only inside the push that lands an executed fix, and only where the fix needs it to land; a rebase for freshness alone does not exist. Resolving a merge conflict counts as the fix only when the update passes the first rule here before the push. Retest after the rebase, run `rebase-gate check-rebase <clone> <base ref> --allow <file>` with one `--allow` per file the PR changes, then push with the lease below.
 - **The lease names a commit.** `git push --force-with-lease=<branch>:<sha> <remote> <local branch>:refs/heads/<branch>`, where the SHA is the commit that your work started from, read with `git rev-parse <remote>/<branch>` right after that first fetch. Never push `HEAD`: in the middle of a rebase it holds only part of the PR. Without the SHA, any fetch since then lets the push overwrite commits you never saw. Never use a bare `--force`.
 - **Look again before you push or comment.** When the PR has a commit that this run did not push, or a new comment from a person, start the item again from the new state. Another run may be working on it.

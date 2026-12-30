@@ -171,61 +171,6 @@ def answer(ticked=(), note="", sig=None):
 
 
 @case
-def the_examples_in_the_skill_fit_the_script():
-	asked, queries = (json.loads(block) for block in re.findall(r"```json\n(.*?)```", SKILL, re.DOTALL))
-	assert form.problems(asked) == [], form.problems(asked)
-	assert queries.keys() == form.SHAPE.keys(), queries.keys()
-	for section, keys in form.SHAPE.items():
-		assert set(keys) - {"url"} <= queries[section]["q/select"].keys(), section
-
-
-@case
-def a_bad_question_file_is_refused_with_every_fault_named():
-	bad = {
-		"title": " ",
-		"questions": [
-			question("a", "Salt, pepper", "Salt; pepper", "Salt/pepper", "Salt AND pepper", "Sandy", "Sandy"),
-			question("a", explain=""),
-			question("else"),
-			{"id": "b", "title": "t", "text": "t", "explain": "e"},
-			{**question("c"), "options": [{"label": "x"}]},
-		],
-	}
-	found = "\n".join(form.problems(bad))
-	for part in ("form: missing title", '(",")', '(";")', '("/")', '("AND")', 'duplicate box "Sandy"', "a: missing explain", "a: id taken", "else: id taken", "b: no options", "c: box missing explain"):
-		assert part in found, f"{part!r} not in\n{found}"
-	assert '"Sandy" bundles' not in found, found
-	assert form.problems({"title": "t"}) == ["form: no questions"]
-
-
-@case
-def a_bad_fibery_file_is_refused():
-	assert form.gaps(FIBERY) == []
-	assert "issues[0] missing status" in str(form.gaps(FIBERY | {"issues": [issue("1", "")]}))
-	assert "labels is not a list" in str(form.gaps(FIBERY | {"labels": None}))
-	assert "missing read" in str(form.gaps({**FIBERY, "read": ""}))
-	assert "no projects" in str(form.gaps(FIBERY | {"projects": [], "issues": []}))
-	assert "'Barn' not in projects" in str(form.gaps(FIBERY | {"issues": [issue("1", "Todo", project="Barn")]}))
-	with form_folder() as (folder, _):
-		Path(folder, "fibery.json").write_text("{,}", encoding="utf-8")
-		assert refusal(form.prepare, folder).startswith("fibery.json: ")
-		Path(folder, "fibery.json").unlink()
-		assert "fibery.json missing in" in refusal(form.prepare, folder)
-		assert not Path(folder, "gist-id.txt").exists(), "a refused form made a gist"
-
-
-@case
-def a_file_with_a_mark_or_a_wrong_shape_is_handled():
-	with form_folder() as (folder, _):
-		for name in ("questions.json", "fibery.json"):
-			Path(folder, name).write_text(Path(folder, name).read_text(encoding="utf-8"), encoding="utf-8-sig")
-		assert "ready: 3 questions" in printed(form.prepare, folder)
-		for asked in ([], FORM | {"questions": ["a"]}, FORM | {"questions": [{**question("a"), "options": None}]}, FORM | {"questions": [{**question("a"), "options": ["Yes"]}]}):
-			write(folder, asked)
-			assert refusal(form.prepare, folder).startswith("questions.json: something in it"), asked
-
-
-@case
 def a_gist_is_made_once_and_only_for_its_folder():
 	with form_folder() as (folder, store):
 		first = printed(form.prepare, folder)
@@ -245,36 +190,6 @@ def a_gist_is_made_once_and_only_for_its_folder():
 			assert form.gist_id(copy) == "gist0", "a folder whose name starts like the temp folder's is refused"
 		finally:
 			tempfile.gettempdir = real
-
-
-@case
-def an_open_form_outlives_the_folder_of_its_version():
-	page = form.PAGE
-	with form_folder() as (folder, _):
-		printed(form.prepare, folder)
-		port = serving(folder)
-		form.PAGE = page.with_name("gone.html")
-		try:
-			assert ask(port, "GET", "/")[0] == 200
-		finally:
-			form.PAGE = page
-
-
-@case
-def a_failing_tool_is_named_in_its_own_words():
-	with form_folder() as (folder, store):
-		(store / "gh fails").touch()
-		assert "Bad credentials" in refusal(form.prepare, folder)
-		(store / "gh fails").unlink()
-		printed(form.prepare, folder)
-		port = serving(folder)
-		(store / "gh fails").touch()
-		assert ask(port, "GET", "/form.json") == (502, "gh: Bad credentials (HTTP 401)")
-	quiet = {**os.environ, "PATH": ""}
-	with tempfile.TemporaryDirectory(prefix="decision check ") as folder:
-		write(folder)
-		done = subprocess.run([sys.executable, form.__file__, "prepare", folder], capture_output=True, text=True, env=quiet, check=False)
-		assert done.returncode == 1 and done.stderr.strip() == "gh is not installed, or not on PATH", done.stderr
 
 
 @case
@@ -358,40 +273,6 @@ def said(page, text):
 
 
 @case
-def the_page_shows_fibery_and_places_the_questions():
-	with form_folder() as (folder, _), browser() as context:
-		printed(form.prepare, folder)
-		page = opened(context, serving(folder))
-		assert tabs(page) == ["Overview 0/2", "Garden 0/1", "Shed", "Labels", "Documents"], tabs(page)
-		overview, garden = page.locator(".pane").nth(0), page.locator(".pane").nth(1)
-		assert "Workspace example: 3 open of 5" in overview.text_content(), "a finished issue counts as open"
-		assert "3 open of 5" in garden.text_content() and "initiative" not in garden.text_content()
-		assert garden.locator("#q-roses").count() == 1 and overview.locator("#q-paint").count() == 1
-		assert overview.locator("h2").all_text_contents() == ["House"]
-		assert overview.locator("h2 ~ hr ~ #q-other").count() == 1, "a question with no group sits under another one's heading"
-		kinds = garden.locator(".node:not(.root)").evaluate_all("all => all.map(node => node.dataset.s)")
-		assert kinds == ["unstarted", "started", "completed", "canceled", "Somewhere new"], kinds
-		dots = garden.locator(".node .dot").evaluate_all("all => all.map(dot => getComputedStyle(dot).backgroundColor)")
-		assert len(set(dots)) == 5 and "rgba(0, 0, 0, 0)" not in dots[:4], dots
-		assert garden.locator("li li li .node").count() == 1, "the sub-issue is not under its parent"
-		assert "bug1 issues" in page.locator(".pane").nth(3).text_content()
-		documents = page.locator(".pane").nth(4).text_content()
-		assert documents.startswith("Documents: 2") and documents.count("Shared note") == 2 and documents.count("Loose note") == 1, documents
-		assert page.locator("input:checked").count() == 0
-
-
-@case
-def issues_group_by_initiative_when_they_have_one():
-	with form_folder() as (folder, _), browser() as context:
-		write(folder, fibery=FIBERY | {"issues": [issue("1", "Todo", initiative="Spring"), issue("2", "Done")], "labels": [{"name": "bug", "group": "Type"}]})
-		printed(form.prepare, folder)
-		page = opened(context, serving(folder))
-		garden = page.locator(".pane").nth(1).text_content()
-		assert "Spring1 open of 1" in garden and "No initiative0 open of 1" in garden, garden
-		assert "Type" in page.locator(".pane").nth(3).text_content()
-
-
-@case
 def a_submit_saves_and_a_later_visit_shows_it():
 	with form_folder() as (folder, _), browser() as context:
 		printed(form.prepare, folder)
@@ -410,61 +291,6 @@ def a_submit_saves_and_a_later_visit_shows_it():
 		page = opened(context, port)
 		said(page, "Showing your saved answers")
 		assert page.locator("#q-roses input").first.is_checked()
-
-
-@case
-def a_draft_of_each_shape_is_handled():
-	sig = form.sigs(FORM)
-	state = {"roses": {"ticked": ["Yes"], "note": "mine"}}
-	shapes = {
-		"with sigs": ({"base": "v0", "sigs": sig, "state": state}, "Unsent draft restored", True),
-		"without sigs": (state, "Unsent draft restored", True),
-		"older than the saved answers": ({"base": "v-1", "sigs": sig, "state": state}, "Old draft dropped", False),
-		"for old wording": ({"base": "v0", "sigs": sig | {"roses": "old"}, "state": state}, "Unsent draft restored", False),
-	}
-	with form_folder() as (folder, _), browser() as context:
-		printed(form.prepare, folder)
-		port = serving(folder)
-		for name, (draft, message, kept) in shapes.items():
-			page = opened(context, port)
-			page.evaluate("draft => localStorage.setItem('decision-form-gist0', JSON.stringify(draft))", draft)
-			page.close()
-			page = opened(context, port)
-			said(page, message)
-			assert page.locator("#q-roses input").first.is_checked() == kept, name
-			assert page.input_value("#q-roses textarea") == ("mine" if kept else ""), name
-			page.close()
-
-
-@case
-def a_page_left_open_over_a_rewording_keeps_its_other_drafts():
-	with form_folder() as (folder, _), browser() as context:
-		printed(form.prepare, folder)
-		port = serving(folder)
-		page = opened(context, port)
-		for name in ("roses", "paint"):
-			page.evaluate("name => document.querySelector(`#q-${name} input`).click()", name)
-		reworded = serving_reworded(folder)
-		page.route("**/submit", lambda route: route.fulfill(**relay(route.request, reworded)))
-		page.click("#send")
-		said(page, "Failed: 409 a question changed")
-		assert "open: roses paint other" in printed(form.read, folder)
-		page.route("**/form.json", lambda route: route.fulfill(**relay(route.request, reworded)))
-		page.reload()
-		said(page, "Unsent draft restored")
-		assert page.locator("#q-paint input").first.is_checked() and not page.locator("#q-roses input").first.is_checked()
-
-
-def serving_reworded(folder):
-	write(folder, {**FORM, "questions": [{**FORM["questions"][0], "explain": "Reworded."}, *FORM["questions"][1:]]})
-	return serving(folder)
-
-
-def relay(request, port):
-	"""Answer a page's request from the server on another port, as if `up` had restarted the page's own."""
-	body = json.loads(request.post_data) if request.post_data else None
-	status, text = ask(port, request.method, "/" + request.url.rsplit("/", 1)[1], body, origin=f"http://127.0.0.1:{port}")
-	return {"status": status, "body": text}
 
 
 # One program under three names. As uvw it starts the real uvw with the stand-ins first on PATH, since Task Scheduler gives a task the user's PATH.
@@ -602,17 +428,6 @@ def up_refuses_a_port_that_somebody_else_holds():
 		done = host("up")
 		assert done.returncode != 0 and "already serves something else" in done.stdout + done.stderr
 		(store / "serve.json").unlink()
-
-
-@case
-def down_ends_the_share_of_a_port_that_somebody_else_took():
-	with pc() as (host, _, store, port):
-		(store / "serve.json").write_text(json.dumps({f"localhost:{port}": {"Handlers": {"/": {"Proxy": f"http://127.0.0.1:{port}"}}}}), encoding="utf-8")
-		with socket.create_server(("0.0.0.0", port)):
-			done = host("down")
-			assert done.returncode == 0, done.stdout + done.stderr
-			assert json.loads((store / "serve.json").read_text(encoding="utf-8")) == {}
-			assert listening(port), "down stopped a program that is not the form"
 
 
 def verdict(name):

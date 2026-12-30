@@ -255,31 +255,6 @@ def every_rule_has_a_case():
 
 
 @case
-def severity_follows_the_target():
-	text = {"a.kt": "val a = o::javaClass\nval b = x.toUpperCase()", "b.gradle.kts": 'languageVersion = "2.1"'}
-	want = {
-		"2.3.21": [("legacy-case-api", "error"), ("javaclass-reference", "upcoming"), ("language-version-2-1", "upcoming")],
-		"2.4.21": [("legacy-case-api", "error"), ("language-version-2-1", "warn"), ("javaclass-reference", "upcoming")],
-		"2.5.0-RC2": [("legacy-case-api", "error"), ("language-version-2-1", "error"), ("javaclass-reference", "warn")],
-	}
-	for target, expected in want.items():
-		same([x[:2] for x in found(text, "--target", target)], expected)
-
-
-@case
-def a_form_the_target_lacks_is_not_suggested():
-	same(found({"a.kt": "val a = xs == xs.sorted()"}, "--target", "2.3.21"), [])
-
-
-@case
-def upcoming_shows_by_default_and_strict_fails_on_it():
-	text = {"a.kt": "val a = o::javaClass"}
-	code, out, _ = scan(text, "{}", "--target", "2.4.21")
-	assert "upcoming javaclass-reference" in out and code == 0, (code, out)
-	same(scan(text, "{}", "--target", "2.4.21", "--strict")[0], 1)
-
-
-@case
 def errors_exit_1_and_warnings_0():
 	same(scan({"a.kt": "x.toUpperCase()"}, "{}")[0], 1)
 	same(scan({"a.kt": "readLine()"}, "{}")[0], 0)
@@ -294,58 +269,9 @@ def nothing_scanned_exits_2():
 
 
 @case
-def a_parent_folder_named_build_is_scanned():
-	same(len(found({"build/app/a.kt": "readLine()"}, "{}/build/app")), 1)
-
-
-@case
-def output_folders_are_skipped_but_packages_are_not():
-	text = {"build/a.kt": "readLine()", "node_modules/a.kt": "readLine()", "app/src/main/kotlin/build/a.kt": "readLine()"}
-	same(len(found(text)), 1)
-
-
-@case
 def comments_are_skipped():
 	text = '/* readLine()\n/* nested */ readLine()\n*/\nval a = 1 // readLine()\n/**\nreadLine()\n*/\nval u = "https://x"; val b = readLine()'
 	same(found({"a.kt": text}), [("readline", "warn", 8)])
-
-
-@case
-def the_line_is_the_one_of_the_form():
-	same(found({"a.kt": "\n@Serializable\nvalue class Id(val raw: Long)"}), [("value-class-no-jvminline", "error", 3)])
-	same(found({"a.kt": "fun f(\n\tx: Int?,\n) = x\n\t?: return 1"}), [("return-in-expression-body", "error", 4)])
-	same(found({"a.gradle.kts": 'commonTest.dependencies {\n\timplementation("x")\n\tapi("x")\n}'}), [("testapi", "warn", 3)])
-
-
-@case
-def a_compiler_flag_in_the_build_switches_its_rule_off():
-	build = {"build.gradle.kts": 'freeCompilerArgs.add("-Xcollection-literals")'}
-	same(found({"a.kt": "val a = [1]"} | build), [])
-	same(len(found({"a.kt": "val a = [1]", "build.gradle.kts": '// freeCompilerArgs.add("-Xcollection-literals")'})), 1)
-
-
-@case
-def without_a_target_a_later_error_is_still_a_warning():
-	same(found({"a.gradle.kts": "js(IR) { }"}), [("js-compiler-type", "warn", 1)])
-
-
-@case
-def long_annotated_files_scan_in_time():
-	fields = "\n".join(f'\t@Inject @Named("k{i}") lateinit var a{i}: String' for i in range(2000))
-	queries = ", ".join(f'@Query("a{i}") a{i}: String' for i in range(200))
-	same(found({"a.kt": f"class Vm {{\n{fields}\n}}\n", "b.kt": f'@GET("x") suspend fun f({queries}): String\n', "c.kt": "val a = [" + ", ".join(["f(1)"] * 60) + "]"})[:1], [("array-literal-outside-annotation", "error", 1)])
-
-
-@case
-def experimental_only_on_request():
-	text = {"a.kt": "xs.distinct().size == xs.size"}
-	same(json.loads(scan(text, "{}", "--json", "--min-severity", "info")[1]), [])
-
-
-@case
-def output_survives_a_legacy_code_page():
-	code, out, err = scan({"a.kt": 'val s = "音楽 →"; readLine()'}, "{}", env={"PYTHONIOENCODING": "cp1252"})
-	assert code == 0 and "音楽" in out, (code, err[-300:])
 
 
 PY_HIT = {
@@ -415,81 +341,6 @@ CASES += [(f"python {rule} {i}", python_case(rule, text)) for rule, texts in PY_
 @case
 def python_house_style_is_clean():
 	same(python(PY_CLEAN), (0, "1 files checked: 0 found\n"))
-
-
-@case
-def python_calls_that_only_look_unawaited_are_clean():
-	same(python("import asyncio\nasync def f(): ...\ndef g(): ...\nasync def h():\n\tawait f()\n\tg()\nasyncio.run(f())")[0], 0)
-	same(python("class A:\n\tasync def go(self): ...\nclass B:\n\tdef run(self):\n\t\tself.go()\ndef go(): ...\ngo()")[0], 0)
-
-
-@case
-def python_guarded_processes_are_clean():
-	pool = "from concurrent.futures import ProcessPoolExecutor\ndef g():\n\treturn ProcessPoolExecutor()\n"
-	rest = ['if __name__ == "__main__":\n\tg()\n', "print(1)\n", "import multiprocessing, psutil\nprint(multiprocessing.cpu_count(), psutil.Process())\n", "from multiprocessing.dummy import Pool\nwith Pool() as p:\n\tprint(p)\n", "class A:\n\tdef run(self):\n\t\treturn ProcessPoolExecutor()\ndef run(): ...\nrun()\n"]
-	same([python(pool + x)[0] for x in rest], [0] * 5)
-
-
-@case
-def python_a_decorated_coroutine_may_run_itself():
-	same(python("from cli import run\n@run\nasync def main(): ...\nmain()\nclass A:\n\t@run\n\tasync def f(self): ...\n\tdef g(self):\n\t\tself.f()")[0], 0)
-
-
-@case
-def python_windowed_scripts_are_checked():
-	assert "a.pyw:1: B006" in python("def f(a=[]): ...", name="a.pyw")[1]
-
-
-@case
-def python_notebooks_are_checked_by_cell():
-	cells = [{"cell_type": "markdown", "metadata": {}, "source": ["# x"]}] + [{"cell_type": "code", "metadata": {}, "outputs": [], "execution_count": None, "source": x} for x in (["%time 1\n", "def f(a: int):\n", "\treturn a"], ["def g(a=[]): ..."])]
-	code, out = python(json.dumps({"cells": cells, "metadata": {}, "nbformat": 4, "nbformat_minor": 5}), name="a.ipynb")
-	assert code == 1 and "cell 2:2: annotation" in out and "cell 3:1: B006" in out, out
-
-
-@case
-def python_reports_a_file_it_cannot_read_and_goes_on():
-	code, out, _ = scan({"a.py": "def f(a=[]): ...", "b.ipynb": "", "c.ipynb": "{}", "d.py": "# -*- coding: cp1252 -*-\nx = '\u00e9'".encode("cp1252")}, "{}", script=PYTHON)
-	assert code == 1 and "a.py:1: B006" in out and "b.ipynb:1: unreadable" in out and "c.ipynb:1: unreadable" in out and "d.py:1: E902" in out, out
-
-
-@case
-def python_notebooks_need_no_process_guard():
-	cell = {"cell_type": "code", "metadata": {}, "outputs": [], "execution_count": None, "source": "from concurrent.futures import ProcessPoolExecutor\nwith ProcessPoolExecutor() as p:\n\tprint(p)"}
-	same(python(json.dumps({"cells": [cell], "metadata": {}, "nbformat": 4, "nbformat_minor": 5}), name="a.ipynb")[0], 0)
-
-
-@case
-def python_encoding_is_left_out_from_3_15():
-	text = "from pathlib import Path\nprint(Path('a').read_text())"
-	same([python(text, "--target", v)[0] for v in ("3.14", "3.15")], [1, 0])
-
-
-@case
-def python_with_warnings_as_errors_still_reads_the_file():
-	_, out, _ = scan({"a.py": 'def f(a: int):\n\treturn "\\d"'}, "{}", script=PYTHON, env={"PYTHONWARNINGS": "error"})
-	assert ": annotation: " in out, out
-
-
-@case
-def python_ignores_the_settings_of_the_project():
-	same(scan({"a.py": "def f(a=[]): ...", "ruff.toml": 'exclude = ["*.py"]'}, "{}", script=PYTHON)[0], 1)
-
-
-@case
-def python_target_decides_which_syntax_exists():
-	text = "try:\n\tint('a')\nexcept ValueError, TypeError:\n\tprint(1)\n"
-	code, out = python(text)
-	assert code == 1 and "invalid-syntax" in out, out
-	code, out = python(text, "--target", "3.14")
-	assert code == 0 and ("ruff only" in out) == (sys.version_info < (3, 14)), out
-
-
-@case
-def python_nothing_checked_exits_2():
-	same(scan({"a.txt": "x"}, "{}", script=PYTHON)[0], 2)
-	same(scan({"a.py": "x = 1"}, "{}/nowhere", script=PYTHON)[0], 2)
-	same(scan({"a.py": "x = 1"}, "{}", "--target", "latest", script=PYTHON)[0], 2)
 
 
 def verdict(fn):

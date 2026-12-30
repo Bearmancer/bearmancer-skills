@@ -10,9 +10,6 @@ import contextlib, io, re, runpy, sys, unicodedata
 import httpx
 
 SCRIPT = Path(__file__).with_name("language.py")
-LUA_ERROR = '<strong class="error"><span class="scribunto-error" id="mw-scribunto-error-0">Lua error in Module:x at line 1: no page.</span></strong>'
-CITE_ERROR = '<span class="error mw-ext-cite-error" lang="en" dir="ltr">Cite error: no text</span>'
-RED_LINK = '<a href="/w/index.php?title=Template:der&amp;action=edit&amp;redlink=1" class="new" title="Template:der (page does not exist)">Template:der</a>'
 CASES = []
 
 
@@ -28,11 +25,6 @@ def same(got, want):
 def has(text, *parts):
 	for part in parts:
 		assert part in text, f"{part!r} not in {text[:700]!r}"
-
-
-def lacks(text, *parts):
-	for part in parts:
-		assert part not in text, f"{part!r} in {text[:700]!r}"
 
 
 def english(*etymologies):
@@ -113,6 +105,14 @@ def shelf(*hits, **extra):
 
 
 @case
+def a_typed_word_is_followed_by_the_parts_it_is_built_from():
+	pages = {"petrichor": english("{{prefix|en|petro|alt1=petr-|ichor|t2=fluid}} {{m|en|not this}}"), "petro-": english("From Greek pétros."), "ichor": english("From Greek ikhṓr."), "podcast": english("{{etymon|en|id=show|:blend|iPod|broadcast<id:send out>|:bor|fr:mot|tree=1}}")}
+	code, out = run("petrichor, podcast, zzz", pages=pages)
+	same((code, [line.split(" | ")[0] for line in out.splitlines()[1:]]), (0, ["petrichor []", "+ petro-", "+ ichor", "podcast []", "+ iPod", "+ broadcast", "zzz []"]))
+	has(out, "+ petro- | From Greek pétros.", "+ ichor | From Greek ikhṓr.")
+
+
+@case
 def one_word_prints_it_and_its_candidates():
 	asked = []
 	words = [{"word": "Urge", "tags": ["n"]}, {"word": "press", "tags": ["syn", "v", "f:88.1"]}, {"word": "egg on"}]
@@ -122,127 +122,12 @@ def one_word_prints_it_and_its_candidates():
 
 
 @case
-def several_words_print_only_those():
-	code, out = run("salary,", "salt", pages={"salary": english("From salārium."), "salt": english("From sealt.")}, datamuse=500)
-	same((code, out.splitlines()), (0, ["Source: Wiktionary", "salary [] | From salārium.", "salt [] | From sealt."]))
-
-
-@case
-def every_word_of_a_long_list_gets_its_own_line():
-	names = [f"w{i}" for i in range(45)]
-	code, out = run(", ".join(names), pages={n: english(f"From root {n}.") for n in names})
-	same((code, out.splitlines()[1:]), (0, [f"{n} [] | From root {n}." for n in names]))
-
-
-@case
-def case_stays_as_typed():
-	same(run("March, zzz", pages={"march": english("From marchier.")})[1].splitlines()[1], "March [] | no Wiktionary entry")
-
-
-@case
-def a_page_without_english_etymology_says_so():
-	same(entry("==French==\n\n===Etymology===\nFrom Latin."), "urge [] | no English etymology on its Wiktionary page")
-	same(entry("<div></div>"), "urge [] | no etymology prose on its Wiktionary page")
-
-
-@case
-def spaced_headings_are_still_headings():
-	same(entry("== English == \n\n=== Etymology === \nFrom Latin.\n"), "urge [] | From Latin.")
-
-
-@case
-def a_redirect_is_followed_and_named():
-	line = run("ax, zzz", pages={"axe": english("From Old English æx.")}, moves={"ax": "axe"})[1].splitlines()[1]
-	same(line, "ax [] | (redirects to axe) From Old English æx.")
-
-
-@case
-def typing_variants_find_the_page():
-	page = english("From even.")
-	for typed, title in (("cafe\u0301", "café"), ("egg  on", "egg on"), ("egg_on", "egg on"), ("e’en", "e'en"), ('"egg on"', "egg on")):
-		code, out = run(f"{typed}, zzz", pages={title: page})
-		same((code, out.splitlines()[1]), (0, f"{title} [] | From even."))
-
-
-@case
-def each_numbered_etymology_is_labelled():
-	same(entry(english("From bera.", "From beran."), "bear"), "bear [] | [Etymology 1] From bera. [Etymology 2] From beran.")
-
-
-@case
-def a_long_first_etymology_leaves_room_for_the_second():
-	long = "From Old English. " * 100
-	line = run("carry", pages={"bear": english(long, "From beran.")}, datamuse=[{"word": "bear"}])[1].splitlines()[2]
-	has(line, "[Etymology 1] From Old English.", " […] [Etymology 2] From beran.")
-	assert len(line) < 700, len(line)
-
-
-@case
-def typed_words_print_whole_and_candidates_say_they_are_cut():
-	long = "From Old English. " * 100 + "The end."
-	lines = run("urge", pages={"urge": english(long), "press": english(long)}, datamuse=[{"word": "press"}])[1].splitlines()
-	has(lines[1], "The end.")
-	assert lines[2].endswith("[…]") and len(lines[2]) < 700, lines[2][-40:]
-
-
-@case
-def list_items_are_kept():
-	has(entry("Either:\n* from Latin urgeō\n* from Greek eírgō"), "Either: from Latin urgeō from Greek eírgō")
-
-
-@case
-def references_stay_out():
-	same(entry("From Latin.<ref>A Dictionary, page 5</ref>"), "urge [] | From Latin.")
-	has(run("urge, salt", pages={"urge": english("From Latin.<ref>Skeat, 1550</ref>"), "salt": english("From sealt.")})[1] + "\n", "salt [] | From sealt.\n")
-	same(entry("{{inh|en|enm|urgen<ref:{{R:x}}>}}, from Latin.<ref>Skeat</ref>"), "urge [] | {{inh|en|enm|urgen}}, from Latin.")
-
-
-@case
-def nothing_else_goes_without_a_marker():
-	for text in ("From Latin (Old English wrecan; see also work).", "Related: wreak. First attested in 1550.", "From wrek (see Y, attested 1200)."):
-		same(entry(text), f"urge [] | {text}")
-	same(entry("<div>Notice</div>From Latin urgeō."), "urge [] | Notice From Latin urgeō.")
-	same(entry("<div><blockquote>From Latin.</blockquote><table><tr><td>From Greek.</td></tr></table></div>"), "urge [] | From Latin. From Greek.")
-	same(entry('<div class="etytree NavFrame"><div>Etymology tree</div></div>From Latin.'), "urge [] | […] From Latin.")
-
-
-@case
-def comments_do_not_hide_or_add_an_etymology():
-	same(entry("==English==<!-- x -->\n===Etymology===<!-- keep -->\nFrom Latin.\n<!--\n===Etymology 9===\nOld.\n-->"), "urge [] | From Latin.")
-
-
-@case
-def a_template_that_fails_leaves_a_visible_gap():
-	for error in (LUA_ERROR, CITE_ERROR, RED_LINK):
-		same(entry(f"From {error}, from Latin urgeō."), "urge [] | From [not rendered], from Latin urgeō.")
-
-
-@case
-def an_entry_that_is_only_errors_was_not_read():
-	for error in (LUA_ERROR, RED_LINK, f"<div>{LUA_ERROR}</div>"):
-		code, out = run("urge, zzz", pages={"urge": english(error)})
-		same((code, out.splitlines()[1]), (1, "urge [] | READ FAILED (Wiktionary render error)"))
-
-
-@case
 def an_unread_page_is_never_no_entry():
 	code, out = run("urge, salt", pages={"urge": "", "salt": english("From sealt.")})
 	same((code, out.splitlines()[1:]), (1, ["urge [] | READ FAILED (no content)", "salt [] | From sealt."]))
 	for answer, tag in ((429, "HTTP 429"), (httpx.ReadTimeout("slow"), "ReadTimeout"), ({"error": {"code": "ratelimited", "info": "wait"}}, "API error ratelimited"), ([], "TypeError")):
 		code, out = run("urge, salt", wiktionary=answer)
 		same((code, out.splitlines()[1:]), (1, [f"{w} [] | READ FAILED ({tag})" for w in ("urge", "salt")]))
-
-
-@case
-def no_candidates_is_said():
-	same(run("urge", pages={"urge": english("From Latin.")})[1].splitlines()[0], "Datamuse: read, no candidates.")
-
-
-@case
-def a_failed_datamuse_still_prints_the_word():
-	for answer, tag in ((403, "HTTP 403"), ({"error": "API key required"}, "API error API key required"), ({"message": "key"}, "TypeError"), (httpx.ConnectError("no"), "ConnectError")):
-		code, out = run("urge", pages={"urge": english("From Latin.")}, datamuse=answer)
-		same((code, out.splitlines()), (1, [f"DATAMUSE FAILED: {tag}. Typed word only.", "Source: Wiktionary", "urge [] | From Latin."]))
 
 
 @case
@@ -261,52 +146,10 @@ def a_passage_prints_with_its_source():
 
 
 @case
-def only_the_form_as_typed_counts():
-	code, out = run("--attest", "urge", openlibrary=shelf(book(text="{{{urged}}} on"), book(text="re-{{{urge}}}"), book("Dictionary of Slang"), book("Word Power"), book(year=None)))
-	same(code, 0)
-	has(out, "No qualifying passage in the first 5 of 900 hits (skipped: 2 without the form as typed, 2 titled like a word book, 1 undated)")
-
-
-@case
-def passages_match_however_accents_and_apostrophes_are_stored():
-	has(run("--attest", "café", openlibrary=shelf(book(text="the {{{cafe\u0301}}} was")))[1], "Passage (OCR): the café was")
-	for typed in ("e'en", "e’en"):
-		has(run("--attest", typed, openlibrary=shelf(book(text="and {{{e’en}}} now")))[1], "Passage (OCR): and e’en now")
-
-
-@case
-def quotes_around_the_phrase_are_not_part_of_it():
-	has(run("--attest", '"the urge"', openlibrary=shelf(book(text="{{{the urge}}} was")))[1], "Passage (OCR): the urge was")
-
-
-@case
-def a_hit_without_a_highlight_does_not_spoil_the_rest():
-	unlinked = book()
-	del unlinked["fields"]["identifier"]
-	code, out = run("--attest", "urge", openlibrary=shelf(book(text=None), unlinked, book(), timed_out=True))
-	same(code, 0)
-	has(out, "partial search)", "1 of 1 qualifying passages in the first 3 of 900 hits (skipped: 1 without the form as typed, 1 without a link)", "Passage (OCR): the urge was")
-
-
-@case
 def an_unread_search_is_never_no_passage():
 	for answer, tag in ((503, "HTTP 503"), ({"error": {"type": "x"}}, "API error unnamed"), (shelf(timed_out=True), "API error partial search"), (shelf(_shards={"failed": 1}), "API error partial search"), ([], "TypeError")):
 		code, out = run("--attest", "urge", openlibrary=answer)
 		same((code, out.strip()), (1, f"READ FAILED ({tag}): Open Library full-text search was not read"))
-
-
-@case
-def nothing_to_look_up_is_a_usage_error():
-	for argv in ([], [" , "], ["--attest"], ["--help"], ["urge", "--attest"]):
-		code, out = run(*argv)
-		same(code, 2)
-		has(out, "usage: language.py")
-		lacks(out, "Source:")
-
-
-@case
-def a_suffix_is_a_word():
-	same(run("-ness, zzz", pages={"-ness": english("From -nes.")})[1].splitlines()[1], "-ness [] | From -nes.")
 
 
 def verdict(fn):

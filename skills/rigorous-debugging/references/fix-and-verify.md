@@ -19,7 +19,7 @@ If the cause truly is external (a third-party outage, a platform limit), write d
 
 ## Red
 
-The red proof is the command from [SKILL.md step 3](../SKILL.md#3-build-a-red-capable-feedback-loop), or a test the project already has that fails for this bug. Write no new test and add no case to one.
+The red proof is the command from [SKILL.md step 3](../SKILL.md#3-build-a-red-capable-feedback-loop), or a test the project already has that fails for this bug.
 
 1. **Real path.** The command drives the bug the way the call site does. A shortcut that skips part of the chain gives false confidence.
 2. **Watch it fail**, and keep the verbatim output. If the red was forced by mutating code or a fixture, diff against the pre-edit copy ([cleanup](setup-and-evidence.md#cleanup)) to prove the mutation landed.
@@ -76,7 +76,7 @@ The offer's rules live in [SKILL.md step 9](../SKILL.md#9-offer-the-final-fix). 
 
 ## Regression run
 
-Run the full suite for the affected package, not only the new test, and the build. A newly broken test means the mechanism you changed was load-bearing elsewhere; that failure is evidence, not noise. Return to confirmation with it.
+Run the tests that cover the change, and the build. A newly broken test means the mechanism you changed was load-bearing elsewhere; that failure is evidence, not noise. Return to confirmation with it.
 
 ## QA: use the system as the user does
 

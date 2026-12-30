@@ -16,8 +16,7 @@ Built only by `scripts/build_payload.py` (spec keys in its docstring); `make_bun
 refuses a payload without its `tag_list`. Shape: `site` (`red`|`ops`), `type`,
 `artists[{name,role}]`, `title`, `recordlabel`, `cataloguenumber`, `year`, `image`,
 `tags` (comma-joined string), `tag_list`, `releasetype`, `formats[]`, `bitrates[]`,
-`media[]`, `bounty{amount_box,unit,bytes}`, `description`. Log/cue/checksum are omitted
-(unticked). The builder emits both sites from one spec: bitrate map (Lossless `8` RED,
+`media[]`, `bounty{amount_box,unit,bytes}`, `description`. The builder emits both sites from one spec: bitrate map (Lossless `8` RED,
 `0` OPS) and `image_ops` for the rehosted cover.
 
 `fill_request.js` lints the payload again before touching the form (tag shape,
@@ -89,8 +88,8 @@ await tools.browse.eval({
 ```
 
 Keep the tab open between fill and submit (assert rows/amount/title again before the
-click). Write helper scripts with `pathlib` — raw `open()` is blocked by the host's
-python-pathlib-guard. Run every script as `uv run <file.py> <args>`; the host's uv-run-script guard refuses the `uv run … python <file.py>` form and PEP 723 headers are banned, so install a dependency with `uv pip install <pkg>` once.
+click). Write helper scripts with `pathlib` and run each as `uv run <file.py> <args>`;
+install a dependency with `uv pip install <pkg>` once.
 
 ## Browse API traps
 
@@ -121,15 +120,12 @@ python-pathlib-guard. Run every script as `uv run <file.py> <args>`; the host's 
 | Image            | any HTTPS                                | Discogs URLs rejected server-side → rehost                                      |
 
 Fire `change` (bubbles) after every programmatic change. Set formats and media
-before log/cue — on OPS the row vanishes unless FLAC **and** CD are checked. Log,
-cue, checksum stay unticked.
+before log/cue — on OPS the row vanishes unless FLAC **and** CD are checked.
 
 ## Image rehost (OPS; RED has built-in Rehost/Upload buttons)
 
-1. Download the cover: `Invoke-WebRequest -Uri <url> -OutFile <tmp>.jpeg`.
-2. New tab `https://postimages.org` → `browse.upload({tab, selector:"input[type='file']", files:<tmp>})`.
-3. Read the `#direct` input value (`https://i.postimg.cc/…`) from the result page.
-4. Verify 200 + `image/jpeg`, put it in the payload `image`, restart the payload
+1. Rehost the cover as the Image rule in `SKILL.md` says.
+2. Verify 200 + `image/jpeg`, put it in the payload `image`, restart the payload
 	server. A POST rejected for the image returns the form with values preserved:
 	patch `input[name=image]` and resubmit instead of refilling.
 

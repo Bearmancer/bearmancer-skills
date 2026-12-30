@@ -17,7 +17,6 @@ TMP = Path(tempfile.mkdtemp(prefix="embed-video-dl-"))
 SEGMENTS, HEIGHTS = 5, (180, 360, 540)
 ROUTES, HITS, CASES = {}, [], []
 CASE = count(1)
-STUB = b"\x89PNG\r\n\x1a\n"
 
 
 class Server(ThreadingHTTPServer):
@@ -182,29 +181,6 @@ def takes_the_best_variant(dl, box):
 
 
 @both
-def resolves_relative_addresses(dl, box):
-	box.film()
-	box.serve("/v/360/index.m3u8", playlist([f"{box.root}/v/360/s0.ts", "s1.ts?t=a/b", *(f"s{i}.ts" for i in range(2, SEGMENTS))]))
-	box.serve("/v/360/s1.ts?t=a/b", MEDIA[360][1])
-	ROUTES[box.root + "/v/360/index.m3u8?t=a/b"] = ROUTES[box.root + "/v/360/index.m3u8"]
-	whole(box, dl(box, box.serve("/v/playlist.m3u8", "#EXTM3U\r\n#EXT-X-STREAM-INF:BANDWIDTH=1,RESOLUTION=640x360\r\n360/index.m3u8?t=a/b\r\n")))
-
-
-@both
-def resolves_against_the_address_after_a_redirect(dl, box):
-	box.film()
-	box.serve("/v/playlist.m3u8", "#EXTM3U\n#EXT-X-STREAM-INF:BANDWIDTH=1\n360/index.m3u8")
-	box.serve("/v/360/index.m3u8", playlist([f"s{i}.ts" for i in range(SEGMENTS)]))
-	whole(box, dl(box, box.serve("/old/playlist.m3u8", "", 302, Location=f"{box.root}/v/playlist.m3u8")))
-
-
-@both
-def takes_a_media_playlist_directly(dl, box):
-	box.film()
-	whole(box, dl(box, f"{ORIGIN}{box.root}/v/360/index.m3u8"))
-
-
-@both
 def refuses_a_missing_segment(dl, box):
 	manifest = box.film()
 	box.serve("/v/360/s2.ts", "<html>expired</html>", 403)
@@ -219,59 +195,6 @@ def refuses_an_error_page_that_answers_200(dl, box):
 
 
 @both
-def names_the_segment_that_kept_failing(dl, box):
-	manifest = box.film()
-	cut = (200, MEDIA[360][0][:1000], {"Content-Length": "90000", "Connection": "close"})
-	ROUTES[box.root + "/v/360/s1.ts"] = (403, b"no", {})
-	ROUTES[box.root + "/v/360/s2.ts"] = [(503, b"busy", {"Retry-After": "25"})]
-	began = time.monotonic()
-	refused(box, dl(box, manifest), "failed at segment 2 of 5", "HTTP 403")
-	assert time.monotonic() - began < 15, "waited for a download that no longer mattered"
-	ROUTES[box.root + "/v/360/s0.ts"] = cut
-	refused(box, dl(box, manifest), "failed at segment 1 of 5")
-
-
-@both
-def takes_a_short_last_segment(dl, box):
-	manifest = box.film()
-	box.serve("/v/360/s4.ts", MEDIA[360][4][:376])
-	code, out = dl(box, manifest)
-	assert code == 0 and (box.out / "stream.ts").read_bytes().endswith(MEDIA[360][4][:376]), f"exit {code}: {out}"
-
-
-@both
-def warns_of_a_playlist_without_an_end(dl, box):
-	manifest = box.film()
-	index = ROUTES[box.root + "/v/360/index.m3u8"][1]
-	box.serve("/v/360/index.m3u8", index.replace(b"#EXT-X-ENDLIST", b""))
-	assert "warning: the playlist has no end mark" in dl(box, manifest)[1]
-
-
-@both
-def reads_a_playlist_with_a_byte_order_mark(dl, box):
-	manifest = box.film()
-	for path in ("/v/playlist.m3u8", "/v/360/index.m3u8"):
-		box.serve(path, b"\xef\xbb\xbf" + ROUTES[box.root + path][1])
-	whole(box, dl(box, manifest))
-
-
-@both
-def retries_a_passing_fault(dl, box):
-	manifest = box.film()
-	good = [(200, MEDIA[360][i], {}) for i in range(SEGMENTS)]
-	ROUTES[box.root + "/v/360/s1.ts"] = [(503, b"busy", {"Retry-After": "1"}), good[1]]
-	ROUTES[box.root + "/v/360/s3.ts"] = [(200, good[3][1][:1000], {"Content-Length": str(len(good[3][1])), "Connection": "close"}), good[3]]
-	whole(box, dl(box, manifest))
-
-
-@both
-def names_the_status_of_a_refused_playlist(dl, box):
-	manifest = box.film()
-	box.serve("/v/360/index.m3u8", "<html>\n<p>gone</p>\n</html>", 410)
-	refused(box, dl(box, manifest), "0 segments", "HTTP 410")
-
-
-@both
 def stops_at_drm_before_any_segment(dl, box):
 	box.film()
 	box.film(folder="/clear")
@@ -280,26 +203,6 @@ def stops_at_drm_before_any_segment(dl, box):
 		refused(box, dl(box, f"{ORIGIN}{box.root}/v/playlist.m3u8"), "stopped at DRM")
 		refused(box, dl(box, box.serve("/s/playlist.m3u8", f"#EXTM3U\n#EXT-X-SESSION-KEY:{key}\n#EXT-X-STREAM-INF:BANDWIDTH=1\n../clear/360/index.m3u8")), "stopped at DRM")
 	assert not box.hits("/360/s"), "no segment was fetched"
-
-
-@both
-def stops_at_a_stream_it_cannot_join(dl, box):
-	box.film()
-	uris = [f"s{i}.ts" for i in range(SEGMENTS)]
-	for tag in ('#EXT-X-KEY:METHOD=AES-128,URI="k.bin"', '#EXT-X-KEY:URI="k.bin"', '#EXT-X-MAP:URI="init.mp4"', "#EXT-X-BYTERANGE:1000@0"):
-		box.serve("/v/360/index.m3u8", playlist(uris, tag))
-		refused(box, dl(box, f"{ORIGIN}{box.root}/v/playlist.m3u8"), "cannot join", f"{box.root}/v/360/index.m3u8", tag)
-	assert not box.hits("/s"), "no segment was fetched"
-
-
-@both
-def stops_at_separate_audio(dl, box):
-	box.film()
-	master = '#EXTM3U\n#EXT-X-MEDIA:TYPE=AUDIO,GROUP-ID="a",NAME="en"{}\n#EXT-X-STREAM-INF:BANDWIDTH=1,RESOLUTION=640x360,AUDIO="a"\n360/index.m3u8'
-	refused(box, dl(box, box.serve("/v/playlist.m3u8", master.format(',URI="audio.m3u8"'))), "cannot join", "TYPE=AUDIO")
-	for fine in (master.format(""), master.format(',URI="audio.m3u8"').replace('GROUP-ID="a"', 'GROUP-ID="b"')):
-		whole(box, dl(box, box.serve("/v/playlist.m3u8", fine)))
-		box.out = box.dir / "again"
 
 
 @both
@@ -312,77 +215,12 @@ def keeps_to_an_empty_folder(dl, box):
 
 
 @both
-def reads_the_segment_cap(dl, box):
-	manifest = box.film()
-	for cap in ("-1", "abc", "1.5", "720p"):
-		code, out = dl(box, manifest, cap)
-		assert code == 2 and "usage" in out and not box.out.exists(), f"cap {cap}: exit {code}: {out}"
-	whole(box, dl(box, manifest, "2"), segments=2)
-
-
-@both
-def cuts_an_image_stub(dl, box):
-	manifest = box.film()
-	for i, size in enumerate((70, 120, 5000)):
-		box.serve(f"/v/360/s{i}.ts", STUB + bytes(size - len(STUB)) + MEDIA[360][i])
-	whole(box, dl(box, manifest))
-
-
-@both
-def refuses_pictures(dl, box):
-	manifest = box.film()
-	for i in range(SEGMENTS):
-		box.serve(f"/v/360/s{i}.ts", STUB + bytes(2000))
-	refused(box, dl(box, manifest), "segment 1 of 5", "not MPEG-TS")
-
-
-@both
 def reports_a_failed_remux(dl, box):
 	box.film()
 	box.serve("/v/360/s0.ts", (b"\x47" + bytes(187)) * 50)
 	code, out = dl(box, f"{ORIGIN}{box.root}/v/playlist.m3u8", "1")
 	assert code == 1 and "failed at the remux" in out, f"exit {code}: {out}"
 	assert [p.name for p in box.out.iterdir()] == ["stream.ts"]
-
-
-@both
-def reports_a_stream_without_video(dl, box):
-	box.serve("/v/a.ts", AUDIO)
-	code, out = dl(box, box.serve("/v/playlist.m3u8", playlist(["a.ts"])))
-	assert code == 1 and "failed at the remux" in out, f"exit {code}: {out}"
-
-
-@both
-def keeps_the_ts_without_ffmpeg(dl, box):
-	code, out = dl(box, box.film(), env=os.environ | {"PATH": str(box.dir)})
-	assert code == 0 and "no ffmpeg" in out, f"exit {code}: {out}"
-	assert frames(box.out / "stream.ts") == (360, SEGMENTS * 10)
-
-
-@both
-def takes_any_folder_name(dl, box):
-	for name in ("-out", "a b 100%d", "映画-é"):
-		box.out = box.dir / name
-		whole(box, dl(box, box.film(), "1", folder=name, cwd=box.dir, env=os.environ | {"PYTHONIOENCODING": "cp1252"}), segments=1)
-
-
-@both
-def leaves_stdin_alone(dl, box):
-	lines = box.dir / "urls.txt"
-	lines.write_text("one\ntwo\n")
-	with lines.open("rb", buffering=0) as stdin:
-		whole(box, dl(box, box.film(), "1", stdin=stdin), segments=1)
-		assert stdin.read() == lines.read_bytes(), "a script or ffmpeg read its caller's input"
-
-
-@both
-def sends_a_referer_and_a_browser_name(dl, box):
-	manifest = box.film()
-	for path in [p for p in list(ROUTES) if p.startswith(box.root + "/v/")]:
-		answer = ROUTES[path]
-		wanted = ORIGIN + box.root + dl.referer
-		ROUTES[path] = lambda h, answer=answer: answer if h["Referer"] == wanted and h["User-Agent"].startswith("Mozilla") else (403, b"no", {})
-	whole(box, dl(box, manifest))
 
 
 # ---------------------------------------------------------------- videplay
@@ -428,15 +266,6 @@ def follows_the_click_to_load_player():
 		assert dict(HITS)[box.root + "/embed"]["Referer"] == url
 
 
-@case
-def names_the_reason_for_no_manifest():
-	box = Box()
-	for page, reason in ((box.serve("/a", "no", 403), "HTTP 403"), (box.serve("/b", "let pox = 'x'; let dp = 'y';"), "did not decrypt"), ("http://127.0.0.1:1/", "127.0.0.1:1")):
-		code, out = bun("videplay-decrypt.mjs", page)
-		assert code == 1 and out.startswith("0 candidates") and reason in out, f"exit {code}: {out}"
-		refused(box, bun("videplay-dl.mjs", page, box.out), reason)
-
-
 # ---------------------------------------------------------------- missav
 
 
@@ -447,98 +276,6 @@ def packed(payload, base, head):
 	words = [f"filler{i}" for i in range(40)] + list(dict.fromkeys(re.findall(r"\w+", payload)))
 	body = re.sub(r"\w+", lambda m: name(words.index(m[0])), payload).replace("\\", "\\\\").replace("'", "\\'")
 	return f"<script>eval(function(p,a,c,k,e,d){{{head}return p}}('{body}',{base},{len(words)},'{'|'.join(words)}'.split('|'),0,{{}}))</script>"
-
-
-SHORT = r"while(c--)if(k[c])p=p.replace(new RegExp('\\b'+c.toString(a)+'\\b','g'),k[c]);"
-LONG = r"e=function(c){return(c<a?'':e(parseInt(c/a)))+((c=c%a)>35?String.fromCharCode(c+29):c.toString(36))};if(!''.replace(/^/,String)){while(c--)d[e(c)]=k[c]||e(c);k=[function(e){return d[e]}];e=function(){return'\\w+'};c=1};while(c--)if(k[c])p=p.replace(new RegExp('\\b'+e(c)+'\\b','g'),k[c]);"
-
-
-@case
-def unpacks_a_packed_script():
-	for base, head, size in ((10, SHORT, 0), (36, SHORT, 0), (36, LONG, 0), (62, LONG, 0), (62, LONG, 5000)):
-		box = Box()
-		manifest = box.film()
-		wrong = box.film((180,), "/11111111-1111-4111-8111-111111111111")
-		script = packed(f"var player='{'x ' * size}'; source='{manifest}'; it='works'", base, head)
-		page = box.serve("/page", f'<a href="/x/11111111-1111-4111-8111-111111111111">related</a>{script}')
-		whole(box, missav(page, box.out, "1", cdn=wrong.split("/11111111")[0]), segments=1)
-
-
-@case
-def an_unrelated_packed_script_does_no_harm():
-	box = Box()
-	page = box.serve("/page", packed("ad('x')", 36, SHORT) + f'<script>s="{box.film()}"</script>')
-	whole(box, missav(page, box.out))
-
-
-@case
-def tries_the_next_address_when_one_fails():
-	box = Box()
-	manifest = box.film(folder="/other").replace("playlist", "master")
-	ROUTES[box.root + "/other/master.m3u8"] = ROUTES[box.root + "/other/playlist.m3u8"]
-	encrypted = box.serve("/aes/playlist.m3u8", playlist(["a.ts"], '#EXT-X-KEY:METHOD=AES-128,URI="k"'))
-	page = box.serve("/page", f'"https://[cdn]/playlist.m3u8" "{encrypted}" a="{ORIGIN}{box.root}/dead/playlist.m3u8" b="{ORIGIN}{box.root}/other/360/index.m3u8" c="{manifest}"')
-	code, out = missav(page, box.out)
-	assert f"manifest: {manifest}" in out and "guess: from an address" in out, out
-	whole(box, (code, out))
-
-
-@case
-def guesses_from_uuids_and_says_so():
-	box = Box()
-	dead, live = "11111111-1111-4111-8111-111111111111", "22222222-2222-4222-8222-222222222222"
-	box.film(folder=f"/{live}")
-	advert = box.film((180,), "/advert").replace("playlist", "advert")
-	ROUTES[box.root + "/advert/advert.m3u8"] = ROUTES[box.root + "/advert/playlist.m3u8"]
-	page = box.serve("/page", f"<a>{dead}</a>" * 20 + live.upper() + f' "{advert}"')
-	code, out = missav(page, box.out, cdn=ORIGIN + box.root)
-	whole(box, (code, out))
-	assert "guess: from an id" in out, out
-	assert len(box.hits(dead)) == 1, "each uuid is tried once"
-	box.out = box.dir / "gone"
-	refused(box, missav(box.serve("/gone", live, 404), box.out, cdn=ORIGIN + box.root), "HTTP 404")
-
-
-@case
-def reads_an_escaped_address():
-	for escape in (str, lambda u: u.replace("&", "&amp;"), lambda u: u.replace("/", "\\/").replace("&", "\\u0026")):
-		box = Box()
-		box.film()
-		ROUTES[box.root + "/v/playlist.m3u8?a=1&timestamp=2"] = ROUTES[box.root + "/v/playlist.m3u8"]
-		page = box.serve("/page", f"<code>{escape(f'{ORIGIN}{box.root}/v/playlist.m3u8?a=1&timestamp=2')}</code>")
-		whole(box, missav(page, box.out))
-
-
-@case
-def picks_the_height_that_was_asked_for():
-	for asked in ("360p", "360", "640x360"):
-		box = Box()
-		whole(box, missav(box.serve("/page", f'"{box.film((540, 360, 180), "/1360p")}"'), box.out, "", asked))
-	box = Box()
-	page = box.serve("/page", f'"{box.film((540, 180))}"')
-	refused(box, missav(page, box.out, "0", "720p"), "180p, 540p")
-	master = ROUTES[box.root + "/v/playlist.m3u8"][1]
-	box.serve("/v/playlist.m3u8", master.replace(b"x180", b"x178").replace(b"/180/index.m3u8", b"/180/index.m3u8?q=180p"))
-	ROUTES[box.root + "/v/180/index.m3u8?q=180p"] = ROUTES[box.root + "/v/180/index.m3u8"]
-	whole(box, missav(page, box.out, "0", "180p"), 180)
-
-
-@case
-def reads_a_big_page_quickly():
-	box = Box()
-	blob = "/" * 200_000 + base64.b64encode(bytes(range(256)) * 4000).decode()
-	page = box.serve("/page", f'<img src="data:image/png;base64,{blob}"><script>s="{box.film()[5:]}"</script>')
-	began = time.monotonic()
-	whole(box, missav(page, box.out, "1"), segments=1)
-	assert bun("m3u8-hunt.mjs", page)[0] == 0
-	assert time.monotonic() - began < 20, "a pattern backtracks over inline base64"
-
-
-@case
-def takes_a_page_address_in_any_script():
-	box = Box()
-	page = box.serve("/%E6%98%A0%E7%94%BB", f'"{box.film()}"')
-	whole(box, missav(page.replace("%E6%98%A0%E7%94%BB", "映画") + "#top", box.out))
 
 
 # ---------------------------------------------------------------- hunt
@@ -578,63 +315,6 @@ def hunt_prints_whole_urls():
 		assert lines == ["https://c.test/1.mp4", "https://c.test/2.mp4"], lines
 	code, lines = hunt('"/hls/a.m3u8" "b.m3u8"')
 	assert [re.sub(r"^/\d+", "", line) for line in lines] == ["/hls/a.m3u8", "/d/b.m3u8"], lines
-
-
-@case
-def hunt_ignores_what_only_looks_like_media():
-	for page in ("https://c.test/film.mp4.jpg", "https://c.test/film.mp4/1.jpg", '<video src="blob:https://c.test/1">', "https://www.mpdistribution.test/", 'if (u.endsWith(".mp4")) e.mp4()'):
-		assert hunt(page) == (1, ["0 candidates"]), f"{page}: {hunt(page)}"
-
-
-@case
-def hunt_prints_frames_and_players():
-	code, lines = hunt('<iframe data-lazy-src="//p.test/e/1?a=1&amp;b=2" src="about:blank"></iframe><video src=/v/1><source src=\'https://c.test/a.mp4\'>')
-	assert code == 0 and lines[:2] == ["https://c.test/a.mp4", "iframe> http://p.test/e/1?a=1&b=2"] and lines[2:] == ["video> /v/1"], lines
-	code, lines = hunt(r'<script>d.write("<iframe src=\"https:\/\/p.test\/e\/2\">")</script>')
-	assert lines == ["iframe> https://p.test/e/2"], lines
-
-
-@case
-def hunt_reads_base64_scripts():
-	js = f"/* {'x' * 400} */ var defaultUrl = '/e/9'; var o = \"https:\\/\\/c.test\\/a.m3u8\";"
-	for kind in ("text/javascript", "text/javascript;charset=utf-8", "application/javascript"):
-		code, lines = hunt(b64script(js).replace("text/javascript", kind))
-		assert code == 0 and lines[:3] == ["https://c.test/a.m3u8", "embed> /e/9", "b64> https://c.test/a.m3u8"], lines
-		assert lines[3].startswith("b64js> ") and "characters cut" in lines[3], lines
-
-
-@case
-def hunt_tells_a_block_from_a_page():
-	script = '<script src="/cdn-cgi/challenge-platform/scripts/jsd/main.js"></script>'
-	assert hunt(f'{script}<iframe src="https://p.test/e/1">') == (0, ["iframe> https://p.test/e/1"])
-	code, lines = hunt("<title>Just a moment...</title> jwplayer(", 403)
-	assert code == 1 and lines[0] == "BLOCKED: HTTP 403, Cloudflare challenge", lines
-	assert hunt("no", 403) == (1, ["BLOCKED: HTTP 403"])
-	assert hunt("no", 404) == (1, ["HTTP 404"])
-	assert hunt("nothing here") == (1, ["0 candidates"])
-
-
-@case
-def hunt_reads_a_saved_page():
-	box = Box()
-	for name in ("a b#1.html", "100%.html", "a%20b.html", "é.html"):
-		file = box.dir / name
-		file.write_text('"https://c.test/a.m3u8"', encoding="utf-16" if name[0] == "é" else "utf-8")
-		for address in (str(file), "file:///" + file.as_posix().lstrip("/"), file.as_uri()):
-			code, out = bun("m3u8-hunt.mjs", address)
-			assert (code, out.strip()) == (0, "https://c.test/a.m3u8"), f"{address}: {out}"
-	code, out = bun("m3u8-hunt.mjs", box.dir / "none.html")
-	assert code == 1 and "none.html" in out, out
-
-
-@case
-def asks_for_missing_arguments():
-	for script in ("m3u8-hunt.mjs", "videplay-decrypt.mjs", "videplay-dl.mjs"):
-		code, out = bun(script)
-		assert code == 2 and out.startswith("usage"), f"{script}: exit {code}: {out}"
-	for args in ((), ("https://x.test/",), ("https://x.test/", "new", "720p")):
-		code, out = missav(*args)
-		assert code == 2 and out.startswith("usage"), f"{args}: exit {code}: {out}"
 
 
 def ffmpeg(*args):

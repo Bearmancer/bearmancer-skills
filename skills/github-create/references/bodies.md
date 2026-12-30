@@ -42,14 +42,14 @@ Each issue and PR has one, in a file of its own that is never posted: every hypo
 Three sections, with no preamble and little prose:
 
 - **Summary:** the smallest view that makes the key point clear: pseudocode for logic, a call tree for runtime flow, a component or file tree for structure, a Mermaid diagram for interaction, or a `diff` block when the change itself is the point.
-- **Evidence:** a before and an after. A screenshot is best for a visual change; otherwise the verbatim output, or the exact test that fails and then passes.
+- **Evidence:** a before and an after. A screenshot is best for a visual change; otherwise the verbatim output.
 - **Merge Danger:** the door (one-way when the change is destructive or hard to reverse, else two-way), and the blast radius in one word with the ramifications that matter, such as layout shift or consumer breakage.
 
 Every PR body, on the repo's template too, also carries:
 
 - `Fixes #<n>` on its own line when every acceptance item is met, because it closes the issue on merge just as `Closes` does; otherwise `Related #<n>`;
 - scope: each file, why it is in, and what is left out;
-- test evidence: the command, its verbatim output, the red and green pair, and the [live test](create-path.md#8-confirm-the-cause-and-fix-it);
+- evidence: each command with its verbatim output before and after, and the [live test](create-path.md#8-confirm-the-cause-and-fix-it);
 - the short base SHA.
 
 ## Update
@@ -57,7 +57,7 @@ Every PR body, on the repo's template too, also carries:
 Append to a body; never rewrite the reporter's words.
 
 - Put the missing material (minimal repro, mechanism with its permalink, verbatim evidence, environment) under the template's own heading for it. With no such heading, add `## Update (<date>)` below the original.
-- For a PR, add commits, bring Evidence and the test evidence to the new head, and keep `Fixes #<n>`.
+- For a PR, add commits, bring the evidence to the new head, and keep `Fixes #<n>`.
 - Before `gh issue edit` or `gh pr edit`, run `preflight check` (with `--base origin/HEAD` for a PR) and the [URL audit](#url-audit) on the edited body.
 
 ## Environment

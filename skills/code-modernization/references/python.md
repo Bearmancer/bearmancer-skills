@@ -18,7 +18,7 @@ To move code up to a newer version, read the pages between the two for **Breaks*
 
 - Docstrings, banners, type annotations, `typing`, `__future__`, `@dataclass`, `TypedDict`, `Protocol`, type parameters, and type checker config.
 - `main()` and its `if __name__` guard in a one-shot script (keep the guard where it starts processes), an argument parser for one argument (`sys.argv`), `try`/`except` that only re-raises or prints, a default that nobody overrides.
-- `os.path`, `os.listdir`, `os.walk`, `os.mkdir`, `os.makedirs`, `os.remove`, `os.unlink`, the `shutil` file operations and bare `open()`. Use `Path`; a guard on the host rejects the others.
+- `os.path`, `os.listdir`, `os.walk`, `os.mkdir`, `os.makedirs`, `os.remove`, `os.unlink`, the `shutil` file operations and bare `open()`. Use `Path`.
 
 Below 3.14, `Path` has no `copy` or `move`. Copy with `dst.write_bytes(src.read_bytes())`, move with `src.replace(dst)` on one drive, and delete a tree from the bottom with `p.walk(top_down=False)` (on 3.11, `sorted(p.rglob("*"), reverse=True)`), `unlink()` and `rmdir()`.
 
@@ -34,7 +34,7 @@ Below 3.14, `Path` has no `copy` or `move`. Copy with `dst.write_bytes(src.read_
 
 These forms are the only ones. Out: any flag on `uv run`, such as `--with` or `--python`; `uvx` and `uv tool run`; `uv add`, `sync`, `lock`, `init` and `venv`; `python`, `py`, `-m`, `-c`, `pip` and `pipx`; PEP 723 `# /// script` headers; `.venv`, `uv.lock` and `pyproject.toml`. Dependencies go in `requirements.txt`, ruff settings in `ruff.toml`, pytest settings in `pytest.ini`.
 
-Why: one interpreter and one set of packages, with no copy for each script or project. The host guard `python-rules.js`, which is not part of this skill, enforces the same list, so change both together.
+Why: one interpreter and one set of packages, with no copy for each script or project.
 
 In GitHub Actions: `astral-sh/setup-uv` with `enable-cache: false`, then
 

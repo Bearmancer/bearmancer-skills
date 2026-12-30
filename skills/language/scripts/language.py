@@ -19,6 +19,7 @@ AGENT = {"User-Agent": "language-skill/1.0"}
 WIKTIONARY = "https://en.wiktionary.org/w/api.php"
 BATCH, CANDIDATE_CUT = 21, 600
 GAP, CUT = "[not rendered]", "[…]"
+BUILT = re.compile(r"\{\{(?:(af|affix|com|compound|prefix|pre|suffix|suf|confix|con|blend|univ|univerbation|surf)\|en|ety(?:mon)?\|en\|(?:[^{}:]*\|)?:(?:af|blend))\|([^{}]*)\}\}")
 BAD_ANSWER = (httpx.HTTPError, LookupError, TypeError, AttributeError, ValueError)
 
 
@@ -51,6 +52,20 @@ def sections(wikitext):
 	found = re.findall(r"^===+[ \t]*Etymology[ \t]*(\d*)[ \t]*===+[ \t]*$(.*?)(?=^==|\Z)", english[1] if english else "", re.MULTILINE | re.DOTALL)
 	# Parsed away from its page, a sense link has nothing to point at.
 	return [(n, re.sub(r"\{\{(?:senseno|sno)\|[^{}]*\}\}", "This sense", part)) for n, part in found]
+
+
+def built_from(sections):
+	"""The English pages of the pieces that an etymology's word-building templates name, such as `petro-` and `ichor`; `la:foo` is a piece from another language."""
+	pages = []
+	for kind, body in (m for _, part in sections for m in BUILT.findall(part)):
+		pieces = [re.sub(r"<.*?>|[\[\]]", "", a).strip() for a in body.split("|") if not re.match(r"\s*\w+\s*=", a)]
+		last = len(pieces) - 1
+		for i, piece in enumerate(pieces):
+			before = kind in ("prefix", "pre") and i < last or kind in ("confix", "con") and i == 0
+			after = kind in ("suffix", "suf") and i > 0 or kind in ("confix", "con") and i == last
+			if piece and ":" not in piece:
+				pages.append(piece.rstrip("-") + "-" if before else "-" + piece.lstrip("-") if after else piece)
+	return list(dict.fromkeys(pages))
 
 
 class Prose(HTMLParser):
@@ -105,8 +120,9 @@ def note(parts, cut):
 
 
 async def etymologies(c, words, whole):
+	"""Two maps by word: its line, and the pieces it is built from."""
 	form = {"format": "json", "formatversion": 2}
-	text, wanted, reason = {}, {}, "no content"
+	text, wanted, pieces, reason = {}, {}, {}, "no content"
 	try:
 		body, _ = await read(c, "GET", WIKTIONARY, params=form | {"action": "query", "prop": "revisions", "rvprop": "content", "rvslots": "main", "redirects": 1, "titles": "|".join(words)})
 		query = body["query"]
@@ -123,7 +139,7 @@ async def etymologies(c, words, whole):
 				text[word] = "no Wiktionary entry"
 			elif "revisions" in page:
 				if parts := sections(page["revisions"][0]["slots"]["main"]["content"]):
-					wanted[i] = parts
+					wanted[i], pieces[word] = parts, built_from(parts)
 				else:
 					text[word] = moved[word] + "no English etymology on its Wiktionary page"
 		if wanted:
@@ -136,12 +152,17 @@ async def etymologies(c, words, whole):
 				text[words[i]] = moved[words[i]] + note(rendered, None if words[i] in whole else CANDIDATE_CUT)
 	except BAD_ANSWER as e:
 		reason = why(e)
-	return {word: text.get(word, f"READ FAILED ({reason})") for word in words}
+	return {word: text.get(word, f"READ FAILED ({reason})") for word in words}, pieces
 
 
 async def candidates(c, term):
 	body, _ = await read(c, "GET", "https://api.datamuse.com/words", params={"ml": term, "max": 40, "md": "pf"})
 	return {w["word"]: w.get("tags", []) for w in body if w["word"].lower() != term.lower()}
+
+
+async def lookup(c, names, whole):
+	batches = await asyncio.gather(*(etymologies(c, names[i : i + BATCH], whole) for i in range(0, len(names), BATCH)))
+	return {k: v for text, _ in batches for k, v in text.items()}, {k: v for _, pieces in batches for k, v in pieces.items()}
 
 
 async def words(c, terms):
@@ -155,11 +176,15 @@ async def words(c, terms):
 			failed = True
 			print(f"DATAMUSE FAILED: {why(e)}. Typed word only.")
 	names = list(tags)
-	batches = await asyncio.gather(*(etymologies(c, names[i : i + BATCH], terms) for i in range(0, len(names), BATCH)))
-	text = {word: line for batch in batches for word, line in batch.items()}
+	text, pieces = await lookup(c, names, terms)
+	built = {word: pieces.get(word, []) for word in terms}
+	more, _ = await lookup(c, [p for p in dict.fromkeys(p for ps in built.values() for p in ps) if p not in text], ())
+	text |= more
 	print("Source: Wiktionary")
 	for word in names:
 		print(f"{word} {tags[word]} | {text[word]}")
+		for piece in built.get(word, []):
+			print(f"+ {piece} | {text[piece]}")
 	return int(failed or any("READ FAILED" in line for line in text.values()))
 
 

@@ -11,7 +11,7 @@ An existing-thread search, one shared setup, then two pipelines in order.
 
 - **Per repo:** steps 1, 2 and 13, and the fork and its remote in step 7, are done once. `workspace` takes several repos in one call and works on them side by side.
 - **Per issue:** steps 0 and 3 to 12, with files of their own. Where a repo has more than one issue, `workspace tree $d <name>` gives each a worktree with its own branch and index: read `"$d/<name>"` for `"$d/repo"` in every step, and put `<name>-` in front of its draft and ledger files. `$d/repo` then stays the untouched base.
-- **Up to three repos at once,** each with subagents of its own for the gathering, building and testing. Everything the main loop judges, and every search, push and post, stays one at a time.
+- **Several repos at once:** subagents do the gathering, building and testing, and the owner's limit on subagents at once counts across all repos together. Everything the main loop judges, and every search, push and post, stays one at a time.
 - A stop ends its own issue, and a stop in step 2 ends that repo. Only `preflight latest` ends the whole run.
 
 ## Search and setup
@@ -70,7 +70,7 @@ _Done when:_ the verdict, category and state are recorded with the threads read 
 
 ### 4. Reproduce and locate
 
-1. Build a red loop and minimise it ([Root cause](method.md#root-cause), steps 1 and 2).
+1. Build a red loop and minimise it ([Root cause](method.md#root-cause)).
 2. Locate the mechanism with [Codegraph](method.md#codegraph), then open the cited file and quote the line.
 3. Rank hypotheses only when the issue will claim a cause. Otherwise write "mechanism not confirmed" and keep the issue to the observed failure.
 
@@ -123,10 +123,10 @@ _Done when:_ the remote for the push exists and the branch is at the default bra
 ### 8. Confirm the cause and fix it
 
 1. Run all of [Root cause](method.md#root-cause), then [Fix and test](method.md#fix-and-test).
-2. **Live test.** Build and run the repo's real entry point (CLI, server, plugin host, app) in the clone against step 4's reproduction, on base and with the fix, and capture both outputs verbatim. They are the PR's before and after. A fix that passes only its unit test is unproven.
+2. **Live test.** Build and run the repo's real entry point (CLI, server, plugin host, app) in the clone against step 4's reproduction, on base and with the fix, and capture both outputs verbatim. They are the PR's before and after.
 3. Run [the repo's own CI](method.md#the-repos-own-ci) as far as it runs here.
 
-_Done when:_ the cause is confirmed, the regression test is red on base and green with the fix, the live run shows the symptom on base and not with the fix, the repo's checks pass, every job that `local_ci` ran passes or fails on base too, and the self-review is recorded.
+_Done when:_ the cause is confirmed, the live run shows the symptom on base and not with the fix, the repo's checks pass, every job that `local_ci` ran passes or fails on base too, and the self-review is recorded.
 
 ### 9. PR contract and draft
 

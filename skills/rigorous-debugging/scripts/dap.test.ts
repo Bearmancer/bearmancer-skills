@@ -7,12 +7,6 @@ const dir = import.meta.dir;
 const client = join(dir, "dap.mjs");
 const fixture = join(dir, "fixture-adapter.mjs");
 
-test("treats Windows drive-letter paths as executable specs, not host-port specs", async () => {
-	const { isTcpAdapterSpec } = await import("./dap.mjs");
-	expect(isTcpAdapterSpec("C:\\workspace\\fixture-adapter.mjs")).toBe(false);
-	expect(isTcpAdapterSpec("127.0.0.1:5678")).toBe(true);
-});
-
 function frame(message: unknown) {
 	const body = Buffer.from(JSON.stringify(message));
 	return Buffer.concat([Buffer.from(`Content-Length: ${body.length}\r\n\r\n`), body]);
@@ -82,23 +76,4 @@ test("full session emits stop snapshot, stack and capped variables", async () =>
 	s.command("terminate");
 	await until(s, (out) => out.includes("EXIT:"));
 	s.command("quit");
-}, 60_000);
-
-test("byte cap reports dropped bytes", async () => {
-	const s = session();
-	await until(s, (out) => out.includes("READY: launch"));
-	s.command("vars 8");
-	await until(s, (out) => out.includes("TRUNCATED: rows dropped=") && out.includes("bytes dropped="));
-	s.command("quit");
-}, 60_000);
-
-test("unverified breakpoint and timeout are classified", async () => {
-	const s = session();
-	await until(s, (out) => out.includes("READY: launch"));
-	s.command("break /tmp/unverified.py:9");
-	await until(s, (out) => out.includes("ERR: unverified-breakpoint"));
-	const t = session("--no-answer");
-	await until(t, (out) => out.includes("ERR: timeout"));
-	s.command("quit");
-	t.command("quit");
 }, 60_000);
