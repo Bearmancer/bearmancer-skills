@@ -114,9 +114,9 @@ def shelf(*hits, **extra):
 
 @case
 def a_typed_word_is_followed_by_the_parts_it_is_built_from():
-	pages = {"petrichor": english("{{prefix|en|petro|alt1=petr-|ichor|t2=fluid}} {{m|en|not this}}"), "petro-": english("From Greek pétros."), "ichor": english("From Greek ikhṓr.")}
-	code, out = run("petrichor, ichor, zzz", pages=pages)
-	same((code, [line.split(" | ")[0] for line in out.splitlines()[1:]]), (0, ["petrichor []", "+ petro-", "+ ichor", "ichor []", "zzz []"]))
+	pages = {"petrichor": english("{{prefix|en|petro|alt1=petr-|ichor|t2=fluid}} {{m|en|not this}}"), "petro-": english("From Greek pétros."), "ichor": english("From Greek ikhṓr."), "podcast": english("{{etymon|en|id=show|:blend|iPod|broadcast<id:send out>|:bor|fr:mot|tree=1}}")}
+	code, out = run("petrichor, podcast, zzz", pages=pages)
+	same((code, [line.split(" | ")[0] for line in out.splitlines()[1:]]), (0, ["petrichor []", "+ petro-", "+ ichor", "podcast []", "+ iPod", "+ broadcast", "zzz []"]))
 	has(out, "+ petro- | From Greek pétros.", "+ ichor | From Greek ikhṓr.")
 
 

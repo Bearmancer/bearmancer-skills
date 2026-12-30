@@ -19,7 +19,7 @@ AGENT = {"User-Agent": "language-skill/1.0"}
 WIKTIONARY = "https://en.wiktionary.org/w/api.php"
 BATCH, CANDIDATE_CUT = 21, 600
 GAP, CUT = "[not rendered]", "[…]"
-BUILT = re.compile(r"\{\{(af|affix|com|compound|prefix|pre|suffix|suf|confix|con|blend|univ|univerbation)\|en\|([^{}]*)\}\}")
+BUILT = re.compile(r"\{\{(?:(af|affix|com|compound|prefix|pre|suffix|suf|confix|con|blend|univ|univerbation|surf)\|en|ety(?:mon)?\|en\|(?:[^{}:]*\|)?:(?:af|blend))\|([^{}]*)\}\}")
 BAD_ANSWER = (httpx.HTTPError, LookupError, TypeError, AttributeError, ValueError)
 
 
@@ -55,7 +55,7 @@ def sections(wikitext):
 
 
 def built_from(sections):
-	"""The English pages of the pieces that an etymology's word-building templates name, such as `petro-` and `ichor`."""
+	"""The English pages of the pieces that an etymology's word-building templates name, such as `petro-` and `ichor`; `la:foo` is a piece from another language."""
 	pages = []
 	for kind, body in (m for _, part in sections for m in BUILT.findall(part)):
 		pieces = [re.sub(r"<.*?>|[\[\]]", "", a).strip() for a in body.split("|") if not re.match(r"\s*\w+\s*=", a)]
@@ -63,7 +63,6 @@ def built_from(sections):
 		for i, piece in enumerate(pieces):
 			before = kind in ("prefix", "pre") and i < last or kind in ("confix", "con") and i == 0
 			after = kind in ("suffix", "suf") and i > 0 or kind in ("confix", "con") and i == last
-			# `la:foo` is a piece from another language.
 			if piece and ":" not in piece:
 				pages.append(piece.rstrip("-") + "-" if before else "-" + piece.lstrip("-") if after else piece)
 	return list(dict.fromkeys(pages))
