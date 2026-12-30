@@ -29,8 +29,9 @@ uv run "<skill dir>/scripts/language.py" --attest "<word or phrase>"    # book p
 | `READ FAILED (<tag>)`, exit 1                                       | Not read. Report which source and which word; whether an entry or a passage exists is unknown.                             |
 | `DATAMUSE FAILED`, exit 1                                           | The candidates were not read, so there is no list to give. Report that with what was read of the word itself.              |
 | `[not rendered]`                                                    | A piece of that entry was not read. Read its page, or report the gap.                                                      |
-| `[…]`                                                               | More stands on the page: the script cut a candidate's entry, or left out a box such as a family tree.                      |
+| `[…]`                                                               | More stands on the page: the script cut the entry of a candidate or a part, or left out a box such as a family tree.       |
 | `(redirects to <word>)`                                             | The etymology is that word's. Name it.                                                                                     |
+| `+ <part>`, under a word you typed                                  | A piece the word is built from, such as `petro-` in `petrichor`, with its own etymology.                                   |
 | `no Wiktionary entry`, `no English etymology`, `no etymology prose` | Read, and nothing there under that spelling and case. Answer for the word as typed: `perpend` is not a slip for `prepend`. |
 
 An entry's page is `https://en.wiktionary.org/wiki/<word>`. Where two sources disagree, report both.
@@ -49,7 +50,7 @@ Done when every word has a status, and a lineage from an entry you read or its n
 
 ## The deep dive
 
-Give the word's root, its lineage and its dates, then name each source you checked and each you could not read. The typed word's own line in the list's run holds its Wiktionary etymology whole; its Etymonline page, read as in step 3, holds the dates.
+Give the word's root, its lineage and its dates, then name each source you checked and each you could not read. The typed word's own line in the list's run holds its Wiktionary etymology whole, and the `+` lines under it those of its parts: carry the lineage on through each part to its root, and run a part that is itself built from others; its Etymonline page, read as in step 3, holds the dates.
 
 ## The comparison
 
