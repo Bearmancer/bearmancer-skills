@@ -1150,6 +1150,16 @@ def _():
 # ---------------------------------------------------------------- remove
 
 
+@check("remove.another-topics-fact-check-stays")
+def _():
+	with temp() as tmp:
+		answers = Path(tmp) / "answers"
+		answers.mkdir()
+		for name in ("verify-debate-2026-01-01.html", "verify-debate-2024-09-10-2026-12-26.html"):
+			(answers / name).write_text("x", encoding="utf-8")
+		assert [p.name for p in remove.resolve_footprint(Path(tmp), "debate")] == ["verify-debate-2026-01-01.html"]
+
+
 @check("remove.a-topic-goes-and-its-urls-answer-404")
 def _():
 	with sandbox() as e:

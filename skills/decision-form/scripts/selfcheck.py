@@ -413,6 +413,20 @@ def up_refuses_a_bad_form_before_it_touches_the_running_one():
 		assert task(port) == "Running" and ask(port, "GET", "/form.json")[0] == 200
 
 
+@case
+def up_refuses_a_port_that_somebody_else_holds():
+	with pc() as (host, _, store, port):
+		for address in ("127.0.0.1", "0.0.0.0"):
+			with socket.create_server((address, port)):
+				done = host("up")
+				assert done.returncode != 0 and f"port {port} held by" in done.stdout + done.stderr, done.stdout + done.stderr
+				assert not task(port)
+		(store / "serve.json").write_text(json.dumps({f"localhost:{port}": {"Handlers": {"/": {"Proxy": "http://127.0.0.1:1"}}}}), encoding="utf-8")
+		done = host("up")
+		assert done.returncode != 0 and "already serves something else" in done.stdout + done.stderr
+		(store / "serve.json").unlink()
+
+
 def verdict(name):
 	try:
 		dict(CASES)[name]()

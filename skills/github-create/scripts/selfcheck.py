@@ -199,11 +199,35 @@ def rebase_never_pushes(box):
 
 
 @case
+def rebase_keeps_a_clean_result_and_prints_a_lease_on_the_old_commit(box):
+	fork, sha = pull_request(box)
+	res = box.run("rebase.py", "own/app", 7)
+	expect(res.code == 0 and f"--force-with-lease=fix:{sha} fork rebase-7:refs/heads/fix" in res.out, res)
+	work = workspaces(box)[0] / "repo"
+	box.git(work, "push", "-q", f"--force-with-lease=fix:{sha}", "fork", "rebase-7:refs/heads/fix")
+	assert box.git(fork, "rev-parse", "fix") == box.git(work, "rev-parse", "HEAD") != sha
+
+
+@case
 def rebase_conflict_is_no_success(box):
 	pull_request(box, conflict=True)
 	res = box.run("rebase.py", "own/app", 7)
 	expect(res.code == 3 and "[CONFLICT]" in res.out, res)
 	assert workspaces(box)
+
+
+@case
+def rebase_push_command_cannot_drop_commits_in_the_middle_of_a_conflict(box):
+	fork, _ = pull_request(box, conflict=True)
+	box.git(fork, "switch", "-q", "fix")
+	sha = box.commit(fork, "later.txt", "second commit\n")
+	box.rules[0]["out"] = box.rules[0]["out"].replace(json.loads(box.rules[0]["out"])["headRefOid"], sha)
+	box.git(fork, "switch", "-q", "--detach")
+	res = box.run("rebase.py", "own/app", 7)
+	push = re.search(r"git (push .*)", res.out)
+	expect(res.code == 3 and push, res)
+	box.git(workspaces(box)[0] / "repo", *push[1].split(), ok=False)
+	assert "later.txt" in box.git(fork, "ls-tree", "--name-only", "fix"), "the push dropped a commit"
 
 
 # ---- purge_branches.py
@@ -246,6 +270,14 @@ def purge_keeps_a_branch_pushed_to_after_the_batch_compare(box):
 
 
 @case
+def purge_keeps_a_branch_it_cannot_compare(box):
+	fork_with(box, "done")
+	box.rules = [r for r in box.rules if "own/app/compare" not in r["match"]]
+	res = box.run("purge_branches.py")
+	expect(deleted(res) == [] and "could not answer" in res.out, res)
+
+
+@case
 def purge_keeps_everything_when_the_upstream_is_unknown(box):
 	fork_with(box, "done", parent=False)
 	res = box.run("purge_branches.py")
@@ -267,6 +299,17 @@ def purge_stops_on_an_incomplete_pr_census(box):
 
 
 @case
+def purge_keeps_a_branch_in_the_middle_of_a_bisect(box):
+	repo = checked_out(box)
+	first = box.git(repo, "rev-parse", "HEAD")
+	for n in range(4):
+		box.commit(repo, "sub/a.txt", f"{n}\n")
+	box.git(repo, "bisect", "start", "HEAD", first)
+	res = box.run("purge_branches.py")
+	expect(deleted(res) == [], res)
+
+
+@case
 def purge_dry_run_deletes_nothing(box):
 	fork_with(box, "done")
 	res = box.run("purge_branches.py", "--dry-run")
@@ -274,10 +317,41 @@ def purge_dry_run_deletes_nothing(box):
 
 
 @case
+def purge_stops_when_git_cannot_read_a_clone(box):
+	fork_with(box, "done")
+	box.repo(box.cwd / "app")
+	box.gh(r"^git .* remote -v", rc=128, err="fatal")
+	res = box.run("purge_branches.py")
+	expect(deleted(res) == [] and res.code == 2, res)
+
+
+@case
 def purge_keeps_a_branch_someone_else_has_an_open_pr_on(box):
 	fork_with(box, "shared", count="1")
 	res = box.run("purge_branches.py")
 	expect(deleted(res) == [], res)
+
+
+@case
+def purge_keeps_a_branch_when_the_open_pr_check_fails(box):
+	fork_with(box, "shared")
+	box.rules = [r for r in box.rules if "/pulls" not in r["match"]]
+	res = box.run("purge_branches.py")
+	expect(deleted(res) == [], res)
+
+
+@case
+def purge_keeps_an_open_pr_whose_head_repo_is_unknown(box):
+	fork_with(box, "fix", prs=[("fix", "OPEN", None), ("fix", "CLOSED", "me/app")])
+	res = box.run("purge_branches.py")
+	expect(deleted(res) == [], res)
+
+
+@case
+def purge_encodes_the_branch_name(box):
+	fork_with(box, "fix/a?b#c")
+	res = box.run("purge_branches.py")
+	expect(deleted(res) == ["fix%2Fa%3Fb%23c"], res)
 
 
 def checked_out(box, url="https://github.com/me/app.git", local="wip", tracks="wip"):
@@ -292,6 +366,40 @@ def checked_out(box, url="https://github.com/me/app.git", local="wip", tracks="w
 @case
 def purge_keeps_a_checked_out_branch(box):
 	checked_out(box)
+	res = box.run("purge_branches.py")
+	expect(deleted(res) == [], res)
+
+
+@case
+def purge_keeps_a_checked_out_branch_seen_from_a_subfolder(box):
+	repo = checked_out(box)
+	res = box.run("purge_branches.py", cwd=repo / "sub")
+	expect(deleted(res) == [], res)
+
+
+@case
+def purge_keeps_a_checked_out_branch_behind_an_ssh_alias(box):
+	checked_out(box, url="git@github-personal:me/app.git")
+	res = box.run("purge_branches.py")
+	expect(deleted(res) == [], res)
+
+
+@case
+def purge_keeps_a_checked_out_branch_with_another_local_name(box):
+	checked_out(box, local="my-wip")
+	res = box.run("purge_branches.py")
+	expect(deleted(res) == [], res)
+
+
+@case
+def purge_keeps_a_branch_in_the_middle_of_a_rebase(box):
+	repo = checked_out(box)
+	box.git(repo, "switch", "-q", "main")
+	box.commit(repo, "sub/a.txt", "main\n")
+	box.git(repo, "switch", "-q", "wip")
+	box.commit(repo, "sub/a.txt", "wip\n")
+	box.git(repo, "rebase", "main", ok=False)
+	assert (repo / ".git" / "rebase-merge").exists()
 	res = box.run("purge_branches.py")
 	expect(deleted(res) == [], res)
 
@@ -529,6 +637,42 @@ def close_keeps_a_commit_that_was_never_pushed(box):
 	d = run_directory(box)
 	box.commit(d / "repo", "fix.txt", "work\n")
 	kept(box, d, "commit", "fix.txt")
+
+
+@case
+def close_keeps_work_in_a_worktree(box):
+	d = run_directory(box)
+	box.git(d / "repo", "worktree", "add", "-q", "-b", "fix/one", str(d / "one"))
+	(d / "one/new.txt").write_text("not committed\n")
+	kept(box, d, "file in", "new.txt")
+	box.commit(d / "one", "new.txt", "committed\n")
+	kept(box, d, "commit", "new.txt")
+	box.git(d / "one", "switch", "-q", "--detach")
+	box.git(d / "one", "branch", "-D", "fix/one")
+	kept(box, d, "commit on no branch", "new.txt")
+
+
+@case
+def close_keeps_a_stash(box):
+	d = run_directory(box)
+	(d / "repo/README.md").write_text("changed\n")
+	box.git(d / "repo", "stash")
+	kept(box, d, "stash")
+
+
+@case
+def close_keeps_what_git_cannot_read(box):
+	d = run_directory(box)
+	(d / "repo/.git/HEAD").write_text("broken")
+	kept(box, d, "failed")
+
+
+@case
+def close_refuses_a_folder_that_is_no_run_directory(box):
+	d = run_directory(box, name="Documents")
+	for folder in (d, "", "gh-app-1a2b3c4d"):
+		res = box.run("workspace.py", "close", folder, cwd=box.tmp)
+		expect(res.code == 1 and "refusing" in res.err and d.exists(), res)
 
 
 # ---- local_ci.py
