@@ -85,7 +85,7 @@ Read these before any change to the skill. A "Why" names the failure that the ru
 Checks:
 
 - Run `rr selfcheck` before any commit that touches the skill (0030).
-- Each gate rule sits in one of the rule dicts in [`gate.py`](../scripts/gate.py). The selfcheck takes each rule out in turn and checks that its bad sample then passes, so a rule with no bad sample fails the check. Why: a rule nobody tests can be deleted without a sign.
+- Each gate rule sits in one of the rule dicts in [`gate.py`](../scripts/gate.py).
 - `rr --help` and `rr <command> --help` write nothing. Why: a help call that wrote state could start a run.
 
 Commands and imports:

@@ -133,4 +133,4 @@ Each run has a folder of its own, `Desktop\ps-wizard\<name>\<time>\`, with `wiza
 - A new module function goes on the `Export-ModuleMember` list at the end of the file and has a `.SYNOPSIS`; one that is not listed is private, and nothing says so. A wizard has no comments, while the module keeps its help.
 - `Write-WizardLog` must never throw, because the failure handler reports through it.
 - No secret's value is ever logged or printed.
-- A new rule that a wizard's text can show goes into `verify-wizard.ps1` instead of this file, with a case in the selfcheck that fails on it.
+- A new rule that a wizard's text can show goes into `verify-wizard.ps1` instead of this file.
