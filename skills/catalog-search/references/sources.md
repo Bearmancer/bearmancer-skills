@@ -1,6 +1,6 @@
 # Sources: URL forms, routes and traps
 
-What a site answered before is a lead: sites move, so open one page before you rely on a form. When it has changed, send the corrected entry to `Bearmancer/skills` as a pull request, or, where you cannot open one, give the owner its exact text. A route here is a tool of the servers that `web-mcp-routing` covers.
+What a site answered before is a lead: sites move, so open one page before you rely on a form. When it has changed, send the corrected entry to `Bearmancer/bearmancer-skills` as a pull request, or, where you cannot open one, give the owner its exact text. A route here is a tool of the servers that `web-mcp-routing` covers.
 
 ## Facets: where each one is a tag
 

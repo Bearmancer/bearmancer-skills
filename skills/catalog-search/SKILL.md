@@ -61,4 +61,4 @@ An empty body, a loading shell or a gate is a failed fetch, not a zero. Report a
 - Say what you _verified_ (work page opened, count read off the page) and what you _inferred_.
 - Each figure carries its source and the date you read it. Figures from two sites stay two figures: they count different things, so never add, average or merge them.
 
-A change is a pull request to [Bearmancer/skills](https://github.com/Bearmancer/skills), made in a clone. After you change a script, run the clone's `selfcheck.mjs` in full.
+A change is a pull request to [Bearmancer/bearmancer-skills](https://github.com/Bearmancer/bearmancer-skills), made in a clone. After you change a script, run the clone's `selfcheck.mjs` in full.

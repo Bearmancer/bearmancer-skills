@@ -1,6 +1,6 @@
 # Sites: routes and traps
 
-A route listed here as failing was measured on that site: it already counts as a failed route. A site refuses by its own choice and can change it, so when a route works again, send the corrected entry to `Bearmancer/skills` as a pull request, or, where you cannot open one, give the owner its exact text.
+A route listed here as failing was measured on that site: it already counts as a failed route. A site refuses by its own choice and can change it, so when a route works again, send the corrected entry to `Bearmancer/bearmancer-skills` as a pull request, or, where you cannot open one, give the owner its exact text.
 
 ## MusicBrainz
 

@@ -7,14 +7,14 @@ Agent skills for music and media libraries, research, debugging, code and Window
 The plugin then loads in chat and Cowork, and in Claude Code from its next session.
 
 1. Open [Plugins](https://claude.ai/customize/plugins) and select **Add**, then **Add marketplace**.
-2. Enter `Bearmancer/skills`.
+2. Enter `Bearmancer/bearmancer-skills`.
 3. Add the **bearmancer** plugin.
 4. Turn on **Sync automatically** for the marketplace to get new versions.
 
 ## Install in Claude Code only
 
 ```powershell
-claude plugin marketplace add Bearmancer/skills
+claude plugin marketplace add Bearmancer/bearmancer-skills
 claude plugin install bearmancer@bearmancer
 ```
 
@@ -27,7 +27,7 @@ Type `/bearmancer:` and a skill's name to run it yourself.
 Add the plugin to `plugins` in `opencode.jsonc`, which is in `$HOME\.config\opencode`:
 
 ```jsonc
-"plugins": ["github:Bearmancer/skills#main"]
+"plugins": ["github:Bearmancer/bearmancer-skills#main"]
 ```
 
 Keep `#main`: without a branch, OpenCode stays on the version it first installed.

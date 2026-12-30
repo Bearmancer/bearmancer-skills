@@ -72,7 +72,7 @@ Use these instead of writing the calls again. Install what they import once: `uv
 | `qbt_remote_add.py`         | Adding `.torrent` files to a remote box whose WebUI answers only itself |
 | `verify_service.py`         | A service under Servy: running, listening, firewall rules               |
 
-A change is a pull request to [Bearmancer/skills](https://github.com/Bearmancer/skills), made in a clone. After you change a script, run the clone's `selfcheck.py` in full.
+A change is a pull request to [Bearmancer/bearmancer-skills](https://github.com/Bearmancer/bearmancer-skills), made in a clone. After you change a script, run the clone's `selfcheck.py` in full.
 
 ## References
 
