@@ -1,33 +1,24 @@
 import contextlib
-import functools
-import hashlib
-import re
+import json
 import shutil
 import subprocess
 import sys
 import time
-from collections import namedtuple
 from pathlib import Path
 
 from . import site, workspace
 from .fetch import http_fetch
 from .locks import LockTimeout, file_lock
 
-# What the site's build.py writes, and the pages it reads them from: a change the owner has not committed
-# there would be in the index and not on the site.
+# What the site's build.py writes.
 HOME_INDEX = ("index.html", "assets/course-index.js")
-BUILD_READS = (":(glob)*/index.html", ":(glob)*/lessons/*.html", ":(glob)answers/*.html")
 # What rr writes that the site's formatter shapes. A course's pictures go and come back byte for byte.
 SHAPED = (".html", ".css", ".js")
-# In the journal: a file the site's build is writing, whatever it holds by the time of a kill.
-ANY = "*"
+MAIN = "refs/remotes/origin/main"
 
 
 class PublishError(RuntimeError):
 	pass
-
-
-PublishResult = namedtuple("PublishResult", "sha base branch pushed", defaults=(None, None, None, False))
 
 
 def default_live_fetch(url):
@@ -87,6 +78,14 @@ def find_dprint():
 	return shutil.which("dprint")
 
 
+def find_gh():
+	return shutil.which("gh")
+
+
+def run_gh(cwd, *args):
+	return _run([find_gh(), *args], cwd, f"gh {' '.join(args[:2])}")
+
+
 def missing(root):
 	"""Why the clone at `root` cannot be published to, or empty."""
 	if absent := [name for name in ("build.py", "dprint.json") if not (root / name).is_file()]:
@@ -138,292 +137,96 @@ def topic_lock(layout):
 		yield
 
 
-def _hash(data):
-	return None if data is None else hashlib.sha256(site.lf(data)).hexdigest()
-
-
-def _digest(path):
-	"""The hash of a file's content, None where there is no file."""
-	return _hash(path.read_bytes()) if path.is_file() else None
-
-
 def rendered_files(root):
 	"""Every file the render phase staged, as site-relative posix paths."""
 	root = Path(root)
 	return sorted(p.relative_to(root).as_posix() for p in root.rglob("*") if p.is_file())
 
 
+def _run(command, cwd, name):
+	done = subprocess.run(command, cwd=cwd, capture_output=True, text=True, encoding="utf-8", check=False)
+	if done.returncode:
+		raise PublishError(f"{name} failed ({done.returncode}): {(done.stderr or done.stdout).strip()[:300]}")
+	return done.stdout.strip()
+
+
 def run_git(cwd, *args):
-	proc = subprocess.run(
-		["git", "-C", str(cwd), *args],
-		capture_output=True,
-		text=True,
-		encoding="utf-8",
-		check=False,
-	)
-	if proc.returncode != 0:
-		raise PublishError(f"git {' '.join(args)} failed ({proc.returncode}): {(proc.stderr or proc.stdout).strip()[:300]}")
-	return (proc.stdout or "").strip()
-
-
-def _ok(cwd, *args):
-	return subprocess.run(["git", "-C", str(cwd), *args], capture_output=True, check=False).returncode == 0
+	return _run(["git", *args], cwd, f"git {' '.join(args)}")
 
 
 class GitPublisher:
-	"""Publishes by writing the run's pages into the clone on `main`.
+	"""Changes the site by pull request, from a checkout of its own at origin's main.
 
-	The clone must be on `main`, hold no commit of the owner's that origin lacks, be clean in the
-	paths the publish writes, and is fast-forwarded before anything is written. The paths are committed
-	by name, never `-A`, so unrelated work stays untouched. A publish, a removal and a revert are each
-	journalled before they write, so that what a kill leaves is undone without touching anything else.
+	The owner's clone lends its objects and its sign-in. Its branch, index and files are never touched, so
+	what a kill leaves is that checkout alone, and the next use starts it afresh.
 	"""
 
-	def __init__(self, main_root, remote="origin", lock_timeout=600.0, git=run_git, state_root=None):
+	def __init__(self, main_root, state_root=None, lock_timeout=600.0):
 		self.main_root = Path(main_root)
 		if not (self.main_root / ".git").exists():
 			raise PublishError(f"site root {self.main_root} is not a git clone; clone the site repo first")
-		self.remote = remote
+		if not find_gh():
+			raise PublishError("gh is not on PATH: a change reaches the site by a pull request")
 		self.lock_timeout = lock_timeout
-		self.git = git
-		self.state_root = workspace._root(state_root)
-		self.git_dir = None
-
-	@functools.cached_property
-	def has_remote(self):
-		"""Asked only where it decides something: a recovery with nothing to undo never asks."""
-		return bool(self._g("remote"))
-
-	@property
-	def lock_path(self):
-		return workspace.publish_lock_file(self.state_root)
-
-	@property
-	def journal_path(self):
-		"""What is being written into this clone right now."""
-		return self.state_root / f"journal-{hashlib.sha256(str(self.main_root.resolve()).encode('utf-8')).hexdigest()[:16]}.json"
-
-	def head(self):
-		return self.git(self.main_root, "rev-parse", "HEAD")
+		self.lock_path = workspace.publish_lock_file(state_root)
+		self.checkout = workspace.site_checkout(state_root)
 
 	def _g(self, *args):
-		return self.git(self.main_root, *args)
-
-	def _names(self, sha, *filters):
-		return self._g("diff-tree", "-r", "--no-commit-id", "--name-only", *filters, sha).splitlines()
-
-	def _require_main(self):
-		"""Return HEAD."""
-		git_dir, head, branch = self._g("rev-parse", "--absolute-git-dir", "HEAD", "--abbrev-ref", "HEAD").splitlines()
-		if branch != "main":
-			raise PublishError(f"the site clone is on {branch!r}, not 'main': check out main in {self.main_root} before publishing")
-		self.git_dir = Path(git_dir)
-		return head
-
-	def _require_clean(self, paths):
-		dirty = self._g("status", "--porcelain", "--ignored", "--untracked-files=all", "--", *paths)
-		if dirty:
-			raise PublishError("the site clone has uncommitted changes in paths this run writes or the site's build reads; commit or discard them first:\n" + dirty)
-
-	def _require_publishable(self):
-		if why := missing(self.main_root):
-			raise PublishError(why)
-
-	def _require_idle(self, unmerged):
-		busy = ("REVERT_HEAD", "CHERRY_PICK_HEAD", "MERGE_HEAD")
-		if any((self.git_dir / name).exists() for name in busy) or (unmerged and self._g("diff", "--name-only", "--diff-filter=U")):
-			raise PublishError("the site clone has a revert, cherry-pick or merge in progress; finish or abort it first")
-
-	def _require_level(self, own=None):
-		"""Pushing main sends every commit on it: refuse any but `own`."""
-		if not self.has_remote:
-			return
-		ahead = [line.split(" ", 1) for line in self._g("log", "--format=%H %h %s", "FETCH_HEAD..HEAD").splitlines()]
-		if others := [shown for sha, shown in ahead if sha != own]:
-			raise PublishError("the site clone has commits that are not on origin, and publishing would push them; push or remove them first:\n" + "\n".join(others))
+		return run_git(self.main_root, *args)
 
 	def _fetch(self):
-		if self.has_remote:
-			self._g("fetch", "-q", self.remote, "main")
+		self._g("fetch", "-q", "origin", f"+refs/heads/main:{MAIN}")
 
-	def _merge(self):
-		"""Fast-forward to what was fetched, where that is anything new. Return the commit fetched, which
-		is HEAD afterwards in a clone with no commit of its own."""
-		if not self.has_remote:
-			return self.head()
-		head, tip = self._g("rev-parse", "HEAD", "FETCH_HEAD").splitlines()
-		if head != tip:
-			self._g("merge", "--ff-only", "-q", "FETCH_HEAD")
-		return tip
+	def _clear(self):
+		if self.checkout.exists():
+			with contextlib.suppress(PublishError):
+				self._g("worktree", "remove", "--force", str(self.checkout))
+			if self.checkout.exists():
+				shutil.rmtree(self.checkout)
 
-	def _fetched(self, sha):
-		"""Whether origin held `sha` at the last fetch."""
-		return _ok(self.main_root, "merge-base", "--is-ancestor", sha, "FETCH_HEAD")
-
-	def _on_remote(self, sha):
-		self._fetch()
-		return self._fetched(sha)
-
-	def _prune_folders(self, paths):
-		for rel in paths:
-			folder = (self.main_root / rel).parent
-			while folder != self.main_root and folder.is_dir() and not any(folder.iterdir()):
-				folder.rmdir()
-				folder = folder.parent
-
-	def _restore(self, paths):
-		"""Put `paths` back as HEAD has them."""
-		paths = list(paths)
-		if not paths:
-			return
-		self._g("reset", "-q", "--", *paths)
-		if tracked := self._g("ls-tree", "-r", "--name-only", "HEAD", "--", *paths).splitlines():
-			self._g("restore", "--source=HEAD", "--worktree", "--", *tracked)
-		self._g("clean", "-fdq", "--", *paths)
-		self._prune_folders(paths)
-
-	def _drop(self, base):
-		"""Take the unpushed commit on HEAD off again: only its own paths move, and the owner's index stays."""
-		ours = self._names("HEAD")
-		self._require_clean(ours)
-		self._g("reset", "-q", "--soft", base)
-		self._restore(ours)
-
-	def _undo(self, note):
-		"""Take back what a publish wrote and did not finish, wherever HEAD has gone since: its commit when
-		it is on top and was never pushed, and each file that still holds what was written there. Anything
-		else is the owner's."""
-		head = self.head()
-		if self.has_remote and head != note["base"] and self._g("rev-parse", "HEAD^") == note["base"] and self._g("log", "-1", "--format=%s") == note["message"] and not self._on_remote(head):
-			self._drop(note["base"])
-		mine = []
-		for rel, digest in note["files"].items():
-			path = self.main_root / rel
-			for left in path.parent.glob(f".{path.name}.*"):
-				if re.fullmatch(rf"\.{re.escape(path.name)}\.\d+\.\d+", left.name):
-					left.unlink()
-			if digest == ANY or _digest(path) == digest:
-				mine.append(rel)
-		self._restore(mine)
-		self._prune_folders(note["files"])
-
-	def _recover(self):
-		note = workspace.read_json(self.journal_path)
-		# Undoing moves the index: nothing of the owner's may be half done in it. A commit refuses an
-		# unmerged file by itself.
-		self._require_idle(unmerged=bool(note))
-		if note:
-			self._undo(note)
-			# Only now: an undo that failed or was killed is run again.
-			self.journal_path.unlink()
-
-	def recover(self):
+	@contextlib.contextmanager
+	def tree(self):
+		"""A fresh checkout of origin's main that can be published from."""
 		with file_lock(self.lock_path, timeout=self.lock_timeout):
-			self._require_main()
-			self._recover()
-
-	def sync(self):
-		"""Fast-forward the clone to origin and check that it can be published to."""
-		with file_lock(self.lock_path, timeout=self.lock_timeout):
-			head = self._require_main()
-			# Asked first: most of the time the clone is level, and nothing need move.
-			if self.has_remote and not self._g("ls-remote", self.remote, "refs/heads/main").startswith(head):
-				self._recover()
-				self._fetch()
-				self._merge()
-			self._require_publishable()
-
-	def standing(self, message):
-		"""The publish with this subject that no revert has undone, pushed if it is not on origin; else None.
-
-		A revert quotes the subject, so the newest commit of either kind says which of the two stands.
-		"""
-		with file_lock(self.lock_path, timeout=self.lock_timeout):
-			self._require_main()
-			self._recover()
 			self._fetch()
-			tips = ["HEAD", "FETCH_HEAD"] if self.has_remote else ["HEAD"]
-			rows = (row.partition(" ") for row in self._g("log", "--fixed-strings", f"--grep={message}", "--format=%H %s", *tips).splitlines())
-			sha, subject = next(((sha, subject) for sha, _, subject in rows if subject in (message, f'Revert "{message}"')), ("", ""))
-			found = subject == message
-			# Nothing to push for a commit origin has: what else the clone holds does not matter.
-			if not (found and self.has_remote and self._fetched(sha)):
-				self._require_level(sha if found else None)
-				self._merge()
-				if found and self.has_remote:
-					self._g("push", "-q", self.remote, "main")
-			return PublishResult(sha=sha, base=self._g("rev-parse", f"{sha}^"), branch="main", pushed=self.has_remote) if found else None
-
-	def deleted_in(self, sha):
-		return self._names(sha, "--diff-filter=D")
-
-	def written_in(self, sha):
-		"""The pages a publish commit added or changed."""
-		return [rel for rel in self._names(sha, "--diff-filter=AM") if rel not in HOME_INDEX]
-
-	def _commit_push(self, paths, message, base, body):
-		if paths:
-			self._g("add", "--", *paths)
+			self._clear()
 			try:
-				self._g("commit", "-q", "-m", message, *(("-m", body) if body else ()), "--", *paths)
-			except PublishError:
-				# git refuses a commit that would change nothing, which is no fault.
-				if not _ok(self.main_root, "diff", "--cached", "--quiet", "--", *paths):
-					raise
-		sha = self.head()
-		if self.has_remote:
-			try:
-				self._g("push", "-q", self.remote, "main")
-			except PublishError:
-				if not self._on_remote(sha):
-					raise
-		return PublishResult(sha=sha, base=base, branch="main", pushed=self.has_remote)
+				self._g("worktree", "add", "-q", "--force", "--detach", str(self.checkout), MAIN)
+				if why := missing(self.checkout):
+					raise PublishError(why)
+				yield self.checkout
+			finally:
+				self._clear()
 
-	def _write(self, files, note):
-		"""Journal `files` (site path -> bytes, None to delete), then write them."""
-		note["files"].update({rel: _hash(data) for rel, data in files.items()})
-		workspace.write_json(self.journal_path, note)
-		for rel, data in files.items():
-			if data is None:
-				(self.main_root / rel).unlink(missing_ok=True)
-			else:
-				workspace._atomic_write(self.main_root / rel, data)
-		self._prune_folders(files)
+	def propose(self, branch, title, body, writes):
+		"""Open a pull request with what `writes(root)` returns (site path -> bytes, None to delete),
+		formatted, and the home index rebuilt. Return its address."""
+		with self.tree() as root:
+			files = {rel: shaped(root, rel, data) for rel, data in writes(root).items() if data is not None or (root / rel).exists()}
+			for rel, data in files.items():
+				if data is None:
+					(root / rel).unlink()
+				else:
+					workspace._atomic_write(root / rel, data)
+			run_build(root)
+			run_git(root, "add", "--", *files, *HOME_INDEX)
+			if not run_git(root, "diff", "--cached", "--name-only"):
+				raise PublishError("the site already holds exactly this: there is nothing to change")
+			run_git(root, "commit", "-q", "-m", title, "-m", body)
+			# Forced: a kill before the pull request was opened leaves the branch behind.
+			run_git(root, "push", "-q", "--force", "origin", f"HEAD:refs/heads/{branch}")
+			said = run_gh(root, "pr", "create", "--base", "main", "--head", branch, "--title", title, "--body", body)
+			return next(line for line in said.splitlines() if line.startswith("https://"))
 
-	def _build(self, note):
-		"""The site's build writes the home index. Until its output is recorded, a kill leaves files whose
-		content nobody knows: they were clean before it, so they are put back whatever they hold."""
-		note["files"].update(dict.fromkeys(HOME_INDEX, ANY))
-		workspace.write_json(self.journal_path, note)
-		run_build(self.main_root)
-		note["files"].update({rel: _digest(self.main_root / rel) for rel in HOME_INDEX})
-		workspace.write_json(self.journal_path, note)
+	def pull(self, branch):
+		"""The branch's pull request (`url`, `state`, `mergeCommit`), or None. A fork's branch of the same name is a stranger's."""
+		rows = json.loads(run_gh(self.main_root, "pr", "list", "--head", branch, "--state", "all", "--json", "url,state,mergeCommit,isCrossRepository"))
+		return next((row for row in rows if not row["isCrossRepository"]), None)
 
-	def apply(self, message, writes, body=""):
-		"""Write what `writes()` returns, formatted, once the clone is current; rebuild the home index,
-		commit and push."""
-		with file_lock(self.lock_path, timeout=self.lock_timeout):
-			self._require_main()
-			self._recover()
-			self._fetch()
-			self._require_level()
-			base = self._merge()
-			self._require_publishable()
-			# Formatted before anything is written or hashed: what is committed is what the site's formatter
-			# leaves alone. A file that is not there needs no deleting, and git refuses to be told of it.
-			files = {rel: shaped(self.main_root, rel, data) for rel, data in writes().items() if data is not None or (self.main_root / rel).exists()}
-			self._require_clean([*files, *HOME_INDEX, *BUILD_READS])
-			note = {"base": base, "message": message, "files": {}}
-			try:
-				self._write(files, note)
-				self._build(note)
-				done = self._commit_push(list(note["files"]), message, note["base"], body)
-			except Exception:
-				self._undo(note)
-				self.journal_path.unlink(missing_ok=True)
-				raise
-			self.journal_path.unlink(missing_ok=True)
-			return done
+	def changed(self, sha):
+		"""(the files a merge wrote, the files it deleted), the home index aside."""
+		names = lambda kind: [rel for rel in self._g("diff", "--name-only", "--no-renames", f"--diff-filter={kind}", f"{sha}^", sha).splitlines() if rel not in HOME_INDEX]
+		return names("AM"), names("D")
 
 	def _blobs(self, rev, rels):
 		"""What `rev` holds at each of `rels`, None where it holds no file: one program for them all."""
@@ -441,49 +244,35 @@ class GitPublisher:
 				found[rel], rest = rest[:size], rest[size + 1 :]
 		return found
 
-	def _same(self, rel, one, other):
-		"""Whether two contents of a page differ by no more than the site's formatting."""
-		return one == other or shaped(self.main_root, rel, one) == shaped(self.main_root, rel, other)
+	def undo(self, branch, sha, body):
+		"""Propose the pages as they were before the merge `sha`, unless someone has changed them since."""
 
-	def revert(self, result):
-		"""Publish the pages as they were before `result`: written and journalled like any publish, so a
-		kill is undone the same way, and the home index is rebuilt from whatever the clone now holds."""
-		if not result or not result.sha or result.sha == result.base:
-			return PublishResult()
-
-		def before():
-			pages = [rel for rel in self._names(result.sha) if rel not in HOME_INDEX]
-			ours, was, now = (self._blobs(rev, pages) for rev in (result.sha, f"{result.sha}^", "HEAD"))
-			if pages and not any(all(self._same(rel, now[rel], then[rel]) for rel in pages) for then in (ours, was)):
+		def before(root):
+			written, deleted = self.changed(sha)
+			pages = [*written, *deleted]
+			ours, was, now = (self._blobs(rev, pages) for rev in (sha, f"{sha}^", MAIN))
+			if any(now[rel] != ours[rel] and shaped(root, rel, now[rel]) != shaped(root, rel, ours[rel]) for rel in pages):
 				raise PublishError("a later commit changed the published pages; put them back by hand")
 			return was
 
-		subject = self._g("log", "-1", "--format=%s", result.sha)
-		return self.apply(f'Revert "{subject}"', before, body=f"This reverts commit {result.sha}.")
+		return self.propose(branch, f'Revert "{self._g("log", "-1", "--format=%s", sha)}"', body, before)
 
-	def live(self, sha, written, deleted, fetch, base, sleep):
-		"""(problems, attempts) of the live test of commit `sha`: the pages it wrote are served and the
-		pages it deleted answer 404, or are as origin has them where someone has committed on top, the
-		site's formatter first of all."""
+	def live(self, sha, fetch, base, sleep):
+		"""(problems, attempts) of the live test of the merge `sha`: the pages it wrote are served and the
+		pages it deleted answer 404, or are as origin has them where someone has committed on top."""
+		written, deleted = self.changed(sha)
 		rels = [*written, *deleted, *HOME_INDEX]
 		ours = self._blobs(sha, rels)
-		expected = {rel: {None if ours[rel] is None else site.lf(ours[rel])} for rel in written} | {rel: {None} for rel in deleted}
+		expected = {rel: {site.lf(ours[rel])} for rel in written} | {rel: {None} for rel in deleted}
 		index = {rel: ([p for p in written if _quotes(ours[rel], p)], [p for p in deleted if not _quotes(ours[rel], p)]) for rel in HOME_INDEX if ours[rel] is not None}
-		seen = [sha]
 
 		def newer():
-			if not self.has_remote:
-				return
-			with file_lock(self.lock_path, timeout=self.lock_timeout):
-				try:
+			try:
+				with file_lock(self.lock_path, timeout=self.lock_timeout):
 					self._fetch()
-					tip = self._g("rev-parse", "FETCH_HEAD")
-				except PublishError:
-					return
-				if tip == seen[-1] or not _ok(self.main_root, "merge-base", "--is-ancestor", sha, tip):
-					return
-				theirs = self._blobs(tip, rels)
-			seen.append(tip)
+			except PublishError:
+				return
+			theirs = self._blobs(MAIN, rels)
 			for rel, wanted in expected.items():
 				wanted.add(None if theirs[rel] is None else site.lf(theirs[rel]))
 			for rel, (listed, unlisted) in index.items():
@@ -491,3 +280,38 @@ class GitPublisher:
 				unlisted[:] = [p for p in unlisted if not _quotes(theirs[rel], p)]
 
 		return live_check_until(fetch, base, expected, sleep, index, newer)
+
+	def follow(self, branch, fetch, base, sleep, again):
+		"""Where the pull request of `branch` stands, with what the owner must know printed: `none`, `open`,
+		`closed`, `live`, `broken` (merged, and the site does not serve it) or `undone`; and the merge.
+		A broken one gets a pull request that undoes it. `again` is the command that asks next."""
+		pull = self.pull(branch)
+		if pull is None:
+			return "none", None
+		if pull["state"] == "OPEN":
+			print(f"waiting for the owner to merge {pull['url']}\nThen run: {again}")
+			return "open", None
+		if pull["state"] == "CLOSED":
+			print(f"{pull['url']} was closed without a merge: the site is unchanged.")
+			return "closed", None
+		undo = self.pull(f"{branch}-undo")
+		if undo and undo["state"] == "MERGED":
+			print(f"{undo['url']} was merged: the site is as it was before.")
+			return "undone", None
+		sha = pull["mergeCommit"]["oid"]
+		self._fetch()
+		problems, attempts = self.live(sha, fetch, base, sleep)
+		if not problems:
+			if undo and undo["state"] == "OPEN":
+				print(f"The site is right now. Close {undo['url']}: merging it would undo this.")
+			return "live", sha
+		print(f"the live test failed after {attempts} attempt(s):")
+		for problem in problems:
+			print(f"  {problem}")
+		try:
+			url = undo["url"] if undo else self.undo(f"{branch}-undo", sha, f"Undoes {pull['url']}, which failed the live test.")
+		except (PublishError, OSError) as exc:
+			print(f"the change is still live, and no pull request to undo it could be opened: {exc}")
+		else:
+			print(f"the change is still live. To undo it, the owner merges {url}\nThen run: {again}")
+		return "broken", sha

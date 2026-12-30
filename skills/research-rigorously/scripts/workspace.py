@@ -5,9 +5,10 @@
 <topic>/sources/         saved page text and how each page was read
 <topic>/ch<n>/           each step's brief and reply
 <topic>/site/, reread/   publishing's scratch: the rendered pages and the pages read again
-<topic>/publish.json     the pages' date and names, and whether they passed the live test
+<topic>/publish.json     the branch of the pages' pull request, and whether they passed the live test
 <topic>.topic.lock       held while the topic is published or removed
-<topic>.removing         a removal whose live test is still owed
+<topic>.removing         the branch of a removal's pull request
+.site/                   the checkout that a change to the site is made in
 .inputs/<hash>/          what `rr read` saved, before there is a plan
 """
 
@@ -35,6 +36,10 @@ def _root(state_root=None):
 def publish_lock_file(state_root=None):
 	"""The one publish lock, shared by every run."""
 	return _root(state_root) / "publish.lock"
+
+
+def site_checkout(state_root=None):
+	return _root(state_root) / ".site"
 
 
 class Layout:

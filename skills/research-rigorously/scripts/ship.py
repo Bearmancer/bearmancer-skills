@@ -1,16 +1,15 @@
-"""Publishing: the gate, the pages, the commit and the live test (`rr publish`, and `rr resume` after it).
+"""Publishing: the gate, the pages, their pull request and the live test (`rr publish`, and `rr resume` after it).
 
-The commit is found on main by its subject, so a run killed after the push goes on at the live test.
-A run whose live test failed reads every source again and publishes again. A run whose pages are live
-deletes its own state.
+The run knows its pull request by the branch in `publish.json`. While that is open the run waits. Once the
+owner has merged it, the live test runs. A run whose pages are live deletes its own state.
 """
 
 import contextlib
 import hashlib
+import secrets
 import shutil
 import time
 from concurrent.futures import ThreadPoolExecutor
-from pathlib import Path
 from urllib.parse import urlparse
 
 from . import chapter, cli, gate, site, workspace
@@ -54,29 +53,40 @@ def clear_state(layout):
 
 def _publish(layout, record, reader, drop_source, fetch, sleep):
 	run = runs.Run(layout, **reader)
+	topic, again = layout.topic, f"rr resume --topic {layout.topic}"
 	try:
-		publisher = GitPublisher(run.meta["site_root"], state_root=layout.state_root)
-		message = f"Publish {run.mode} {layout.topic} ({run.meta['id']})"
-		commit = publisher.standing(message)
-		if commit is None:
-			if why := site.reserved(publisher.main_root, layout.topic):
-				raise PublishError(why)
-			passed = _gate(run, reader, drop_source)
-			if passed is None:
-				return cli.WAITING
-			chapters, dois, dead = passed
-			_report(run, chapters, dois, dead)
-			date = record.get("date") or time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
-			record = {"date": date, "live": False, "pages": _render(run, chapters, date), "site_url": run.meta["site_url"]}
-			workspace.write_json(layout.published, record)
-			commit = publisher.apply(message, lambda: _writes(publisher.main_root, layout.topic, layout.site, record["pages"]))
-		elif "pages" not in record:
-			# publish.json is gone: the commit says what it wrote.
-			record = {"pages": publisher.written_in(commit.sha), "site_url": run.meta["site_url"]}
-		return _live(run, publisher, commit, record, fetch, sleep)
+		publisher = GitPublisher(run.meta["site_root"], layout.state_root)
+		site_url = run.meta["site_url"].rstrip("/")
+		if branch := record.get("branch"):
+			state, sha = publisher.follow(branch, fetch, site_url, sleep, again)
+			if state == "live":
+				written, deleted = publisher.changed(sha)
+				workspace.write_json(layout.published, {"live": True, "site_url": site_url, "pages": written})
+				for rel in deleted:
+					print(f"deleted from the site: {rel}")
+				print("published:")
+				_print_urls(site_url, written)
+				return cli.DONE
+			if state in ("closed", "undone"):
+				layout.published.unlink()
+				print(f"To propose the pages again: rr publish --topic {topic}")
+			if state != "none":
+				return cli.WAITING if state == "open" else cli.FAILED
+		passed = _gate(run, reader, drop_source)
+		if passed is None:
+			return cli.WAITING
+		chapters, dois, dead = passed
+		_report(run, chapters, dois, dead)
+		branch = branch or f"rr/{topic}-{secrets.token_hex(3)}"
+		# Before the push: a run killed after it finds its pull request by this.
+		workspace.write_json(layout.published, {"branch": branch})
+		date = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
+		url = publisher.propose(branch, f"Publish {run.mode} {topic}", f"After the merge, `{again}` tests the live pages.", lambda root: _writes(run, chapters, date, root))
 	except PublishError as exc:
 		print(f"error: publish failed: {exc}")
 		return cli.FAILED
+	print(f"nothing is live yet. The owner reads and merges {url}\nThen run: {again}")
+	return cli.WAITING
 
 
 # ---------------------------------------------------------------- the gate
@@ -292,10 +302,10 @@ def _part(ch):
 	return out
 
 
-def _render(run, chapters, date):
+def _render(run, chapters, date, main_root):
 	"""Write the run's pages into its own site directory; return their names."""
 	plan, mode, topic = run.plan, run.mode, run.layout.topic
-	out, main_root = run.layout.site, Path(run.meta["site_root"])
+	out = run.layout.site
 	shutil.rmtree(out, ignore_errors=True)
 	out.mkdir(parents=True)
 	site.sync_assets(out, main_root)
@@ -328,8 +338,12 @@ def _render(run, chapters, date):
 	return rendered_files(out)
 
 
-def _writes(root, topic, source, names):
-	"""What the publish commit holds: the run's pages, and a deletion for each page they replace."""
+def _writes(run, chapters, date, root):
+	"""What the pull request holds: the run's pages, and a deletion for each page they replace."""
+	topic, source = run.layout.topic, run.layout.site
+	if why := site.reserved(root, topic):
+		raise PublishError(why)
+	names = _render(run, chapters, date, root)
 	return {**{rel: (source / rel).read_bytes() for rel in names}, **dict.fromkeys(_replaced(root, topic, names))}
 
 
@@ -338,36 +352,7 @@ def _replaced(root, topic, kept):
 	return [rel for path in resolve_footprint(root, topic) if (rel := path.relative_to(root).as_posix()) not in kept]
 
 
-# ---------------------------------------------------------------- the live test
-
-
 def _print_urls(site_url, names):
 	for rel in names:
 		if rel.endswith(".html"):
-			print(f"  {site_url.rstrip('/')}/{rel}")
-
-
-def _live(run, publisher, commit, record, get, sleep):
-	root, base = publisher.main_root, run.meta["site_url"].rstrip("/")
-	deleted = publisher.deleted_in(commit.sha) if commit.sha != commit.base else []
-	problems, attempts = publisher.live(commit.sha, record["pages"], deleted, get, base, sleep)
-	if problems:
-		# Said first: whatever becomes of the revert, the owner knows what is wrong with the live pages.
-		print(f"the live test failed after {attempts} attempt(s):")
-		for problem in problems:
-			print(f"  {problem}")
-		try:
-			publisher.revert(commit)
-		except (PublishError, OSError) as exc:
-			print(f"the pages are still up: the revert was refused: {exc}")
-			_print_urls(record["site_url"], record["pages"])
-			print(f"Settle that in {root}, then run `rr resume --topic {run.layout.topic}`: it tests the pages again, and reverts them if they still fail.")
-			return cli.FAILED
-		print(f"the publish was reverted on main. `rr resume --topic {run.layout.topic}` checks every source again and publishes again; unchanged pages need no helper.")
-		return cli.FAILED
-	workspace.write_json(run.layout.published, {**record, "live": True})
-	for rel in deleted:
-		print(f"deleted from the site: {rel}")
-	print("published:")
-	_print_urls(record["site_url"], record["pages"])
-	return cli.DONE
+			print(f"  {site_url}/{rel}")
