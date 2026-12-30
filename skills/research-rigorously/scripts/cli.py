@@ -16,7 +16,7 @@ Exit codes:
 	0  done
 	1  failed: the reason is printed, and a missing program or setting is named
 	2  the command line is wrong
-	3  waiting: for a step's reply, or for the owner's choice
+	3  waiting: for a step's reply, for the owner's choice, or for the owner to merge a pull request
 """
 
 import argparse
@@ -123,11 +123,12 @@ def cmd_start(args, reader):
 	if not (site_root / ".git").exists():
 		return _fail(f"the site root {site_root} is not a git clone; clone the site repo first")
 	try:
-		# Level with origin, and publishable, before any work is spent on the run.
-		GitPublisher(site_root, state_root=layout.state_root).sync()
+		# Publishable before any work is spent on the run.
+		with GitPublisher(site_root, layout.state_root).tree() as root:
+			why = site.reserved(root, plan["topic"])
 	except (PublishError, OSError) as exc:
 		return _fail(f"the site clone is not ready: {exc}")
-	if why := site.reserved(site_root, plan["topic"]):
+	if why:
 		return _fail(why)
 	store = None
 	if plan.get("input"):

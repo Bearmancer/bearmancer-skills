@@ -1,9 +1,12 @@
+"""`rr remove`: a topic's pages leave the site by pull request, and its run state goes once they are gone."""
+
 import re
+import secrets
 import shutil
 import time
 from pathlib import Path
 
-from . import site, workspace
+from . import cli, site, workspace
 from .publish import GitPublisher, PublishError, default_live_fetch, topic_lock
 
 HREF = re.compile(r'href="([^"]*)"')
@@ -75,93 +78,54 @@ def main(
 
 
 def _remove(site_root, layout, site_url, dry_run, force, fetch, sleep):
-	topic, state_root = layout.topic, layout.state_root
-	message, marker = f"Remove {topic}", layout.removing
-	publisher = GitPublisher(site_root, state_root=state_root) if (site_root / ".git").exists() else None
-	if publisher and not dry_run:
-		try:
-			publisher.recover()
-		except (PublishError, OSError) as exc:
-			print(f"error: publish failed: {exc}")
-			return 1
-	# After the recovery: what a killed publish half wrote is not a folder of the owner's.
-	if why := site.reserved(site_root, topic):
-		print(f"error: {why}")
-		return 1
-	removal = resolve_footprint(site_root, topic)
-	done = None
-	# A removal that was cut short after its commit goes on at the live test.
-	if publisher and not (removal or dry_run) and marker.is_file():
-		try:
-			done = publisher.standing(message)
-		except (PublishError, OSError) as exc:
-			print(f"error: publish failed: {exc}")
-			return 1
-	if done:
-		rels, hits = publisher.deleted_in(done.sha), []
-	else:
-		rels = [p.relative_to(site_root).as_posix() for p in removal]
-		hits = find_references(site_root, topic, removal, skip_root=site_root / topic)
-	if not rels:
-		print(f"error: no published footprint for topic {topic!r}; nothing to remove")
-		return 1
-	if dry_run:
-		print(f"would remove {len(rels)} path(s) for topic {topic}:")
-		for rel in rels:
-			print(f"  {rel}")
-		if layout.root.exists():
-			print(f"  {layout.root} (run state)")
+	topic, marker, again = layout.topic, layout.removing, "the same rr remove command again"
+
+	def footprint(root):
+		return [p.relative_to(root).as_posix() for p in resolve_footprint(root, topic)]
+
+	try:
+		publisher = GitPublisher(site_root, layout.state_root)
+		branch = workspace.read_json(marker, {}).get("branch")
+		if branch and not dry_run:
+			state, sha = publisher.follow(branch, fetch or default_live_fetch, site_url.rstrip("/"), sleep, again)
+			if state == "live":
+				print("removed:")
+				for rel in publisher.changed(sha)[1]:
+					print(f"  {rel}")
+				shutil.rmtree(layout.root, ignore_errors=True)
+				marker.unlink()
+				return cli.DONE
+			if state in ("closed", "undone"):
+				marker.unlink()
+			if state != "none":
+				return cli.WAITING if state == "open" else cli.FAILED
+		with publisher.tree() as root:
+			if why := site.reserved(root, topic):
+				raise PublishError(why)
+			rels = footprint(root)
+			hits = find_references(root, topic, [root / rel for rel in rels], skip_root=root / topic)
+		if not rels:
+			raise PublishError(f"no published footprint for topic {topic!r}; nothing to remove")
+		if dry_run:
+			print(f"would remove {len(rels)} path(s) for topic {topic}:")
+			for rel in rels:
+				print(f"  {rel}")
+			if layout.root.exists():
+				print(f"  {layout.root} (run state)")
 		if hits:
-			print(f"{len(hits)} inbound reference(s) would block removal:")
+			print(f"{len(hits)} inbound reference(s) to {topic}{'' if force else ' block removal without --force'}:")
 			for hit in hits:
 				print(f"  {hit}")
-		else:
-			print("no inbound references")
-		print("dry run: nothing published")
-		return 0
-	if hits and not force:
-		print(f"error: {len(hits)} inbound reference(s) to {topic}; re-run with --force to remove anyway:")
-		for hit in hits:
-			print(f"  {hit}")
-		return 1
-	if hits:
-		print(f"warning: leaving {len(hits)} inbound reference(s) behind (--force):")
-		for hit in hits:
-			print(f"  {hit}")
-
-	publisher = publisher or GitPublisher(site_root, state_root=state_root)
-	result = done
-	if not result:
-		try:
-			# Before the commit: from then on, only this says that a live test is still owed.
-			workspace._atomic_write(marker, "")
-			result = publisher.apply(message, lambda: dict.fromkeys(rels))
-		except (PublishError, OSError) as exc:
-			marker.unlink(missing_ok=True)
-			print(f"error: publish failed: {exc}")
-			return 1
-
-	base = site_url.rstrip("/")
-	problems, attempts = publisher.live(result.sha, [], rels, fetch or default_live_fetch, base, sleep)
-	print("removed:")
-	for rel in rels:
-		print(f"  {rel}")
-	print("index regenerated")
-	print(f"sha: {result.sha}")
-	print(f"pushed: {'yes' if result.pushed else 'no'}")
-	if problems:
-		print(f"live check: FAILED after {attempts} attempt(s):")
-		for problem in problems:
-			print(f"  {problem}")
-		try:
-			publisher.revert(result)
-		except (PublishError, OSError) as exc:
-			print(f"the removal is still live: the revert was refused: {exc}\nSettle that in {site_root}, then run rr remove again: it tests the site again, and reverts if it still fails.")
-			return 1
-		marker.unlink(missing_ok=True)
-		print("the publish was reverted on main")
-		return 1
-	shutil.rmtree(layout.root, ignore_errors=True)
-	marker.unlink(missing_ok=True)
-	print(f"live check: {len(rels)} removed URL(s) 404, and the home index lists none of them ({attempts} attempt(s))")
-	return 0
+		if dry_run:
+			print("dry run: nothing changed")
+			return cli.DONE
+		if hits and not force:
+			return cli.FAILED
+		branch = branch or f"rr/remove-{topic}-{secrets.token_hex(3)}"
+		workspace.write_json(marker, {"branch": branch})
+		url = publisher.propose(branch, f"Remove {topic}", "After the merge, `rr remove` run again tests that the pages are gone.", lambda root: dict.fromkeys(footprint(root)))
+	except (PublishError, OSError) as exc:
+		print(f"error: remove failed: {exc}")
+		return cli.FAILED
+	print(f"nothing is removed yet. The owner reads and merges {url}\nThen run: {again}")
+	return cli.WAITING

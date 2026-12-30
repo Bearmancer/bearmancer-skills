@@ -492,9 +492,6 @@ if problems:
 	sys.exit("\n".join(problems))
 """
 
-# What the checks replace, for the checks that run them as they are.
-REAL_FIND, REAL_FORMAT, REAL_PYTHON = publishing.find_dprint, publishing.format_page, publishing.run_python
-
 
 def build_here(cwd, script, *args):
 	"""The clone's build.py run in this process: an interpreter for each build is most of a second in all."""
@@ -536,17 +533,6 @@ def elsewhere(e, message, change):
 	git(tree, "add", "-A")
 	git(tree, "commit", "-q", "-m", message)
 	git(tree, "push", "-q", "origin", "main")
-
-
-def bot(e):
-	"""The site's workflow: it reformats what was pushed, the index files aside, and commits on top."""
-
-	def reformat(tree):
-		for page in tree.rglob("*.html"):
-			if page != tree / "index.html":
-				page.write_bytes(stand_in(page.read_bytes(), b"\t\t\t"))
-
-	elsewhere(e, "style: dprint fmt", reformat)
 
 
 def green(e):
@@ -673,7 +659,9 @@ class Sandbox:
 		self.hub = functools.partial(stand_in_hub, self.web)
 		self.topic = self.plan["topic"]
 		self.layout = workspace.Layout(self.tmp / "state", self.topic)
-		self.out, self.live_status, self._served = "", None, {}
+		self.out, self.live_status, self._served, self.pulls = "", None, {}, []
+		config = self.clone / ".git" / "config"
+		config.write_text(config.read_text(encoding="utf-8").replace("../remote.git", self.remote.as_posix()), encoding="utf-8")
 
 	@property
 	def reader(self):
@@ -691,9 +679,26 @@ class Sandbox:
 		body = self._served[sha].get(url.removeprefix(f"{SITE}/"))
 		return (404, b"") if body is None else (200, body)
 
+	def gh(self, _cwd, *args):
+		"""GitHub's pull requests, as far as rr asks for them."""
+		option = dict(zip(args[2::2], args[3::2], strict=True))
+		if args[1] == "list":
+			return json.dumps([pull for pull in reversed(self.pulls) if pull["head"] == option["--head"]])
+		self.pulls.append({"head": option["--head"], "title": option["--title"], "url": f"https://hub.test/pull/{len(self.pulls) + 1}", "state": "OPEN", "mergeCommit": None, "isCrossRepository": False})
+		return self.pulls[-1]["url"]
+
+	def merge(self):
+		"""The owner squash-merges the newest pull request."""
+		pull, tree = self.pulls[-1], _clone_of(self, "elsewhere")
+		git(tree, "fetch", "-q", "origin", pull["head"])
+		git(tree, "merge", "-q", "--squash", "FETCH_HEAD")
+		git(tree, "commit", "-q", "-m", pull["title"])
+		git(tree, "push", "-q", "origin", "main")
+		pull.update(state="MERGED", mergeCommit={"oid": ref(self.remote)})
+
 	def main(self, *argv, live=None):
 		out = io.StringIO()
-		with contextlib.redirect_stdout(out), contextlib.redirect_stderr(out), self.hub():
+		with contextlib.redirect_stdout(out), contextlib.redirect_stderr(out), self.hub(), patched(publishing, "run_gh", self.gh):
 			code = cli.main(list(argv), reader=self.reader, publisher={"fetch": live or self.live, "sleep": lambda _s: None})
 		self.out = out.getvalue()
 		return code
@@ -735,8 +740,16 @@ class Sandbox:
 		assert self.rr("resume") == cli.DONE, self.out
 		return self
 
-	def publish(self, *args, **kw):
-		return self.rr("publish", *args, **kw)
+	def publish(self):
+		"""Publish, and merge the pull request when one was opened."""
+		opened, code = len(self.pulls), self.rr("publish")
+		if len(self.pulls) == opened:
+			return code
+		assert code == cli.WAITING and self.pulls[-1]["url"] in self.out, self.out
+		self.merge()
+		said, code = self.out, self.rr("resume")
+		self.out = said + self.out
+		return code
 
 	def page(self, rel):
 		code, body = self.live(f"{SITE}/{rel}")
@@ -878,14 +891,25 @@ def _():
 			assert raises(KeyboardInterrupt, lambda: e.publish()), "killed in the publish gate"
 		assert e.commits() == ["A site"] and e.held() == []
 
+		real_gh = e.gh
+
+		def opened(*args):
+			real_gh(*args)
+			if args[2] == "create":
+				raise KeyboardInterrupt
+
+		with patched(e, "gh", opened):
+			assert raises(KeyboardInterrupt, lambda: e.rr("publish")), "killed once the pull request was open"
+		assert e.rr("resume") == cli.WAITING and len(e.pulls) == 1 and e.commits() == ["A site"], e.out
+		e.merge()
+		fetched = list(e.web.fetched)
+
 		def killed(_url):
 			raise KeyboardInterrupt
 
-		assert raises(KeyboardInterrupt, lambda: e.publish(live=killed)), "killed after the push, before the live test"
-		assert len(e.commits()) == 2
-		fetched = list(e.web.fetched)
+		assert raises(KeyboardInterrupt, lambda: e.rr("resume", live=killed)), "killed in the live test"
 		assert e.rr("resume") == cli.DONE, e.out
-		assert len(e.commits()) == 2 and e.web.fetched == fetched, "neither the pages nor the commit are made again"
+		assert len(e.commits()) == 2 and len(e.pulls) == 1 and e.web.fetched == fetched, "neither the pages nor the pull request are made again"
 
 
 # ---------------------------------------------------------------- publishing
@@ -946,9 +970,6 @@ def _():
 			assert ("It has three terminals." in e.page(LESSON)) is bool(rule), (rule, e.out)
 
 
-PDF_URL, SOUND_URL = "https://a.test/paper.pdf", "https://a.test/talk.mp3"
-
-
 # ---------------------------------------------------------------- what the review found
 
 
@@ -965,10 +986,6 @@ def patched(owner, name, value):
 			setattr(owner, name, saved)
 
 
-def kill(*_args, **_kw):
-	raise KeyboardInterrupt
-
-
 def status(e):
 	return git(e.clone, "status", "--porcelain")
 
@@ -977,174 +994,94 @@ def wrong_sides(*wrong, **reply):
 	return lambda job: {**agree(job), "wrong_sides": [{"id": qid, "takes": takes} for qid, takes in wrong], **reply}
 
 
-@check("ship.the-owners-unpushed-commits-stay-at-home")
+@check("ship.the-owners-clone-is-left-as-it-is")
 def _():
 	with sandbox() as e:
 		e.ready()
+		git(e.clone, "switch", "-q", "-c", "wip")
 		(e.clone / "wip.txt").write_text("draft", encoding="utf-8")
 		git(e.clone, "add", "wip.txt")
 		git(e.clone, "commit", "-q", "-m", "WIP draft")
-		assert e.publish() == cli.FAILED and "not on origin" in e.out and "WIP draft" in e.out, e.out
-		assert e.commits() == ["A site"]
-		git(e.clone, "reset", "-q", "--hard", "HEAD~1")
-		real = publishing.GitPublisher._g
-
-		def no_push(self, *args, **kw):
-			if args[0] == "push":
-				raise KeyboardInterrupt
-			return real(self, *args, **kw)
-
-		with patched(publishing.GitPublisher, "_g", no_push):
-			assert raises(KeyboardInterrupt, e.publish)
-		assert e.rr("resume") == cli.DONE and len(e.commits()) == 2, "the publisher's own unpushed commit is recovered: " + e.out
+		(e.clone / "wip.txt").write_text("more", encoding="utf-8")
+		(e.clone / "answers").mkdir(exist_ok=True)
+		(e.clone / "answers" / "answer-draft.html").write_text("<h1>Draft</h1>", encoding="utf-8")
+		was = (status(e), git(e.clone, "rev-parse", "HEAD", "--abbrev-ref", "HEAD"))
+		assert e.publish() == cli.DONE, e.out
+		assert (status(e), git(e.clone, "rev-parse", "HEAD", "--abbrev-ref", "HEAD")) == was
+		assert e.page("wip.txt") is None and "draft" not in e.page("index.html").lower() and "WIP draft" not in e.commits()
 
 
-# ---- a kill at every step
-
-# The git commands that change the clone; with each file write, the steps a kill can fall between.
-CHANGES = ("add", "commit", "push", "reset", "restore", "clean", "revert")
-ANSWER, RULES_PAGE, OTHER = "answers/answer-transistors.html", "answers/rules-transistors.html", "answers/answer-other.html"
-OLD = {ANSWER: b"\t<h1>Old</h1>\n", RULES_PAGE: b"\t<h1>Rules</h1>\n"}
-NEW = {ANSWER: b"\t<h1>New</h1>\n", RULES_PAGE: None}
+OLD_PAGES = {"answers/answer-transistors.html": b"\t<h1>Old</h1>\n"}
 
 
-def publisher_of(tmp):
-	return publishing.GitPublisher(Path(tmp) / "git" / "site", state_root=Path(tmp) / "state")
-
-
-@contextlib.contextmanager
-def before_each_change(seen, within=None):
-	"""Call `seen` before each change the publisher makes to the clone, counted from its method `within`."""
-	real_git, real_write = publishing.GitPublisher._g, workspace._atomic_write
-	armed = [within is None]
-
-	def change():
-		if armed[0]:
-			seen()
-
-	def git_(self, *args, **kw):
-		if args[0] in CHANGES:
-			change()
-		done = real_git(self, *args, **kw)
-		if args[0] == "push":
-			# The one step nothing follows in the clone: what the publisher does next is its own.
-			change()
-		return done
-
-	def write(path, data):
-		change()
-		real_write(path, data)
-
-	real_build = publishing.run_build
-
-	def built(root):
-		# Before it, the clone is as the last write left it; a kill inside it has its own check.
-		real_build(root)
-		change()
-
-	with patched(publishing.GitPublisher, "_g", git_), patched(workspace, "_atomic_write", write), patched(publishing, "run_build", built):
-		if within is None:
-			yield
-			return
-		real = getattr(publishing.GitPublisher, within)
-
-		def entered(*args, **kw):
-			armed[0] = True
-			return real(*args, **kw)
-
-		with patched(publishing.GitPublisher, within, entered):
-			yield
-
-
-def every_kill(base, operation, within=None):
-	"""The site as a kill before each step of `operation` would leave it: the operation runs once, on a
-	copy of `base`, and the disk is kept as each step begins. Yields them in turn, at the path it ran at."""
-	with temp() as tmp:
-		work, kept = Path(tmp) / "work", []
-		shutil.copytree(base, work)
-
-		def keep():
-			kept.append(Path(tmp) / f"at-{len(kept) + 1}")
-			shutil.copytree(work, kept[-1], ignore=shutil.ignore_patterns("*.lock"))
-
-		with before_each_change(keep, within):
-			operation(work)
-		assert len(kept) > 4, f"only {len(kept)} steps"
-		for step, snapshot in enumerate(kept, 1):
-			shutil.rmtree(work, onexc=_writable)
-			shutil.copytree(snapshot, work)
-			yield step, Sandbox(work)
-
-
-def whole(e, *states):
-	"""The clone is clean and level with its remote, and the topic's pages are all of one state."""
-	assert status(e) == "", status(e)
-	assert ref(e.clone / ".git") == ref(e.remote), "not level with origin"
-	found = {rel: (e.clone / rel).read_bytes() if (e.clone / rel).exists() else None for rel in states[0]}
-	assert found in states, found
-
-
-def recovers(operation, meanwhile, before, after):
-	"""A kill at each step is undone or finished; `meanwhile` is what the owner does before the next run."""
-	for step, e in every_kill(before, operation):
-		try:
-			if meanwhile:
-				meanwhile(e)
-			publisher_of(e.tmp).recover()
-			whole(e, *after)
-		except Exception as exc:
-			raise AssertionError(f"killed at step {step}: {exc}") from exc
-
-
-def publish_kills(meanwhile=None):
-	with temp() as base:
-		Sandbox(base)
-		publisher_of(base).apply("Publish old", lambda: dict(OLD))
-		recovers(lambda tmp: publisher_of(tmp).apply("Publish new", lambda: dict(NEW)), meanwhile, base, (OLD, NEW))
-
-
-@check("ship.a-kill-at-any-step-of-a-publish-is-recovered")
+@check("ship.a-kill-at-any-step-opens-one-pull-request")
 def _():
-	publish_kills()
+	real_git, real_clear = publishing.run_git, publishing.GitPublisher._clear
+	with sandbox() as e:
+		publisher = publishing.GitPublisher(e.clone, e.tmp / "state")
+		for step in range(1, 30):
+			count, dead, branch = [0], [False], f"rr/kill-{step}"
+
+			def dies(call, count=count, dead=dead, step=step):
+				def run(*args):
+					count[0] += 1
+					if count[0] == step:
+						dead[0] = True
+						raise KeyboardInterrupt
+					return call(*args)
+
+				return run
+
+			propose = lambda branch=branch: publisher.propose(branch, "Publish old", "body", lambda _root: dict(OLD_PAGES))
+			# A killed process clears nothing up.
+			with patched(publishing, "run_git", dies(real_git)), patched(publishing, "run_gh", dies(e.gh)), patched(publishing.GitPublisher, "_clear", lambda self, dead=dead: dead[0] or real_clear(self)):
+				killed = raises(KeyboardInterrupt, propose)
+			if not killed:
+				break
+			with patched(publishing, "run_gh", e.gh):
+				publisher.pull(branch) or propose()
+			assert [pull["head"] for pull in e.pulls].count(branch) == 1 and status(e) == "", step
+			assert git(e.remote, "rev-list", "--count", f"main..{branch}") == "1", step
+		assert 6 < step < 29 and not publisher.checkout.exists(), step
 
 
-def removal(tmp, **kw):
-	e = Sandbox(tmp)
-	return e.main("remove", "--state-root", str(e.tmp / "state"), "--site-root", str(e.clone), "--topic", "transistors", "--site-url", SITE, **kw)
-
-
-# ---------------------------------------------------------------- the site's own build and formatter
-
-
-@check("ship.a-build-that-fails-is-refused-and-restored")
+@check("ship.a-merge-that-fails-the-live-test-is-undone-by-pull-request")
 def _():
-	def publish(tmp):
-		publisher_of(tmp).apply("Publish x", lambda: dict(OLD))
-
-	def refusal(tmp):
-		try:
-			publish(tmp)
-		except publishing.PublishError as exc:
-			return str(exc)
-		raise AssertionError("published")
-
-	with temp() as tmp:
-		e = Sandbox(tmp)
-		draft = e.clone / "answers" / "answer-draft.html"
-		draft.parent.mkdir()
-		draft.write_text("<h1>Draft</h1>", encoding="utf-8")
-		why = refusal(tmp)
-		assert "uncommitted" in why and "answer-draft.html" in why, "the index would list the owner's draft: " + why
-		draft.unlink()
-		(e.clone / "build.py").write_text("import sys\nsys.exit('broken link: kant.html -> gone.html')\n", encoding="utf-8")
-		git(e.clone, "commit", "-q", "-m", "A broken build", "--", "build.py")
-		git(e.clone, "push", "-q", "origin", "main")
-		why = refusal(tmp)
-		assert "broken link: kant.html -> gone.html" in why and "build.py" in why, why
-		assert status(e) == "" and e.commits()[0] == "A broken build", (status(e), e.commits())
+	with sandbox() as e:
+		e.ready()
+		e.live_status = 500
+		assert e.publish() == cli.FAILED and "HTTP 500" in e.out and e.pulls[-1]["url"] in e.out, e.out
+		assert [pull["title"] for pull in e.pulls] == ["Publish learn transistors", 'Revert "Publish learn transistors"']
+		assert e.rr("resume") == cli.FAILED and len(e.pulls) == 2, "one undo is enough: " + e.out
+		e.pulls.append({**e.pulls[-1], "url": "https://hub.test/stranger", "isCrossRepository": True})
+		assert e.rr("resume") == cli.FAILED and "stranger" not in e.out, "a fork's pull request is not ours: " + e.out
+		e.pulls.pop()
+		e.merge()
+		e.live_status = None
+		assert e.rr("resume") == cli.FAILED and "as it was before" in e.out and e.page(LESSON) is None and "transistors" not in e.page("index.html"), e.out
+		assert e.rr("publish") == cli.WAITING and len(e.pulls) == 3, e.out
+		e.pulls[-1]["state"] = "CLOSED"
+		assert e.rr("resume") == cli.FAILED and "closed without a merge" in e.out, e.out
+		assert e.publish() == cli.DONE and e.page(LESSON), e.out
 
 
-# A dprint to put on PATH: it takes only what the real one does, and writes the line ends Windows would.
+@check("ship.a-page-that-came-late-needs-no-undo")
+def _():
+	with sandbox() as e:
+		e.ready()
+		e.live_status = 404
+		assert e.publish() == cli.FAILED, e.out
+		e.live_status = None
+		assert e.rr("resume") == cli.DONE and f"Close {e.pulls[-1]['url']}" in e.out, e.out
+
+
+@check("ship.a-build-that-fails-is-refused")
+def _():
+	with sandbox() as e:
+		e.ready()
+		elsewhere(e, "A broken build", lambda tree: (tree / "build.py").write_text("import sys\nsys.exit('broken link: kant.html -> gone.html')\n", encoding="utf-8"))
+		assert e.publish() == cli.FAILED and "broken link: kant.html -> gone.html" in e.out and "build.py" in e.out, e.out
+		assert not e.pulls and not (e.tmp / "state" / ".site").exists()
 
 
 # ---------------------------------------------------------------- remove
@@ -1167,16 +1104,15 @@ def _():
 		assert e.publish() == cli.DONE, e.out
 		args = ("--site-root", str(e.clone), "--topic", "transistors", "--site-url", SITE)
 		assert e.rr("remove", *args, "--dry-run") == cli.DONE and LESSON in e.out and e.page(LESSON), e.out
-		(e.clone / "note.html").write_text(f'<a href="{LESSON}">see</a>', encoding="utf-8")
-		assert e.rr("remove", *args) == cli.FAILED and "inbound reference" in e.out and e.page(LESSON), e.out
-		(e.clone / "note.html").unlink()
+		elsewhere(e, "A link", lambda tree: (tree / "note.html").write_text(f'<a href="{LESSON}">see</a>', encoding="utf-8"))
+		assert e.rr("remove", *args) == cli.FAILED and "inbound reference" in e.out and len(e.pulls) == 1, e.out
+		elsewhere(e, "No link", lambda tree: (tree / "note.html").unlink())
 		assert not e.layout.root.exists()
 		assert e.start() == cli.WAITING, e.out
-		e.live_status = 500
-		assert e.rr("remove", *args) == cli.FAILED and "reverted" in e.out, e.out
-		e.live_status = None
-		assert e.page(LESSON) and e.layout.root.exists()
-		assert e.rr("remove", *args) == cli.DONE, e.out
+		assert e.rr("remove", *args) == cli.WAITING and e.page(LESSON) and len(e.pulls) == 2, e.out
+		assert e.rr("remove", *args) == cli.WAITING and len(e.pulls) == 2, e.out
+		e.merge()
+		assert e.layout.root.exists() and e.rr("remove", *args) == cli.DONE, e.out
 		assert e.page(LESSON) is None and "transistors" not in e.page("index.html") and not e.layout.root.exists()
 		green(e)
 
@@ -1220,9 +1156,10 @@ WORKERS = 8
 
 
 def _run(name):
-	# A CI runner has no dprint: every check formats with the stand-in unless it brings its own.
+	# A CI runner has no dprint: every check formats with the stand-in.
 	hub_script.ADDRESS = NO_HUB
 	publishing.find_dprint = lambda: "dprint"
+	publishing.find_gh = lambda: "gh"
 	publishing.format_page = lambda _root, _rel, data: stand_in(data)
 	publishing.run_python = build_here
 	try:
