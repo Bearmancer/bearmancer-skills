@@ -60,7 +60,7 @@ Audiobooks/Comedy) year.
 	(`formats[]` 1) **and** CD (`media[]` 0) are both checked. `#needlog` reveals
 	`#logscore` with `input#minlogscore[type=range][min=0][max=100]` (default 100) and
 	readout `#needlogscore`; `#needcksum` (note spelling) and `#needcue`. All three
-	default checked — leave them unticked per SKILL.md unless the user asks.
+	default checked.
 - Description `textarea#description`, BBCode, Preview via `TextareaPreview`.
 - Torrent group `input[name="groupid"]` — fill only when the torrent group already
 	exists on site; empty for a request that creates a new group.
@@ -108,13 +108,13 @@ await page.fill("input[name=\"title\"]", "Album");
 await page.fill("input[name=\"year\"]", "1997");
 await page.fill("input[name=\"recordlabel\"]", "Label"); // optional
 await page.fill("input[name=\"cataloguenumber\"]", "CAT-001"); // optional
-await page.fill("input[name=\"image\"]", "https://i.postimg.cc/…"); // rehosted, never Discogs
+await page.fill("input[name=\"image\"]", "https://files.catbox.moe/…"); // rehosted, never Discogs
 await page.selectOption("#releasetype", "6");
 await page.fill("#tags", "classical"); // official tags only
 await page.fill("#description", "Reason for the request…");
 // Defaults are "all"; set each sub to the wanted state (narrow, don't select-all).
 for (const v of ["0", "2", "3", "4", "5"]) await page.uncheck(`input[name="formats[]"][value="${v}"]`);
-// needlog/needcksum/needcue: uncheck (skill default).
+// needlog/needcksum/needcue: uncheck.
 await page.fill("#amount_box", "10");
 await page.selectOption("#unit", "gb");
 // fire native 'input' on #amount_box and #unit — recalculate_bounty is jQuery-bound

@@ -12,7 +12,7 @@ If a page opens a dialog, script evaluation in the browser tool hangs until the 
 
 ## Change the page or a script
 
-A change is a pull request to [Bearmancer/bearmancer-skills](https://github.com/Bearmancer/bearmancer-skills), made in a clone. Run the clone's `selfcheck.py` on Windows with Edge, after `uv pip install playwright` once. It serves made-up forms through stand-ins for `gh` and `tailscale`, so it touches no account.
+Run `selfcheck.py` on Windows with Edge, after `uv pip install playwright` once. It serves made-up forms through stand-ins for `gh` and `tailscale`, so it touches no account.
 
 - **The page and the server change together.** `assets/form.html` reaches `form.json` and `submit` by relative URL, and `Handler` in `scripts/form.py` holds those routes with their Host and Origin checks.
 - **A draft is the user's unsent work.** The page still loads drafts in the shape of its first version, which had no `sigs`. When the storage format changes, the shape it replaces joins them, with a case in the selfcheck beside the ones for a draft with `sigs`, without, and older than the saved answers.

@@ -53,13 +53,12 @@ Any other tracker: say these notes do not cover it.
 	inside multi-word tags, **commas between tags** — Gazelle splits only on commas,
 	so `;` or space joins post one merged tag (`jonathannottexton…`, 50 requests on
 	2026-11-24). `build_payload.py` normalizes and joins them; never type the string
-	by hand. (Supersedes the 2026-11-24 note that free artist tags were accepted —
-	accepted is not wanted.)
+	by hand.
 - **Image:** HTTPS, verified 200 + image content-type. OPS rejects Discogs URLs
 	("Please rehost images from discogs.com elsewhere") — rehost to catbox.moe
 	(`curl.exe -F "reqtype=fileupload" -F "fileToUpload=@cover.jpg"
 	https://catbox.moe/user/api.php` → permanent `https://files.catbox.moe/…`, no key)
-	and pass it as `image_ops`; postimages.org also works.
+	and pass it as `image_ops`.
 
 ## Research and extraction
 
