@@ -1,0 +1,67 @@
+# The other repositories call this workflow and extend dprint.json, both pinned to one commit of this repository.
+name: format
+
+on:
+    push:
+        branches:
+            -   "**"
+    workflow_call:
+
+permissions:
+    contents: write
+
+concurrency:
+    group: format-${{ github.ref }}
+    cancel-in-progress: true
+
+jobs:
+    format:
+        runs-on: ubuntu-24.04-arm
+        timeout-minutes: 5
+        steps:
+            -   uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+            -   name: Name this processor
+                id: cpu
+                run: echo "id=$(grep -m1 -E '^(flags|Features)' /proc/cpuinfo | sha256sum | cut -c1-12)" >> "$GITHUB_OUTPUT"
+            -   name: Restore dprint, Bun and the compiled plugins
+                id: cache
+                uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+                with:
+                    path: |
+                        ~/.cache/dprint
+                        ~/tools
+                    key: format-0.67.1-${{ runner.arch }}-${{ steps.cpu.outputs.id }}-${{ hashFiles('dprint.json') }}
+            -   uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+                if: steps.cache.outputs.cache-hit != 'true'
+            -   name: Install dprint
+                if: steps.cache.outputs.cache-hit != 'true'
+                shell: bash
+                run: |
+                    mkdir -p ~/tools
+                    cp "$(command -v bun)" ~/tools/bun
+                    curl -fsSLo "$RUNNER_TEMP/dprint.zip" https://github.com/dprint/dprint/releases/download/0.67.1/dprint-aarch64-unknown-linux-gnu.zip
+                    echo "dc0552cdc704d35a2e107ea6fcc4be29204f591186ac23db0b9c24c7c6e8addd  $RUNNER_TEMP/dprint.zip" | sha256sum -c
+                    unzip -q "$RUNNER_TEMP/dprint.zip" -d ~/tools
+            -   run: echo "$HOME/tools" >> "$GITHUB_PATH"
+            -   name: Download the config and plugins
+                run: for wait in 5 20 60; do dprint install && exit 0; sleep $wait; done; dprint install
+            -   run: dprint fmt
+            -   name: Commit the formatting
+                if: github.ref_name != github.event.repository.default_branch
+                run: |
+                    if ! git diff --quiet -- . ':!.github/workflows'; then
+                        git config user.name "github-actions[bot]"
+                        git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+                        git commit -m "style: dprint fmt" -- . ':!.github/workflows'
+                        git push
+                    fi
+            -   name: Fail on unformatted files
+                run: git diff --exit-code
+            -   name: Fail on anything that skips formatting
+                run: |
+                    if git grep -nIE '(dprint|csharpier|prettier|malva|markup-fmt|pretty-yaml)[-]ignore|(fmt|yapf)[:] *(off|skip|disable)'; then exit 1; fi
+                    if git grep -nE '"(includes|excludes)"' -- '*dprint.json*'; then exit 1; fi
+            -   name: Fail on space indentation
+                run: |
+                    if git grep -nIP '^\t* [ \t]*\S' -- ':!*.yml' ':!*.yaml'; then exit 1; fi
+                    if git grep -nIP '^ *\t|^(?: {4})* {1,3}\S' -- '*.yml' '*.yaml'; then exit 1; fi
