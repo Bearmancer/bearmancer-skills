@@ -84,17 +84,17 @@ else { Add-Result 'step-count' $false 'Start-WizardRun has no literal -Steps cou
 Add-Result 'goal-checks' ($text -match 'Test-WizardGoal\s') 'no Test-WizardGoal call'
 
 $patterns = [ordered]@{
-	'Write-Error'           = 'Write-Error'
-	'Select-Object -Unique' = 'Select-Object\s+-Unique'
-	'SilentlyContinue'      = 'SilentlyContinue'
-	'Start-Process -Wait'   = 'Start-Process[^|\r\n]*-Wait'
-	'setx'                  = '\bsetx\b'
-	'Remove-Item wildcard'  = 'Remove-Item[^\r\n|;]*(-Include|-Filter|\*)'
-	'extra suppression'     = 'SuppressMessageAttribute'
-	'negative state check'  = "-ne\s+'(Enabled|Disabled)'"
-	'powershell 5.1'        = '\bpowershell\.exe\b|-UseWindowsPowerShell'
-	'Confirm-Choice'        = '\bConfirm-Choice\b'
-	'Read-Host'             = '\bRead-Host\b'
+	'Write-Error'                     = 'Write-Error'
+	'Select-Object -Unique'           = 'Select-Object\s+-Unique'
+	'SilentlyContinue'                = 'SilentlyContinue'
+	'Start-Process -Wait'             = 'Start-Process[^|\r\n]*-Wait'
+	'setx'                            = '\bsetx\b'
+	'Remove-Item wildcard'            = 'Remove-Item[^\r\n|;]*(-Include|-Filter|\*)'
+	'extra suppression'               = 'SuppressMessageAttribute'
+	'negative state check'            = "-ne\s+'(Enabled|Disabled)'"
+	'powershell 5.1'                  = '\bpowershell\.exe\b|-UseWindowsPowerShell'
+	'Confirm-Choice'                  = '\bConfirm-Choice\b'
+	'Read-Host'                       = '\bRead-Host\b'
 	'Get-NetTCPConnection -LocalPort' = 'Get-NetTCPConnection\b[^\r\n|;]*\s-LocalP'
 }
 foreach ($name in $patterns.Keys) {
@@ -155,7 +155,8 @@ function Get-LiteralValue($Ast) {
 		elseif ($node -is [System.Management.Automation.Language.VariableExpressionAst]) { $pathMap[($node.Extent.Text -replace '^.*\$(\w+:)?')] }
 	}
 }
-$required = @(foreach ($command in $commands | Where-Object { $_.GetCommandName() -eq 'Assert-WizardPrerequisite' }) { Get-LiteralValue $command }) | Where-Object { $_ -match '^[A-Za-z]:\\' }
+$required = @(foreach ($command in $commands | Where-Object { $_.GetCommandName() -eq 'Assert-WizardPrerequisite' }) { Get-LiteralValue $command }) |
+Where-Object { $_ -match '^[A-Za-z]:\\' }
 $missingPaths = @($required | Sort-Object -Unique | Where-Object { -not (Test-Path -LiteralPath $_) })
 Add-Result 'path:required-exist' ($missingPaths.Count -eq 0) ("missing literal path(s): " + ($missingPaths -join ' | '))
 Write-Output "INFO required literal paths checked: $(@($required | Sort-Object -Unique).Count)"
