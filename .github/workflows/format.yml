@@ -1,4 +1,4 @@
-# Formats every branch push and reports unformatted files on main. Each repository calls it at a pinned commit and keeps its own dprint.json.
+# Formats every branch push and reports unformatted files on main. Each repository calls it at `main` and keeps its own dprint.json.
 name: format
 
 on:
