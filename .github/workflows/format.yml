@@ -1,4 +1,4 @@
-# The other repositories call this workflow and extend dprint.json, both pinned to one commit of this repository.
+# Formats every branch push and reports unformatted files on main. Each repository calls it at a pinned commit and keeps its own dprint.json.
 name: format
 
 on:
@@ -19,19 +19,19 @@ jobs:
         runs-on: ubuntu-24.04-arm
         timeout-minutes: 5
         steps:
-            -   uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+            -   uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
             -   name: Name this processor
                 id: cpu
                 run: echo "id=$(grep -m1 -E '^(flags|Features)' /proc/cpuinfo | sha256sum | cut -c1-12)" >> "$GITHUB_OUTPUT"
             -   name: Restore dprint, Bun and the compiled plugins
                 id: cache
-                uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+                uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
                 with:
                     path: |
                         ~/.cache/dprint
                         ~/tools
                     key: format-0.67.1-${{ runner.arch }}-${{ steps.cpu.outputs.id }}-${{ hashFiles('dprint.json') }}
-            -   uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+            -   uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6
                 if: steps.cache.outputs.cache-hit != 'true'
             -   name: Install dprint
                 if: steps.cache.outputs.cache-hit != 'true'
