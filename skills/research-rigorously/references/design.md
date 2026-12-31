@@ -66,8 +66,6 @@ The decisions in force, numbered. Each gives its why and points to the code that
 
 **0032 The script needs only the standard library, plus two programs for video and audio and three to publish.** A video or audio read needs `yt-dlp` on the PATH, and a file without captions also needs `whisper-ctranslate2`, installed with `uv tool` on Python 3.13. Publishing and removal need `git`, `dprint` (0036) and `gh` (0023). A missing program stops the run and is named. Why: the script has nothing to install, and no run fails in silence. Code: [`rr.py`](../rr.py), [`fetch.py`](../scripts/fetch.py) (`program`).
 
-**0033 Sources are lawful, and BoardGameGeek is read through its public pages and XML API only.** Why: the owner's rule, and the site's terms, which forbid a login. Code: [`roles.md`](roles.md) (Looking things up).
-
 **0034 The reader profile sets the scope: global, with India included.** The second-looker's brief carries the profile. Why: the reader's own context, without making India the frame. Code: [`roles.md`](roles.md) (Reader profile), [`briefs.py`](../scripts/briefs.py) (`_extras`).
 
 **0035 Rules mode ranks its sources.** The brief carries the order. Why: the rulebook is the authority, and the order keeps lower sources from overriding it. Code: [`roles.md`](roles.md) (Rules mode), [`briefs.py`](../scripts/briefs.py) (`_extras`).
