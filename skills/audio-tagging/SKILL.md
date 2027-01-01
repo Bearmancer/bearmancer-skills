@@ -19,7 +19,7 @@ For the dates of Pristine Classical albums (folders named `PASC212 - ...`), foll
 
 ## Make the table
 
-A table serves a box that MusicBrainz lacks, or gives a MusicBrainz box what its booklet prints: it beats the release wherever a cell is filled. Its columns and faults are in ADR 0019 of the checkout. Save it as `booklet.csv`, in UTF-8, in the box folder: Excel's plain CSV is not UTF-8, and Toolbox refuses it.
+A table serves a box that MusicBrainz lacks or that has [a disc other than a CD or SACD](#tag-a-box), or gives a MusicBrainz box what its booklet prints: it beats the release wherever a cell is filled. Its columns and faults are in ADR 0019 of the checkout. Save it as `booklet.csv`, in UTF-8, in the box folder: Excel's plain CSV is not UTF-8, and Toolbox refuses it.
 
 - One row for each audio track, at the disc and track position of its file.
 - Copy what a source says and correct nothing: where no source says anything, leave the cell blank, and MusicBrainz or the file supplies the value.
@@ -27,8 +27,9 @@ A table serves a box that MusicBrainz lacks, or gives a MusicBrainz box what its
 - `jacket` is the cover of the recording's original issue, not a reissue's. One filled cell serves its whole disc.
 - Where the source gives one title to a group of tracks, leave `title` blank.
 - Write each name as the source does, without a role or a number such as ` (2)`, with its Discogs artist id beside it. Toolbox turns the name into its sort name.
+- For a box tagged from its table alone, fill `total_discs` in every row with the number of discs in the release. Toolbox counts them only from a MusicBrainz release: with a blank cell the file keeps its old `TOTALDISCS`, or has none.
 - For a Discogs release, the API call that the `music-lookup-artists` skill allows gives the positions, credits and artist ids.
-- For a MusicBrainz box, give every track a row. Fill `disc`, `track` and what the booklet prints.
+- For a box tagged with a MusicBrainz release, give every track a row. Fill `disc`, `track` and what the booklet prints.
 
 The owner checks the table before a run reads it.
 
@@ -38,15 +39,17 @@ Tag one box at a time: Toolbox spaces its MusicBrainz requests within one run on
 
 1. **Probe.** `toolbox audio probe "<folder>"` prints the number of files, their keys, and the stray keys that a write removes. Done when `Files` equals your own count from `fd -u -e flac . "<folder>"`. On Google Drive, `Get-ChildItem -Recurse` can come back empty.
 
-	An SACD ISO goes through `toolbox audio sacd-convert` first, and an APE image is split into FLACs. Video belongs to the `dvd-concert-curation` skill.
+	An SACD ISO goes through `toolbox audio sacd-convert` first. That writes a new folder beside the box, which is the one to tag, and keeps the folders in it: give each ISO its own `Disc 1`, `Disc 2`, since ISOs that share a folder each get one with the ISO's name. An APE image is split into FLACs. Video belongs to the `dvd-concert-curation` skill.
 
 2. **Release.** The `music-lookup-artists` skill finds it, and knows the editions already settled. For a box that MusicBrainz lacks, [make its table](#make-the-table) and go to the preview. Done when one CD or SACD release has every disc and track of the folder at the same positions. Only CDs and SACDs count as discs, so a DVD in front of them shifts the numbers: `toolbox audio lookup --mbid <id>` prints the positions that Toolbox uses. The release may have more than the folder. With several editions, say which you took and why.
 
-	A box that MusicBrainz splits into a release for each volume is tagged volume by volume. A Blu-ray, DVD, vinyl or download release from MusicBrainz has no rows in Toolbox: say that such a box can't be tagged yet, and stop.
+	A box that MusicBrainz splits into a release for each volume is tagged volume by volume.
+
+	A Blu-ray, DVD, vinyl or download disc has no rows in Toolbox: a run with its release refuses the files, or pairs them with a later CD of a mixed box. Its release is the source of the table instead: take the edition that the files came from, on MusicBrainz or Discogs, and read it as the `music-lookup-artists` skill says. [Make the table](#make-the-table), and run the preview without a release. A box that mixes such discs with CDs goes by one table for all of them. Done when the table has a row for every file, and the release has each of those tracks.
 
 3. **Preview.** `toolbox audio tag "<folder>" <release> --preview > preview.txt`. Without `--preview` the command writes at once. The release is a MusicBrainz id or link. A box that is tagged from its table alone takes no release. A run with a release reads `booklet.csv` too when the folder holds one, so the owner checks the table before either. Done when a line reads `Paired N, Errors 0` and N is your count.
 
-	An `ERROR` line blocks the whole write: report it and stop. Toolbox pairs by name alone: a folder begins `CD 1` or `Disc 1`, and a file with its track number. For a release of several discs, folders without numbers pair only when their files, in order, fill every disc of the release. So check the release before you blame a name. Propose new names and wait, since the files are the owner's.
+	An `ERROR` line blocks the whole write: report it and stop. Toolbox pairs by name alone: a folder begins `CD 1` or `Disc 1`, whatever the medium, and a file with its track number. `BD 1` counts as a folder without a number. With one disc in the release or table, such a folder is disc 1. With several, such folders pair only when none has a number and their files, in order, fill every disc. So check the release or table before you blame a name. Propose new names and wait, since the files are the owner's.
 
 4. **Review** `preview.txt` and the file that its `Full list:` line names, which has every change of every file. Done when each of these is settled:
 
