@@ -76,7 +76,7 @@ The offer's rules live in [SKILL.md step 9](../SKILL.md#9-offer-the-final-fix). 
 
 ## Regression run
 
-Run the tests that cover the change, and the build. A newly broken test means the mechanism you changed was load-bearing elsewhere; that failure is evidence, not noise. Return to confirmation with it.
+Run the tests that cover the change, the build, and the project's type checker where it has one that the build does not run (mypy, pyright, or `tsc --noEmit` beside a bundler; finding the command: [build-errors.md](build-errors.md#1-detect-the-build-system-and-collect-every-error)). A type error the fix introduced is part of the fix. A newly broken test means the mechanism you changed was load-bearing elsewhere; that failure is evidence, not noise. Return to confirmation with it.
 
 ## QA: use the system as the user does
 

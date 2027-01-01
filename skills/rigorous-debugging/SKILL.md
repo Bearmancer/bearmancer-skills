@@ -16,7 +16,7 @@ Four invariants hold for every bug, simple ones included:
 3. **Research to the end.** Generate hypotheses from evidence, test them, derive new ones from what you learn, and stop only at an exit in step 6. A turn that ends on "potential leads" or "proposed actions" is a failure: the user wanted the cause.
 4. **Leave no trace.** Every artifact the session creates is removed before done, except the investigation log on a not-fixed stop, and every probe is reversible.
 
-Effort scales with the bug; the steps stay. A one-line cause visible in a pasted stack trace still gets a red command, a named mechanism, a red-to-green proof and a cleanup check.
+Effort scales with the bug. A cause visible in the error takes the [short path](#short-path), which still gets a red command, a named mechanism, a red-to-green proof and a cleanup check; a bug on the loop gets every step.
 
 ## Route first
 
@@ -31,11 +31,25 @@ Effort scales with the bug; the steps stay. A one-line cause visible in a pasted
 | Slow code, a perf regression, or a slow test suite                               | [performance.md](references/performance.md); measure first                     |
 | A pytest suite that was always slow                                              | the `fast-tests` skill                                                         |
 | A shell command that hangs, misquotes or behaves oddly on Windows                | the `shell-gotchas` skill                                                      |
+| No row above fits and the error itself names the cause                           | the [short path](#short-path)                                                  |
 | A running service, web UI, daemon or tool misbehaves (HTTP 500, will not start)  | the loop below                                                                 |
 | Designing error types, retries or user-facing error messages (no bug to find)    | not this skill                                                                 |
 | Anything else that is broken                                                     | the loop below                                                                 |
 
 Read the runtime's file in [references/runtimes/](references/runtimes/) when you are about to attach a debugger or profiler, when memory grows, or when a probe's result contradicts your reading of the code. Each holds the gotchas that silently waste an hour and its runtime's silent-failure patterns.
+
+## Short path
+
+Take it when the message or stack trace points at one readable line of code or config, and that line alone explains the whole failure: a misspelled name, a missing import, a wrong key. An intermittent failure, several plausible causes, or a line that only receives a bad value from elsewhere belongs to the loop.
+
+Skip the investigation log and step 6's hypothesis round. The four invariants hold, so the path is:
+
+1. Capture the error as in step 1, and run one command that goes red with that same error ([step 3's gate](#3-build-a-red-capable-feedback-loop)).
+2. Name the mechanism, cause to symptom, in one sentence that the red output supports.
+3. Prove the smallest fix as in [step 8](#8-prepare-and-prove-the-fix-without-committing-to-it): red without it, green with it. This doubles as the toggle proof and counts as exit (a).
+4. Follow steps 9 and 10 in full. The report says `Eliminated: none (short path)`.
+
+**Leave it as soon as the visible cause does not explain the failure**: the command goes red with a different error, the sentence needs a guess, or the fix does not turn the command green. Revert the trial fix, open the log with what you ran and saw, count any failed fix, and continue the loop at step 2.
 
 ## The loop
 
@@ -131,7 +145,7 @@ Present the fix through the user-question tool (`AskUserQuestion`; if the host h
 
 ### 10. Execute unattended, verify, clean up, report
 
-After approval, run to completion without asking again: apply the chosen fix, show the step 3 command red without it and green with it, run the tests that cover the change and the build, then re-run the **original** scenario the way the user runs it ([QA by product](references/fix-and-verify.md#qa-use-the-system-as-the-user-does)); if the user's entry script is not available, run its closest equivalent without creating files. List adjacent silent failures as follow-ups without fixing them ([silent-failure scan](references/fix-and-verify.md#silent-failure-scan)). Then [clean up](references/setup-and-evidence.md#cleanup) until `git status` and `git diff --stat` show only the fix and deliberate hardening, `rg '\[DEBUG-'` finds nothing, every entry on the log's revert list is reverted, and the session's debug processes, ports, env overrides and scratch files are gone. The commit or PR message states the hypothesis that proved correct; ship per the repository's rules.
+After approval, run to completion without asking again: apply the chosen fix, show the step 3 command red without it and green with it, run the tests that cover the change, the build and any separate type checker ([regression run](references/fix-and-verify.md#regression-run)), then re-run the **original** scenario the way the user runs it ([QA by product](references/fix-and-verify.md#qa-use-the-system-as-the-user-does)); if the user's entry script is not available, run its closest equivalent without creating files. List adjacent silent failures as follow-ups without fixing them ([silent-failure scan](references/fix-and-verify.md#silent-failure-scan)). Then [clean up](references/setup-and-evidence.md#cleanup) until `git status` and `git diff --stat` show only the fix and deliberate hardening, `rg '\[DEBUG-'` finds nothing, every entry on the log's revert list is reverted, and the session's debug processes, ports, env overrides and scratch files are gone. The commit or PR message states the hypothesis that proved correct; ship per the repository's rules.
 
 Report in this shape, evidence included, so it can be read in 30 seconds:
 

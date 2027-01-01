@@ -30,7 +30,7 @@ On Windows, the Unix commands in the runtime references have equivalents: `Get-N
 
 ## Investigation log
 
-Keep a log for any investigation beyond a one-round fix: a file in the OS temp directory (`<temp>/rigorous-debugging/<slug>-<YYYYMMDD-HHMM>/log.md`, with `$TMPDIR` or `$env:TEMP` as `<temp>`), never inside the repository and never committed. Why: a log in the repo is an artifact to clean up and a leak risk; a log in temp survives a compaction or a new turn and costs the working tree nothing. It is your memory, not a deliverable: the user reads the final report, not the log.
+Keep a log for any investigation beyond the [short path](../SKILL.md#short-path): a file in the OS temp directory (`<temp>/rigorous-debugging/<slug>-<YYYYMMDD-HHMM>/log.md`, with `$TMPDIR` or `$env:TEMP` as `<temp>`), never inside the repository and never committed. Why: a log in the repo is an artifact to clean up and a leak risk; a log in temp survives a compaction or a new turn and costs the working tree nothing. It is your memory, not a deliverable: the user reads the final report, not the log.
 
 It holds:
 
