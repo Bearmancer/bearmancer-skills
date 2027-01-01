@@ -4,7 +4,7 @@ From a confirmed cause to a fix that is proven, minimal and hardened, checked ag
 
 ## Toggle proof, before any fix
 
-Examples of the toggle that [SKILL.md step 7](../SKILL.md#7-confirm-the-root-cause) requires. Run it on a copy or a reversible path, with the undo written to the investigation log first:
+Examples of the toggle that [SKILL.md step 7](../SKILL.md#7-confirm-the-root-cause) requires. Run it on a copy or a reversible path, with the undo [recorded](setup-and-evidence.md#investigation-log) first:
 
 | Suspected cause                                | Toggle                                                      |
 | ---------------------------------------------- | ----------------------------------------------------------- |
@@ -13,7 +13,7 @@ Examples of the toggle that [SKILL.md step 7](../SKILL.md#7-confirm-the-root-cau
 | A third-party SDK uses a hard-coded URL        | Monkey-patch the SDK to the env URL: gone. Unpatch: back.   |
 | A race on shared state                         | Add a lock: gone under load. Remove it: back under load.    |
 
-Without a toggle you have a correlation, a strong hypothesis, not a mechanism. Run one more round. Record in the log: the mechanism paragraph, the evidence, the toggle sentence ("with X the repro gives good; reverting X gives bad"), and the fix scope.
+Without a toggle you have a correlation, a strong hypothesis, not a mechanism. Run one more round. Record in the log, where there is one: the mechanism paragraph, the evidence, the toggle sentence ("with X the repro gives good; reverting X gives bad"), and the fix scope.
 
 If the cause truly is external (a third-party outage, a platform limit), write down what was checked, then add handling for it plus monitoring that will show the next occurrence.
 

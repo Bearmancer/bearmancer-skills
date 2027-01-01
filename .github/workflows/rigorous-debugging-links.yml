@@ -32,12 +32,12 @@ jobs:
                     files = sorted(Path("skills/rigorous-debugging").rglob("*.md"))
                     broken = []
                     for file in files:
-                        for link in re.findall(r"\]\(([^)\s]+)", re.sub(r"`[^`\n]*`", "", prose(file))):
+                        for link in re.findall(r"\]\(\s*([^)\s]+)", re.sub(r"`[^`\n]*`", "", prose(file))):
                             if re.match(r"[a-z]+:", link):
                                 continue
                             path, _, anchor = link.partition("#")
                             target = file.parent / path if path else file
-                            if not target.exists() or anchor and anchor not in anchors(target):
+                            if not target.exists() or anchor and (target.is_dir() or anchor not in anchors(target)):
                                 broken.append(f"{file}: {link}")
                     print(*broken, sep="\n")
                     sys.exit(bool(broken) or not files)
