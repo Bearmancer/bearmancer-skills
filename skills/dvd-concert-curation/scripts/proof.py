@@ -19,6 +19,7 @@ from pathlib import Path
 PART = "~copying.part"
 STAGING = Path(os.environ.get("DVD_STAGING") or Path(tempfile.gettempdir()) / "dvd-staging")
 OPEN_QUESTION = re.compile(r"\?|\b(pending|tbd|todo)\b", re.I)
+LOG = "-runlog.jsonl"
 REASON = "a text that says what it is and who accepted it, without a question in it (?, pending, tbd, todo)"
 
 
@@ -35,6 +36,22 @@ def parse(raw):
 		raise SystemExit(f"nothing changed: {word} is no number")
 
 	return json.loads(raw.decode("utf-8-sig"), object_pairs_hook=once, parse_constant=refuse)
+
+
+def key_of(raw):
+	"""What ties a proof to its manifest or plan: the SHA-256 of that file's bytes."""
+	return hashlib.sha256(raw).hexdigest()
+
+
+def log_of(manifest):
+	return manifest.with_name(manifest.stem + LOG)
+
+
+def manifest_of(log, key):
+	"""The manifest or plan beside a run log, or an empty one when it is gone or has changed since the proof with this key."""
+	path = log.with_name(log.name.removesuffix(LOG) + ".json")
+	raw = path.read_bytes() if path.is_file() else b""
+	return parse(raw) if key_of(raw) == key else {}
 
 
 def settled(value):

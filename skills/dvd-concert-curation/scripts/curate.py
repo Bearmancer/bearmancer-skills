@@ -12,7 +12,6 @@ The run log is <plan>-runlog.jsonl beside the plan, one JSON object a line. Exit
 """
 
 import argparse
-import hashlib
 import json
 import re
 import shutil
@@ -269,7 +268,7 @@ def shape(plan):
 
 def merge(args):
 	raw = Path(args.plan).read_bytes()
-	plan, key, log = P.parse(raw), hashlib.sha256(raw).hexdigest(), Path(args.plan).with_name(Path(args.plan).stem + "-runlog.jsonl")
+	plan, key, log = P.parse(raw), P.key_of(raw), P.log_of(Path(args.plan))
 	folder, work_in, publish_to, spoken_to = (Path(plan[k]) if plan[k] else None for k in ("folder", "workIn", "publishTo", "spokenTo"))
 	with P.lock([folder, work_in, publish_to, spoken_to]):
 		state, row = P.state(log, key)

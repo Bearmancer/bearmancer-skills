@@ -19,7 +19,7 @@ For the dates of Pristine Classical albums (folders named `PASC212 - ...`), foll
 
 ## Make the table
 
-A table serves a box that MusicBrainz lacks or that has [a disc other than a CD or SACD](#tag-a-box), or gives a MusicBrainz box what its booklet prints: it beats the release wherever a cell is filled. Its columns and faults are in ADR 0019 of the checkout. Save it as `booklet.csv`, in UTF-8, in the box folder: Excel's plain CSV is not UTF-8, and Toolbox refuses it.
+A table serves a box that MusicBrainz lacks or that has files from [a disc other than a CD or SACD](#tag-a-box), or gives a MusicBrainz box what its booklet prints: it beats the release wherever a cell is filled. Its columns and faults are in ADR 0019 of the checkout. Save it as `booklet.csv`, in UTF-8, in the box folder: Excel's plain CSV is not UTF-8, and Toolbox refuses it.
 
 - One row for each audio track, at the disc and track position of its file.
 - Copy what a source says and correct nothing: where no source says anything, leave the cell blank, and MusicBrainz or the file supplies the value.
@@ -45,7 +45,7 @@ Tag one box at a time: Toolbox spaces its MusicBrainz requests within one run on
 
 	A box that MusicBrainz splits into a release for each volume is tagged volume by volume.
 
-	A Blu-ray, DVD, vinyl or download disc has no rows in Toolbox: a run with its release refuses the files, or pairs them with a later CD of a mixed box. Its release is the source of the table instead: take the edition that the files came from, on MusicBrainz or Discogs, and read it as the `music-lookup-artists` skill says. [Make the table](#make-the-table), and run the preview without a release. A box that mixes such discs with CDs goes by one table for all of them. Done when the table has a row for every file, and the release has each of those tracks.
+	A Blu-ray, DVD, vinyl or download disc has no rows in Toolbox: a run with its release refuses the files that come from it, or pairs them with a CD of a mixed box. For such files the release is the source of the table instead: take the edition that the files came from, on MusicBrainz or Discogs, and read it as the `music-lookup-artists` skill says. [Make the table](#make-the-table), and go to the preview. Where the folder also holds the files of the box's CDs, one table serves them all; where it holds only those, tag them with the release. Done when the table has a row for every file, and the release has each of those tracks.
 
 3. **Preview.** `toolbox audio tag "<folder>" <release> --preview > preview.txt`. Without `--preview` the command writes at once. The release is a MusicBrainz id or link. A box that is tagged from its table alone takes no release. A run with a release reads `booklet.csv` too when the folder holds one, so the owner checks the table before either. Done when a line reads `Paired N, Errors 0` and N is your count.
 
