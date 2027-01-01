@@ -251,6 +251,8 @@ def distinct(notes, everything):
 
 def give(tracks, notes, how):
 	how = how if any(note["dates"] for note in notes) else "unknown"
+	if len({track["work"] for track in tracks}) > 1 and len({date[:4] for note in notes for date in note["dates"]}) > 1:
+		how = "one of"
 	for track in tracks:
 		if notes and not track["dates"] and track["how"] != "unknown":
 			track["dates"], track["how"] = [date for note in notes for date in note["dates"]], how
