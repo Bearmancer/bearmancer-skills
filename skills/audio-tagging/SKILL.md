@@ -16,6 +16,7 @@ For the dates of Pristine Classical albums (folders named `PASC212 - ...`), foll
 - **The PC.** Work where `toolbox --version` answers and the folder opens. The `arr-api-reference` skill says how to run a script on another PC. Put an accented path in a UTF-8 file that the script reads, never in the command. With no PC in reach, hand over the release id and the commands below.
 - **The shell.** Run `[Console]::OutputEncoding = [Text.Encoding]::UTF8` first, or PowerShell garbles the accents and arrows that it saves to a file.
 - **The exe.** An old one runs old code without a word. The checkout is the folder that holds `artifacts` in the path of `(Get-Command toolbox).Source`, and the version ends in the commit that the exe was built from: `git -C <checkout> diff --quiet <commit> -- src "*.props"`. On any exit code but 0, or when the version names no commit, run `dotnet publish <checkout>\src\App -c Release`.
+- **The names.** After you copy or move a folder to a longer path, run `uv run --no-project python scripts/shorten_names.py "<folder>" <list.csv>` from this skill's folder. It lists each file whose path is over 259 characters, which `metaflac` cannot open, with a shorter name. Add `--apply` and a new list name to rename them, and keep that list: it is the way back.
 
 ## Make the table
 
