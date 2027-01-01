@@ -5,9 +5,10 @@ uv run closecheck.py <file>[=<bytes>] | <folder> ...
 A file has to be there, with the size given. A folder is checked against the `proven` rows of the run logs below <records>:
 
 - Every file that a row with a file in the folder keeps has to be there, unless a later row lists it as one that goes.
-- It has to have the chapter names and the length that the latest row's manifest or plan gives it. Without a length there,
-  or when that manifest is gone or changed since, it has to have the size in the row. The length is where its last picture
-  lies, and may differ by what a run lets pass. Of tags.json only the presence counts, because its flags are written later.
+- It has to have the chapter names and the length that the latest row's manifest or plan gives it.
+- Without a length there, or when that manifest is gone or changed since, it has to have the size in the row.
+- The length is where its last picture lies, and may differ by what a run lets pass.
+- Of tags.json only the presence counts, because its flags are written later.
 - Every film in the folder or below it has to be one that a row keeps. Folders that filings.py skips are left out.
 
 So these are findings too: the works of a merge without --delete-sources, which writes no such row, a file renamed since its
