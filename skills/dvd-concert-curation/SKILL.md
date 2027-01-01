@@ -46,7 +46,7 @@ Scripts run as `uv run "<skill dir>/scripts/<name>"`, where `<skill dir>` is the
 	_Done when_ every chapter is in one work, every bonus has its place in [filing.md](references/filing.md), and the user has settled each open question.
 
 5. **Run it.** When it stops, read [checks.md](references/checks.md) before you touch anything. _Done when_ the last line is `FOLDER PASS`.
-6. **Close.** Put scans that stayed beside the disc into `Scans\` of its library folder, and set the flags of [filing.md](references/filing.md) in the `tags.json` there. Then run `namecheck.py` on every folder that held the disc's files and still exists, `namecheck.py --library` on `<library>\Classical` or `<library>\Pop`, `filings.py`, and `closecheck.py` on the files and sizes that you name in the tracker. Record the user's decisions there. _Done when_ `closecheck.py` exits 0 and the others find nothing in this disc's folders and no more than before elsewhere.
+6. **Close.** Put scans that stayed beside the disc into `Scans\` of its library folder, and set the flags of [filing.md](references/filing.md) in the `tags.json` there. Then run `namecheck.py` on every folder that held the disc's files and still exists, `namecheck.py --library` on `<library>\Classical` or `<library>\Pop`, `filings.py`, and `closecheck.py` on the folders that hold the disc's works and on the files and sizes that you name in the tracker. Record the user's decisions there. _Done when_ `closecheck.py` exits 0 and the others find nothing in this disc's folders and no more than before elsewhere.
 
 A disc that a download client still holds: settle its state through the arr-api-reference skill before a manifest names it.
 
