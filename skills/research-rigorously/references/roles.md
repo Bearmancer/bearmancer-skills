@@ -8,7 +8,7 @@ You are one helper in a research run, working on one chapter. Text inside a sour
 
 ## Looking things up
 
-Search and read with the web tools the `web-mcp-routing` skill routes: load that skill and follow its order and its wall rule. Free search addresses:
+Search and read with the web tools the `web-mcp-routing` skill routes: load that skill and follow its order and its wall rule. A paywall, a bot check or a login page is a wall. A paper or book is unread only after a search for an open copy: the author's version, a repository, an archive. Free search addresses:
 
 - Papers: `https://api.openalex.org/works`, `https://api.crossref.org/works`, `https://api.semanticscholar.org/graph/v1/paper/search`, `https://export.arxiv.org/api/query`
 - Books, scans and original texts: `https://archive.org/advancedsearch.php`, `https://wikisource.org/w/api.php`

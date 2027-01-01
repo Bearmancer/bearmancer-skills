@@ -14,6 +14,7 @@ A chat answer has no plan, approval, chapters, helpers, site clone or `rr start`
 - Primary sources first. Which source kinds settle a fact alone, which need a second publisher and which settle nothing is in [`roles.md`](references/roles.md#source-kinds). Linked or relayed sources count as one ([Facts and quotes](references/roles.md#facts-and-quotes)).
 - General questions load [`sources.md`](references/domains/general/sources.md) and [`exclusions.md`](references/domains/general/exclusions.md).
 - Open the page and find the words there. A snippet or memory is not a source.
+- A paywall, a bot check or a login page is a wall. A paper or book is unread only after a search for an open copy: the author's version, a repository, an archive.
 - Look for evidence against as well as for.
 - A video, article or book being checked is not evidence for its own claims. Check each claim or point that is there, with no quota.
 - Cite each claim beside it with its link. A quote is 25 words or fewer.
