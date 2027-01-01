@@ -9,7 +9,6 @@ work that is already there is checked again, never overwritten. The run log is <
 one JSON object a line. Exit 0 = the last line is FOLDER PASS, 1 = stopped, with the reason printed.
 """
 
-import hashlib
 import sys
 from pathlib import Path
 
@@ -356,7 +355,7 @@ def finish_up(job, going, log, key):
 
 def curate(manifest):
 	raw = manifest.read_bytes()
-	job, key, log = Job(P.parse(raw)), hashlib.sha256(raw).hexdigest(), manifest.with_name(manifest.stem + "-runlog.jsonl")
+	job, key, log = Job(P.parse(raw)), P.key_of(raw), P.log_of(manifest)
 	with P.lock([job.folder, *job.targets()]):
 		state, row = P.state(log, key)
 		if state == "done":
