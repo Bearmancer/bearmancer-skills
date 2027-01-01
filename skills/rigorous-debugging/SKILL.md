@@ -40,7 +40,7 @@ Read the runtime's file in [references/runtimes/](references/runtimes/) when you
 
 ## Short path
 
-Take it when the message or stack trace points at one readable line of code or config, and that line alone explains the whole failure: a misspelled name, a missing import, a wrong key. An intermittent failure, several plausible causes, or a line that only receives a bad value from elsewhere belongs to the loop.
+Take it when the error itself names the cause, and one readable line of code or config alone explains the whole failure: a misspelled name, a missing import, a wrong key. A failed assertion or wrong output states the symptom, not the cause, so it belongs to the loop however obvious the cause looks in the code. So does an intermittent failure, several plausible causes, or a line that only receives a bad value from elsewhere.
 
 Skip step 6's hypothesis round and the investigation log; undos are [recorded without it](references/setup-and-evidence.md#without-a-log). The four invariants hold, so the path is:
 
