@@ -30,12 +30,14 @@ TOKEN = re.compile(
 	re.I,
 )
 TRACK = re.compile(r"^(\d{1,3})[.)]?\s+\S.*\(\d+:\d\d(?::\d\d)?\)")
-NOISE = re.compile(r"\d+[.:]\d+\s*(?:[ap]\.?m\.?)?|\b\d+\s*[ap]\.?m\b|\bStudio\s+(?:No\.?\s*)?\d+\b|\bMatri[^,\u2219\u00b7]*|\b(?:First issued|Issued|Transfer|Cat\b).*", re.I)
+NOISE = re.compile(r"\d+[.:]\d+\s*(?:[ap]\.?m\.?)?|\b\d+\s*[ap]\.?m\b|\bStudio\s+(?:No\.?\s*)?\d+\b|\bMatri[^,\u2219\u00b7]*|\b(?:First issued|Issued|Transfer|Cat\b).*?(?=\brec(?:orded\b|\.)|$)", re.I)
+DOTTED = re.compile(r"\b(\d\d?)\.(1[0-2]|0?[1-9])\.(1[89]\d\d)\b")
+TITLE = re.compile(r'property="og:title" content="[^"]*\(([^()"]*\d{4}[^()"]*)\)')
 JOINS = re.compile(r"\s*(?:,|&|/|-|\u2013|\u2014|and|or|to|of)*\s*(?:and|&|or)?\s*", re.I)
 
 
 HEADING = re.compile(r"(?!DISC\b|STEREO\b|MONO\b|TOTAL\b)(?:[A-Z]\.? )*[^\W\d_a-z]{4,}(?<![a-z])\b.*[a-z]")
-RECORDED = re.compile(r"record|live|broadcast|concert|studio|hall|theat|london|new york|[a-z] \d{4}", re.I)
+RECORDED = re.compile(r"(?<!\()\brec\b|record|live|broadcast|concert|studio|hall|theat|london|new york|[a-z] \d{4}", re.I)
 
 
 def read_tags(path):
@@ -84,6 +86,7 @@ def fetch(pages, code):
 
 def dates_in(line):
 	found = []
+	line = DOTTED.sub(lambda date: f"{date[1]} {MONTHS[int(date[2]) - 1]} {date[3]}", line)
 	for part in re.split(r"[:;]", NOISE.sub(" ", line)):
 		days, pending, end = [], [], 0
 		for token in TOKEN.finditer(part):
@@ -108,7 +111,7 @@ def dates_in(line):
 						tail = re.search(r"\d+$", text).group()
 						found.append(year[: 4 - len(tail)] + tail)
 				days, pending = [], []
-	return [date[:4] for date in found] if re.search(r"\b(?:c|ca|circa)\b\.?\s*(?:\w+\s+)?\d{4}", line, re.I) else found
+	return [date[:4] for date in found] if re.search(r"\b(?:c|ca|circa)\b\.?\s*(?:\w+\s+)?1[89]\d\d\b", line) else found
 
 
 def widen(dates):
@@ -157,11 +160,22 @@ def page_tracks(source):
 			inline = line.split(":")[0] if ":" in line else ""
 			if not section and (any(len(date) > 7 for date in dates) or RECORDED.search(line) or named(inline, group) or numbers(line)):
 				notes.append((inline if named(inline, group) else label, line, dates))
-		elif HEADING.match(line):
+		if HEADING.match(line) and all(len(date) == 4 for date in dates):
 			heading = line
 		label = "" if dates else line
 	assign(group, notes)
+	if title_years(source) - {date[:4] for entry in tracks.values() for date in entry["dates"]}:
+		for entry in tracks.values():
+			entry["how"] = "unclear" if entry["how"] == "direct" else entry["how"]
 	return tracks, listed
+
+
+def title_years(source):
+	found, years = TITLE.search(source), []
+	for text in re.findall(r"\d+(?![\ds])", found.group(1)) if found else []:
+		if len(text) == 4 or (len(text) == 2 and years):
+			years.append(text if len(text) == 4 else years[-1][:2] + text)
+	return {year for year in years if "1880" < year < "1990"}
 
 
 def plain(text):
@@ -208,7 +222,8 @@ def assign(group, notes):
 		else:
 			chosen = [(group, "unclear")] * len(notes)
 	else:
-		chosen = [(group, "direct")] * len(notes)
+		shared = len(works) > 1 and len({date[:4] for _, _, dates in notes for date in dates}) > 1
+		chosen = [(group, "unclear" if shared else "direct")] * len(notes)
 	for (entries, how), (_, _, dates) in zip(chosen, notes):
 		for entry in entries:
 			entry["how"] = how
