@@ -243,7 +243,7 @@ def check(o, folder, path):
 	try:
 		for s in o["sources"]:
 			part = M.Packets(folder / s["file"])
-			faults += [f"{s['file']}: {x}" for x in M.cut_off(folder / s["file"], part)]
+			faults += [f"{s['file']}: {x}" for x in M.faults(folder / s["file"], part)]
 			found, _ = M.align(part, work, last + 1)
 			if found[0][0] <= last:
 				raise ValueError("it comes before the file in front of it")
