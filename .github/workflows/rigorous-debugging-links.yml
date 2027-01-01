@@ -1,0 +1,43 @@
+# Fails on a relative link or heading anchor in skills/rigorous-debugging that leads nowhere.
+name: rigorous-debugging links
+
+on:
+    push:
+        paths:
+            -   skills/rigorous-debugging/**
+            -   .github/workflows/rigorous-debugging-links.yml
+
+permissions:
+    contents: read
+
+jobs:
+    links:
+        runs-on: ubuntu-24.04-arm
+        timeout-minutes: 5
+        steps:
+            -   uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+            -   name: Check links
+                shell: python
+                run: |
+                    import re, sys
+                    from pathlib import Path
+
+                    def prose(file):
+                        return re.sub(r"^\s*```.*?^\s*```", "", file.read_text("utf-8"), flags=re.M | re.S)
+
+                    def anchors(file):
+                        headings = re.findall(r"^#+ +(.+?) *$", prose(file), re.M)
+                        return {re.sub(r"[^\w\- ]", "", h.lower()).replace(" ", "-") for h in headings}
+
+                    files = sorted(Path("skills/rigorous-debugging").rglob("*.md"))
+                    broken = []
+                    for file in files:
+                        for link in re.findall(r"\]\(([^)\s]+)", re.sub(r"`[^`\n]*`", "", prose(file))):
+                            if re.match(r"[a-z]+:", link):
+                                continue
+                            path, _, anchor = link.partition("#")
+                            target = file.parent / path if path else file
+                            if not target.exists() or anchor and anchor not in anchors(target):
+                                broken.append(f"{file}: {link}")
+                    print(*broken, sep="\n")
+                    sys.exit(bool(broken) or not files)
