@@ -1,6 +1,6 @@
 ---
 name: audio-tagging
-description: "Tag classical FLAC folders with toolbox: tag or retag a box from its MusicBrainz release or its booklet.csv table, make that table, fix disc numbers and dates, remove stray keys, undo its runs. Needs the PC. Not for finding a release or a recording fact (music-lookup-artists)."
+description: "Tag classical FLAC folders with toolbox from a MusicBrainz release or a booklet.csv table: make that table, retag, fix disc numbers and dates, date Pristine Classical albums, undo runs. Needs the PC. Not for finding a release or recording fact (music-lookup-artists)."
 ---
 
 # Audio tagging
@@ -8,6 +8,8 @@ description: "Tag classical FLAC folders with toolbox: tag or retag a box from i
 `toolbox audio` writes each tag with the value of the box's `booklet.csv`, else of its MusicBrainz release, else the file keeps its own. Your part is the release or [the table](#make-the-table), the review of the preview, [the red list](#fill-the-red-list), and stopping when a check fails. **Never edit MusicBrainz**: every correction is local.
 
 **Never make up or correct a value yourself**, however wrong it looks. A wrong title, name, date or length is corrected by the owner, in the table, and the box is tagged again. A missing value you [look up](#fill-the-red-list). The one value set outside the table is [a DATE that the owner corrects](#a-date-that-the-owner-corrects).
+
+For the dates of Pristine Classical albums (folders named `PASC212 - ...`), follow [Date Pristine Classical albums](references/pristine-dates.md) instead of the steps here.
 
 ## Before the first box
 
