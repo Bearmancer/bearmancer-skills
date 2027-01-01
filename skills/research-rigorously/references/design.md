@@ -76,6 +76,8 @@ The decisions in force, numbered. Each gives its why and points to the code that
 
 **0038 A plain question is answered in chat, and publishing is on request.** [`SKILL.md`](../SKILL.md) holds the standard of evidence, and [`publishing.md`](publishing.md) is the one home of the publishing recipe. Why: a question needs the standard, not a plan, chapters and a site. Code: none; both are read by the agent.
 
+**0039 A paywall, a bot check and a login page are walls, and a paper or book is unread only after a search for an open copy.** Why: a page's refusal says what one route could not read, not what the source holds. Code: [`SKILL.md`](../SKILL.md) (The standard), [`roles.md`](roles.md) (Looking things up).
+
 ## Maintainer rules
 
 Read these before any change to the skill. A "Why" names the failure that the rule prevents.
