@@ -24,20 +24,19 @@ from pathlib import Path
 URL = "https://www.pristineclassical.com/products/{}"
 MONTHS = "jan feb mar apr may jun jul aug sep oct nov dec".split()
 TOKEN = re.compile(
-	r"(?P<year>\b1[89]\d\d(?:\s*[/-]\s*\d\d?\b(?!\s*[a-z]))?)"
+	r"(?P<year>\b1[89]\d\d(?:\s*[/-]\s*\d\d?\b)?)"
 	r"|(?P<month>\b(?:jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|june?|july?|aug(?:ust)?|sept?(?:ember)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)\b)"
 	r"|(?P<day>\b(?:[12]\d|3[01]|0?[1-9])(?:st|nd|rd|th)?\b)",
 	re.I,
 )
 TRACK = re.compile(r"^(\d{1,3})[.)]?\s+\S.*\(\d+:\d\d(?::\d\d)?\)")
-NOISE = re.compile(r"\d+[.:]\d+\s*(?:[ap]\.?m\.?)?|\b\d+\s*[ap]\.?m\b|\bStudio\s+(?:No\.?\s*)?\d+\b|\bMatri[^,\u2219\u00b7]*|\b(?:First issued|Issued|Transfer|Cat\b).*?(?=\brec(?:orded\b|\.)|$)", re.I)
-DOTTED = re.compile(r"\b(\d\d?)\.(1[0-2]|0?[1-9])\.(1[89]\d\d)\b")
+NOISE = re.compile(r"\bStudio\s+(?:No\.?\s*)?\d+\b|\bMatri[^,\u2219\u00b7]*|\b(?:First issued|Issued).*", re.I)
+UNREAD = re.compile(r"\b\d\d? (?:st|nd|rd|th)\b|\b\d\d?[./]\d\d?[./](?:1[89])?\d\d\b|\b(?:c|ca|circa)\b\.?\s*(?:\w+,?\s+){0,2}1[89]\d\d\b")
 TITLE = re.compile(r'property="og:title" content="[^"]*\(([^()"]*\d{4}[^()"]*)\)')
-JOINS = re.compile(r"\s*(?:,|&|/|-|\u2013|\u2014|and|or|to|of)*\s*(?:and|&|or)?\s*", re.I)
+JOINS = re.compile(r"(?:[\s,&/\u2013-]|and|or)*", re.I)
 
-
-HEADING = re.compile(r"(?!DISC\b|STEREO\b|MONO\b|TOTAL\b)(?:[A-Z]\.? )*[^\W\d_a-z]{4,}(?<![a-z])\b.*[a-z]")
-RECORDED = re.compile(r"(?<!\()\brec\b|record|live|broadcast|concert|studio|hall|theat|london|new york|[a-z] \d{4}", re.I)
+HEADING = re.compile(r"[^\W\d_a-z]{4,}\b.*[a-z]")
+SPLIT = re.compile(r"\([^)]*\).*\b1[89]\d\d|\*\s?\d")
 
 
 def read_tags(path):
@@ -85,33 +84,31 @@ def fetch(pages, code):
 
 
 def dates_in(line):
-	found = []
-	line = DOTTED.sub(lambda date: f"{date[1]} {MONTHS[int(date[2]) - 1]} {date[3]}", line)
-	for part in re.split(r"[:;]", NOISE.sub(" ", line)):
-		days, pending, end = [], [], 0
-		for token in TOKEN.finditer(part):
-			kind, text = token.lastgroup, token.group()
-			if days and not JOINS.fullmatch(part[end : token.start()]):
-				days = []
-			end = token.end()
-			if kind == "day":
-				days.append(int(re.match(r"\d+", text).group()))
-			elif kind == "month":
-				pending.append((MONTHS.index(text[:3].lower()) + 1, days))
-				days = []
-			else:
-				year = text[:4]
-				if pending and days and not pending[-1][1]:
-					pending[-1] = (pending[-1][0], days)
-				for month, month_days in pending:
-					found += [f"{year}-{month:02}-{day:02}" for day in month_days] or [f"{year}-{month:02}"]
-				if not pending:
-					found.append(year)
-					if len(text) > 4:
-						tail = re.search(r"\d+$", text).group()
-						found.append(year[: 4 - len(tail)] + tail)
-				days, pending = [], []
-	return [date[:4] for date in found] if re.search(r"\b(?:c|ca|circa)\b\.?\s*(?:\w+\s+)?1[89]\d\d\b", line) else found
+	found, days, pending, end = [], [], [], 0
+	text = NOISE.sub(" ", line)
+	for token in TOKEN.finditer(text):
+		kind, value = token.lastgroup, token.group()
+		if days and not JOINS.fullmatch(text[end : token.start()]):
+			days = []
+		end = token.end()
+		if kind == "day":
+			days.append(int(re.match(r"\d+", value).group()))
+		elif kind == "month":
+			pending.append((MONTHS.index(value[:3].lower()) + 1, days))
+			days = []
+		else:
+			year = value[:4]
+			if pending and days and not pending[-1][1]:
+				pending[-1] = (pending[-1][0], days)
+			for month, month_days in pending:
+				found += [f"{year}-{month:02}-{day:02}" for day in month_days] or [f"{year}-{month:02}"]
+			if not pending:
+				found.append(year)
+				if len(value) > 4:
+					tail = re.search(r"\d+$", value).group()
+					found.append(year[: 4 - len(tail)] + tail)
+			days, pending = [], []
+	return found
 
 
 def widen(dates):
@@ -134,6 +131,7 @@ def page_tracks(source):
 	end = next((i for i in range(numbered[-1], len(lines)) if lines[i].startswith("Download Artwork")), numbered[-1] + 15)
 	tracks, group, notes, listed = {}, [], [], []
 	offset = previous = work = 0
+	introduced = unread = None
 	heading, label = lines[numbered[0] - 1], ""
 	heading = heading if HEADING.match(heading) and not re.search(r"\(\d{4}[^)]*\)$", heading) else ""
 	for line in lines[numbered[0] : end]:
@@ -153,33 +151,45 @@ def page_tracks(source):
 			tracks[offset + number] = entry = {"number": offset + number, "title": line, "work": work, "text": plain(f"{work_text} {line}"), "dates": [], "how": ""}
 			group.append(entry)
 			continue
-		dates = dates_in(line) if len(line) < 220 and not re.search(r"remaster|copyright|artwork|photograph|\u00a9|\u2117", line, re.I) else []
+		dates = dates_in(line)
+		unread = unread or (not dates and UNREAD.search(line))
 		if dates:
 			listed += dates
-			section = line.endswith(")") and all(len(date) == 4 for date in dates) and notes
+			if line.endswith(":") and introduced is None:
+				introduced = group[0]["number"]
+			section = line.endswith(")") and all(len(date) == 4 for date in dates)
 			inline = line.split(":")[0] if ":" in line else ""
-			if not section and (any(len(date) > 7 for date in dates) or RECORDED.search(line) or named(inline, group) or numbers(line)):
+			if not section and (any(len(date) > 7 for date in dates) or "record" in line.lower()):
 				notes.append((inline if named(inline, group) else label, line, dates))
-		if HEADING.match(line) and all(len(date) == 4 for date in dates):
+		if HEADING.match(line):
 			heading = line
-		label = "" if dates else line
+		label = line
 	assign(group, notes)
-	if title_years(source) - {date[:4] for entry in tracks.values() for date in entry["dates"]}:
-		for entry in tracks.values():
-			entry["how"] = "unclear" if entry["how"] == "direct" else entry["how"]
+	incomplete = unread or title_years(source) - {date[:4] for entry in tracks.values() for date in entry["dates"]}
+	for number, entry in tracks.items():
+		if (incomplete and entry["how"] == "direct") or (introduced is not None and entry["how"] and number >= introduced):
+			entry["how"] = "unclear"
 	return tracks, listed
 
 
 def title_years(source):
 	found, years = TITLE.search(source), []
-	for text in re.findall(r"\d+(?![\ds])", found.group(1)) if found else []:
+	for text in re.findall(r"\d+", found.group(1)) if found else []:
 		if len(text) == 4 or (len(text) == 2 and years):
 			years.append(text if len(text) == 4 else years[-1][:2] + text)
-	return {year for year in years if "1880" < year < "1990"}
+	return set(years)
 
 
 def plain(text):
 	return re.sub(r"[^a-z0-9]+", " ", "".join(c for c in unicodedata.normalize("NFKD", text) if not unicodedata.combining(c)).lower())
+
+
+def words(text):
+	return {word for word in plain(text).split() if len(word) > 2} - {"the", "and"}
+
+
+def track_number(path):
+	return int(re.match(r"\d+", path.name).group())
 
 
 def named(text, group):
@@ -197,33 +207,24 @@ def numbers(text):
 
 
 def assign(group, notes):
-	exact_years = {date[:4] for _, _, dates in notes for date in dates if len(date) > 4}
-	notes = [note for note in notes if any(len(date) > 4 or date not in exact_years for date in note[2])]
 	works = sorted({entry["work"] for entry in group})
-	if len({tuple(dates) for _, _, dates in notes}) > 1:
-		marked = [numbers(line) or numbers(label) for label, line, _ in notes]
-		key = None
-		if all(marked) and sum(map(len, marked)) == len(set().union(*marked)):
-			covered = set().union(*marked)
-			if covered == {entry["number"] for entry in group}:
-				key = lambda entry: entry["number"]
-			elif covered == set(range(1, len(works) + 1)):
-				key = lambda entry: works.index(entry["work"]) + 1
-		excepted = [re.match(r"except\s+([^:]+):", line, re.I) for _, line, _ in notes]
-		labelled = [named(label, group) for label, _, _ in notes]
-		if key:
-			chosen = [([e for e in group if key(e) in mark], "numbered") for mark in marked]
-		elif len(notes) == 2 and excepted[1] and (others := named(excepted[1].group(1), group)):
-			chosen = [([e for e in group if e not in others], "named"), (others, "named")]
-		elif all(labelled) and sorted(e["number"] for es in labelled for e in es) == [e["number"] for e in group]:
-			chosen = [(entries, "named") for entries in labelled]
-		elif len(notes) == len(works):
-			chosen = [([e for e in group if e["work"] == work], "in order") for work in works]
-		else:
-			chosen = [(group, "unclear")] * len(notes)
+	labelled = [named(label, group) for label, _, _ in notes]
+	tracks = {entry["number"] for entry in group}
+	partial = any((numbers(line) or numbers(label) or tracks) != tracks for label, line, _ in notes)
+	unread = any(UNREAD.search(line) and all(len(date) < 8 for date in dates) for _, line, dates in notes)
+	split = any(SPLIT.search(NOISE.sub(" ", line)) for _, line, _ in notes)
+	differ = len({tuple(dates) for _, _, dates in notes}) > 1
+	shared = len(works) > 1 and len({date[:4] for _, _, dates in notes for date in dates}) > 1
+	if partial or unread or split or (shared and not differ):
+		chosen = [(group, "unclear")] * len(notes)
+	elif not differ:
+		chosen = [(group, "direct")] * len(notes)
+	elif all(labelled) and sorted(e["number"] for es in labelled for e in es) == [e["number"] for e in group]:
+		chosen = [(entries, "named") for entries in labelled]
+	elif len(notes) == len(works):
+		chosen = [([e for e in group if e["work"] == work], "in order") for work in works]
 	else:
-		shared = len(works) > 1 and len({date[:4] for _, _, dates in notes for date in dates}) > 1
-		chosen = [(group, "unclear" if shared else "direct")] * len(notes)
+		chosen = [(group, "unclear")] * len(notes)
 	for (entries, how), (_, _, dates) in zip(chosen, notes):
 		for entry in entries:
 			entry["how"] = how
@@ -317,10 +318,12 @@ def main():
 	for done, (code, files) in enumerate(albums.items(), 1):
 		source = fetch(pages, code)
 		tracks, listed = page_tracks(source) if source else ({}, [])
+		if not all(words(path.stem) & words(tracks.get(track_number(path), {"title": ""})["title"]) for path in files):
+			for track in tracks.values():
+				track["how"] = track["how"] and "unclear"
 		for path in files:
 			tags = read_tags(path)
-			number = int(re.match(r"\d+", path.name).group())
-			track = tracks.get(number, {"title": "", "dates": [], "how": ""})
+			track = tracks.get(track_number(path), {"title": "", "dates": [], "how": ""})
 			tag = new.get((code, path.name), tags.get("DATE", ""))
 			result = compare(tag, track["dates"], listed) if source else "NO PAGE"
 			totals[result] += 1
