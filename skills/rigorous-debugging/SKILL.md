@@ -13,10 +13,10 @@ Four invariants hold for every bug, simple ones included:
 
 1. **No fix without a root cause.** A fix for a symptom is a failure, however green the tests go.
 2. **Runtime truth beats code reading.** A cause is a claim about observed state. A story built from reading code is a hypothesis, nothing more.
-3. **Research to the end.** Generate hypotheses from evidence, test them, derive new ones from what you learn, and stop only at an exit in step 6. A turn that ends on "potential leads" or "proposed actions" is a failure: the user wanted the cause.
+3. **Research to the end.** Generate hypotheses from evidence, test them, derive new ones from what you learn, and stop only at an exit in step 6. On the [short path](#short-path) the visible cause is the one hypothesis, and the red-to-green proof tests it. A turn that ends on "potential leads" or "proposed actions" is a failure: the user wanted the cause.
 4. **Leave no trace.** Every artifact the session creates is removed before done, except the investigation log on a not-fixed stop, and every probe is reversible.
 
-Effort scales with the bug; the steps stay. A one-line cause visible in a pasted stack trace still gets a red command, a named mechanism, a red-to-green proof and a cleanup check.
+Effort scales with the bug. A cause visible in the error takes the [short path](#short-path); a bug on the loop gets every step.
 
 ## Route first
 
@@ -31,11 +31,25 @@ Effort scales with the bug; the steps stay. A one-line cause visible in a pasted
 | Slow code, a perf regression, or a slow test suite                               | [performance.md](references/performance.md); measure first                     |
 | A pytest suite that was always slow                                              | the `fast-tests` skill                                                         |
 | A shell command that hangs, misquotes or behaves oddly on Windows                | the `shell-gotchas` skill                                                      |
+| No row above fits and the error itself names the cause                           | the [short path](#short-path)                                                  |
 | A running service, web UI, daemon or tool misbehaves (HTTP 500, will not start)  | the loop below                                                                 |
 | Designing error types, retries or user-facing error messages (no bug to find)    | not this skill                                                                 |
 | Anything else that is broken                                                     | the loop below                                                                 |
 
 Read the runtime's file in [references/runtimes/](references/runtimes/) when you are about to attach a debugger or profiler, when memory grows, or when a probe's result contradicts your reading of the code. Each holds the gotchas that silently waste an hour and its runtime's silent-failure patterns.
+
+## Short path
+
+Take it when the error itself names the cause, and one readable line of code or config alone explains the whole failure: a misspelled name, a missing import, a wrong key. A failed assertion or wrong output states the symptom, not the cause, so it belongs to the loop however obvious the cause looks in the code. So does an intermittent failure, several plausible causes, or a line that only receives a bad value from elsewhere.
+
+Skip step 6's hypothesis round and the investigation log; undos are [recorded without it](references/setup-and-evidence.md#without-a-log). The four invariants hold, so the path is:
+
+1. Capture the error as in step 1, and run one command that goes red with that same error ([step 3's gate](#3-build-a-red-capable-feedback-loop)).
+2. Name the mechanism, cause to symptom, in one sentence that the red output supports.
+3. Prove the smallest fix as in [step 8](#8-prepare-and-prove-the-fix-without-committing-to-it): red without it, green with it. This doubles as the toggle proof and counts as exit (a).
+4. Follow steps 9 and 10 in full. The report says `Eliminated: none (short path)`.
+
+**Leave it as soon as the visible cause does not explain the failure**: the command goes red with a different error, the sentence needs a guess, or the fix does not turn the command green. Revert the trial fix, open the log with what you ran and saw and any undo still open, count any failed fix, and continue the loop at step 2.
 
 ## The loop
 
@@ -97,7 +111,7 @@ When rounds stop producing leads, [reframe](references/research-loop.md#reframe)
 
 #### Probe safety
 
-Allowed: read-only inspection, and reversible changes with an undo written to the log before running (env override, debugger assignment, a speculative patch on a copy or reverted afterwards, restarting a process this session started). Never: deleting data, killing or restarting a process this session did not start, weakening security or authentication settings, echoing a secret, writing machine-wide or User-level state. A probe that needs one of these is not run: it becomes an option in the fix offer or the unblocker in an exhaustion report. Toggle proofs obey the same rules. Where a reference conflicts with probe safety, probe safety wins.
+Allowed: read-only inspection, and reversible changes with an undo written to the log (or [recorded without one](references/setup-and-evidence.md#without-a-log)) before running (env override, debugger assignment, a speculative patch on a copy or reverted afterwards, restarting a process this session started). Never: deleting data, killing or restarting a process this session did not start, weakening security or authentication settings, echoing a secret, writing machine-wide or User-level state. A probe that needs one of these is not run: it becomes an option in the fix offer or the unblocker in an exhaustion report. Toggle proofs obey the same rules. Where a reference conflicts with probe safety, probe safety wins.
 
 #### Exit
 
@@ -131,7 +145,7 @@ Present the fix through the user-question tool (`AskUserQuestion`; if the host h
 
 ### 10. Execute unattended, verify, clean up, report
 
-After approval, run to completion without asking again: apply the chosen fix, show the step 3 command red without it and green with it, run the tests that cover the change and the build, then re-run the **original** scenario the way the user runs it ([QA by product](references/fix-and-verify.md#qa-use-the-system-as-the-user-does)); if the user's entry script is not available, run its closest equivalent without creating files. List adjacent silent failures as follow-ups without fixing them ([silent-failure scan](references/fix-and-verify.md#silent-failure-scan)). Then [clean up](references/setup-and-evidence.md#cleanup) until `git status` and `git diff --stat` show only the fix and deliberate hardening, `rg '\[DEBUG-'` finds nothing, every entry on the log's revert list is reverted, and the session's debug processes, ports, env overrides and scratch files are gone. The commit or PR message states the hypothesis that proved correct; ship per the repository's rules.
+After approval, run to completion without asking again: apply the chosen fix, show the step 3 command red without it and green with it, run the tests that cover the change, the build and any separate type checker ([regression run](references/fix-and-verify.md#regression-run)), then re-run the **original** scenario the way the user runs it ([QA by product](references/fix-and-verify.md#qa-use-the-system-as-the-user-does)); if the user's entry script is not available, run its closest equivalent without creating files. List adjacent silent failures as follow-ups without fixing them ([silent-failure scan](references/fix-and-verify.md#silent-failure-scan)). Then [clean up](references/setup-and-evidence.md#cleanup) until `git status` and `git diff --stat` show only the fix and deliberate hardening, `rg '\[DEBUG-'` finds nothing, every recorded undo is done, and the session's debug processes, ports, env overrides and scratch files are gone. The commit or PR message states the hypothesis that proved correct; ship per the repository's rules.
 
 Report in this shape, evidence included, so it can be read in 30 seconds:
 
@@ -140,6 +154,7 @@ Fixed.
 Root cause: <the mechanism, one sentence>
 Fix: <file:line> - <two words>
 Test: <path::name> - red without the fix, green with it (or `none: no correct seam` and why)
+Types: <the type checker's command> - <its result> (or `none: no separate checker`)
 QA: <the original scenario re-run and what it now shows>
 Diff: <git diff --stat; outside git, the stat against the pre-edit copy>
 Eliminated: <hypothesis ruled out> - <the evidence>   (one line each)
@@ -148,7 +163,7 @@ Follow-ups not taken: <silent-failure spots, missing seams, or "none">
 
 When step 9's question was skipped on prior approval, add `Chose: <option>; alternatives: <the others, one clause each>` after `Fix`.
 
-A not-fixed stop uses the same lines with `Fixed.` replaced by `Not fixed.` and `Test`, `QA` and `Diff` omitted, and adds `Log: <the investigation log's path>` as the last line so the investigation can resume:
+A not-fixed stop uses the same lines with `Fixed.` replaced by `Not fixed.` and `Test`, `Types`, `QA` and `Diff` omitted, and adds `Log: <the investigation log's path>` (`Log: none` when the bug needed no log) as the last line so the investigation can resume:
 
 - **Report only** (the user picked it): `Root cause` and `Fix` describe the confirmed cause and the prepared fix.
 - **Exhaustion**: `Root cause: unknown. Most likely: <the one leading hypothesis, its evidence, its confidence>` (one hypothesis, never a list of guesses; drop `Most likely` when nothing leads), no `Fix` line, and one extra line, `Unblocker: <the single cheapest thing that would move the investigation>` ([unblocker rules](references/research-loop.md#unblocker)).

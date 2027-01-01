@@ -67,11 +67,11 @@ Name one unblocker, the cheapest, not a menu. It is something you could not obta
 
 | Excuse                                    | Reality                                                                 |
 | ----------------------------------------- | ----------------------------------------------------------------------- |
-| "It's simple, no process needed"          | Simple bugs have root causes too, and the process is fast for them.     |
+| "It's simple, no process needed"          | Take the [short path](../SKILL.md#short-path): it still needs proof.    |
 | "Emergency, no time"                      | Systematic is faster than thrashing.                                    |
 | "I'll check it after the fix works"       | A check first run after may pass with the fix reverted.                 |
 | "The failing test is probably wrong"      | Prove it. If it is wrong, fix the test; never skip or delete it.        |
 | "It's flaky, ignore it"                   | An unclassified flake is a hidden bug report; see [flaky.md](flaky.md). |
 | "Works on my machine"                     | Environments differ; that difference is the lead.                       |
-| "I see the problem"                       | Seeing the symptom is not understanding the cause.                      |
+| "I see the problem"                       | Prove it, on the short path too: a visible symptom is not a cause.      |
 | "I'll list the options and let them pick" | Choosing among causes is your job; only the fix is theirs to approve.   |
