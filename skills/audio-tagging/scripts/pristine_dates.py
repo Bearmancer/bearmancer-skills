@@ -6,10 +6,13 @@ pristine_dates.py <music folder> --work <folder> [--only CODE ...]
 pristine_dates.py <music folder> --work <folder> --apply <work>/changes.csv
 	Writes DATE and nothing else, and saves the old dates in a new <work>/undo-*.csv, which --apply takes back.
 
+metaflac cannot open a path over 259 characters, so each album is reached through a short temporary junction (Windows only).
+
 A dates file is UTF-8 CSV with the columns code, file and new_date. A blank new_date removes the tag.
 Every rule here reads a way of writing that many pages share. None names an album, a work or a person.
 """
 
+import _winapi
 import argparse
 import ast
 import csv
@@ -17,6 +20,7 @@ import hashlib
 import html
 import re
 import subprocess
+import tempfile
 import time
 import unicodedata
 import urllib.error
@@ -566,7 +570,13 @@ def apply(albums, new, undo):
 		writer.writerows([*key, old[key]] for key in changes)
 	for key in changes:
 		path, audio = paths[key], audio_hash(paths[key])
-		subprocess.run(["metaflac", "--remove-tag=DATE", *([f"--set-tag=DATE={new[key]}"] if new[key] else []), str(path)], check=True)
+		with tempfile.TemporaryDirectory() as short:
+			album = Path(short, "a")
+			_winapi.CreateJunction(str(path.parent), str(album))
+			try:
+				subprocess.run(["metaflac", "--remove-tag=DATE", *([f"--set-tag=DATE={new[key]}"] if new[key] else []), str(album / path.name)], check=True)
+			finally:
+				album.rmdir()
 		if read_flac(path)[0].get("DATE", "") != new[key] or audio_hash(path) != audio:
 			raise SystemExit(f"{path} did not read back as written")
 	print(f"{len(changes)} written, {len(new) - len(changes)} already right, old dates in {undo}")
