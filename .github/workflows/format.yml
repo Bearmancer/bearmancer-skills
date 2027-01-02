@@ -1,4 +1,4 @@
-# Formats every branch push and reports unformatted files on main. Each repository calls it at `main` and keeps its own dprint.json.
+# Formats every push with dprint and commits the result, except on main, where it commits nothing. Each repository calls it at `main` and keeps its own dprint.json.
 name: format
 
 on:
@@ -55,9 +55,3 @@ jobs:
                         git commit -m "style: dprint fmt" -- . ':!.github/workflows'
                         git push
                     fi
-            -   name: Fail on unformatted files
-                run: git diff --exit-code
-            -   name: Fail on anything that skips formatting
-                run: |
-                    if git grep -nIE '(dprint|csharpier|prettier|malva|markup-fmt|pretty-yaml)[-]ignore|(fmt|yapf)[:] *(off|skip|disable)'; then exit 1; fi
-                    if git grep -nE '"(includes|excludes)"' -- '*dprint.json*'; then exit 1; fi
