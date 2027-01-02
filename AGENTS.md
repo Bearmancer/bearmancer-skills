@@ -9,7 +9,7 @@ Agent skills, one folder each in `skills/`. The repo root is also the Claude plu
 
 ## The plugin
 
-- A merge to `main` reaches both apps with no release step, and the format workflow checks nothing. After changing `.github/workflows/format.yml`, re-pin every repository that calls it to the merged commit.
+- A merge to `main` reaches both apps with no release step, and the format workflow checks nothing.
 - `.claude-plugin/plugin.json` has no `version`, so that every merge counts as new. `claude plugin validate` warns about that, so its `--strict` run fails.
 - `package.json` lists no dependency and has no lock file, so that Claude Code installs nothing for it.
 - Neither app's entry declares the web-data servers: the Hub that serves them runs on the owner's PC only, and chat and Cowork do not.
