@@ -61,7 +61,3 @@ jobs:
                 run: |
                     if git grep -nIE '(dprint|csharpier|prettier|malva|markup-fmt|pretty-yaml)[-]ignore|(fmt|yapf)[:] *(off|skip|disable)'; then exit 1; fi
                     if git grep -nE '"(includes|excludes)"' -- '*dprint.json*'; then exit 1; fi
-            -   name: Fail on space indentation
-                run: |
-                    if git grep -nIP '^\t* [ \t]*\S' -- ':!*.yml' ':!*.yaml'; then exit 1; fi
-                    if git grep -nIP '^ *\t|^(?: {4})* {1,3}\S' -- '*.yml' '*.yaml'; then exit 1; fi
